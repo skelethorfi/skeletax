@@ -477,7 +477,7 @@ describe("Anonymiser", () => {
     }
   });
 
-  test("a cut deposit that disagrees with THORNode, or a partly filled swap, maps as the original", () => {
+  test("a cut deposit that disagrees with THORNode, or a partly filled swap, returned or not, maps as the original", () => {
     const base = caseInput("swap/rune-affiliate-cut-before-v3");
     const variant = (change: (input: any) => void) => {
       const input = structuredClone(base) as any;
@@ -487,6 +487,15 @@ describe("Anonymiser", () => {
     const variants = {
       disagrees: variant((input) => (input.thornodeTxs[0].tx.coins[0].amount = "18900000001")),
       partlyFilled: variant((input) => (input.data.in[0].coins[0].amount = "10000000000")),
+      // The rest returned to the sender: the mapper then cuts the deposited coin, with THORNode's coin
+      partlyFilledReturned: variant((input) => {
+        input.data.in[0].coins[0].amount = "10000000000";
+        input.data.out.push({
+          address: input.data.in[0].address,
+          coins: [{ asset: "THOR.RUNE", amount: "8805500000" }],
+          txID: "",
+        });
+      }),
     };
     for (const [name, input] of Object.entries(variants)) {
       const { input: anonymised, note } = anonymiseCase(input);

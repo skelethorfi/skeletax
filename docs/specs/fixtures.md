@@ -107,17 +107,18 @@ anonymise`. It replaces every address, txid, signature and other base64
    ranked again from the ranks they are made of. A deposit Midgard lists
    after an affiliate cut, when the original agrees with the cut, becomes the
    ranked deposit (THORNode's coin, else its own rank) less each affiliate's
-   cut; a partly filled swap's coin swapped and deposited coin each become
-   their own rank less the cut, as the mapper reads them without THORNode's
-   coin; one that disagrees keeps its rank and its warning. A Maya liquidity
+   cut; a partly filled swap's coin swapped becomes its own rank less the cut,
+   and its deposited coin the ranked THORNode coin (else its own rank) less
+   the cut, as the mapper reads the one before and the other after the rest
+   is returned; one that disagrees keeps its rank and its warning. A Maya liquidity
    auction's side becomes the ranked deposits found plus half a rank step
-   when it was above them (less half when below), so it is no other amount's
-   rank. An affiliate's fee (a memo's fee field, Midgard's `affiliateFee`) is
+   when it was above them (less half when below), so it is then no other
+   amount's rank. An affiliate's fee (a memo's fee field, Midgard's `affiliateFee`) is
    ranked among the case's fees in basis points (10, 20, …), not among the
    amounts. Every place a value appears moves with it. A case can still map
    to other rows or warnings once anonymised if a rule does other arithmetic,
-   or a cut would cross another amount's rank (a case of over a thousand
-   amounts): `anonymise` says so on screen and in `TO-REVIEW.md`; fix it in
+   or a cut would cross another amount's rank (a case of some hundreds of
+   amounts or more): `anonymise` says so on screen and in `TO-REVIEW.md`; fix it in
    `keepSums` in `Anonymise.ts` before committing.
 
    The height is 1000000, below every cutoff, unless the case's rows or

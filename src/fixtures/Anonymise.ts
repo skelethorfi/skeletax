@@ -280,13 +280,17 @@ export class Anonymiser {
         if (agrees && value > rank(deposit ?? listed) - RANK_STEP) set(listed, value);
       };
 
-      // A partly filled swap: the mapper cuts the coin swapped or, once the rest is returned, Midgard's deposited coin,
-      // each without THORNode's coin (swap.ts sentCoin)
+      // A partly filled swap: the mapper cuts the coin swapped, without THORNode's coin, until the rest is returned;
+      // then Midgard's deposited coin, with it (swap.ts sentCoin). Each is kept, so either reading holds
       const deposited = action.metadata?.swap?.streamingSwapMeta?.depositedCoin;
       const coin = action.in[0]?.coins?.[0];
-      if (isSwap && coin && deposited && BigInt(deposited.amount) > BigInt(coin.amount)) {
+      if (isSwap && coin && deposited?.asset === coin.asset && BigInt(deposited.amount) > BigInt(coin.amount)) {
+        const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, action.in[0].txID ?? "", coin.asset);
         keep(coin.amount);
-        keep(deposited.amount);
+        keep(
+          deposited.amount,
+          observed && BigInt(observed.amount) > BigInt(deposited.amount) ? observed.amount : undefined,
+        );
       } else {
         for (const tx of action.in) {
           for (const c of tx.coins ?? []) {
@@ -302,7 +306,7 @@ export class Anonymiser {
     }
 
     // A Maya liquidity auction's side less the deposits found is what the auction supplied (docs/specs/maya.md): above,
-    // equal to or below them as in the original. Half a step apart, it is no other amount's rank
+    // equal to or below them as in the original. Above or below, half a step apart, it is no other amount's rank
     const sends = input.inbounds ?? [];
     const side = action.in.find((tx) => !tx.txID)?.coins?.[0];
     if (isDonateAdd(action) && side && sends.length) {
