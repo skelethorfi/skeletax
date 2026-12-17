@@ -125,8 +125,10 @@ matches none of them is not.
 **The claim tx and its fee.** The claim is one tx: a deposit with the memo
 `tcy:<thor address>`, from the address that holds the claim, which pays every
 entry of that address. Sent from a THORChain wallet, it paid the native fee
-once: a `Fee` row of its own (the fee of the tx, not of any entry, valued at
-RUNE's price), and no fee on the claim's rows. Coins sent with such a deposit go to the Reserve (THORNode's deposit handler)
+once (THORNode takes it from the deposit's signer): a `Fee` row of its own in
+the claiming wallet (the fee of the tx, not of any entry, valued at RUNE's
+price), also when the memo names another THORChain wallet to receive the TCY,
+and no fee on the claim's rows. Coins sent with such a deposit go to the Reserve (THORNode's deposit handler)
 and the claim does not use them; Midgard's action lists no coins for it, so the
 export does not see them (a claim interface sends none). Sent from an L1 address, it is a send on that chain, whose
 gas (and the coins it carried, which the claim does not use) are that chain's:

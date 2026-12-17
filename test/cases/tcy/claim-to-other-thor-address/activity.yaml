@@ -1,0 +1,39 @@
+id: midgard/tcy_claim.6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F
+protocol: thorchain
+kind: tcy.claim
+status: success
+time: 2026-11-16T14:56:55.820Z
+legs:
+  - direction: in
+    wallet: thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz
+    asset:
+      notation: THOR.TCY
+      kind: native
+    role: principal
+    basis: observed
+    txid: 6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F
+    amount: "444.78824525"
+    decimals: 8
+  - direction: out
+    wallet: thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: gas
+    basis: default
+    txid: 6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F
+    amount: "0.02"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.TCY
+      kind: native
+    usd: "0.13979646810629417"
+    source: midgard:history.depths
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.5309810630563212"
+    source: midgard:history.rune
+details:
+  claimedFor: thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc
