@@ -118,10 +118,14 @@ anonymise`. It replaces every address, txid, signature and other base64
    only what a rule of the case's mappers reads; the reviewer checks what
    that band still says about when the tx was. A case that maps to no rows
    yet (unsupported, or its mapper throws) can't show which rules read its
-   height, so it gets the start of its band, which every rule reads as the
-   original; so does one that no candidate maps the same (a height rule
-   missing from `heightCutoffs`). Either way `anonymise` says so: run it
-   again once the mapper exists, for the lowest height.
+   height, so it gets the start of its band, which every listed rule reads
+   as the original, and `anonymise` says so on screen and in `TO-REVIEW.md`:
+   once the mapper exists, move the case's folder aside and anonymise the
+   original again for the lowest height. When no candidate maps a case the
+   same, a rule reads the height at a cutoff missing from `heightCutoffs`,
+   and `anonymise` refuses. A new height rule adds its cutoff there, and an
+   anonymised case of its action type whose original was above the cutoff is
+   anonymised again.
 
    A TCY claim's data (`tcyClaim`) lists every claim-list entry, savers
    position, loan and synth of the claiming address; against the public claim

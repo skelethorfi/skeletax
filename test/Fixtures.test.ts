@@ -392,11 +392,14 @@ describe("Anonymiser", () => {
 
   test("a case no mapper maps yet keeps its band's start, and says so", () => {
     const input = readCaseInput(path.join(import.meta.dirname, "cases", "failed/midgard-swap-insufficient-funds"));
-    const unmapped = { ...input, data: { ...input.data, type: "noSuchType" } } as unknown as typeof input;
-    const { height, note } = caseHeight(unmapped);
-    // Its height is above every THORChain cutoff
-    assert.equal(height, String(heightCutoffs(THORCHAIN).at(-1)));
-    assert.match(String(note), /maps to no rows yet/);
+    const unmapped = (height: string) =>
+      ({ ...input, data: { ...input.data, height, type: "noSuchType" } }) as unknown as typeof input;
+    const [failedFee, ...later] = heightCutoffs(THORCHAIN);
+    assert.ok(failedFee === THORCHAIN.failedTxFeeFromHeight && later.every((cutoff) => cutoff > failedFee + 1));
+    const { height, note } = caseHeight(unmapped(String(failedFee + 1)));
+    assert.equal(height, String(failedFee));
+    assert.match(String(note), /maps to no rows yet.*anonymise the original again/);
+    assert.equal(caseHeight(unmapped(String(failedFee - 1))).height, FIXED_HEIGHT);
     assert.equal(caseHeight(input).note, undefined);
   });
 

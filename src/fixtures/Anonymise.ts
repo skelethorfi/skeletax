@@ -23,7 +23,8 @@ export const FIXED_TIME = new Date("2020-12-31T13:00:00Z");
 export const FIXED_HEIGHT = "1000000";
 
 // The heights at which a mapper's rule changes: a failed tx's fee from failedTxFeeFromHeight, an affiliate cut taken
-// from a deposit before SWAP_CUT_BEFORE_HEIGHT (docs/specs/fixtures.md). A new height rule adds its cutoff here.
+// from a deposit before SWAP_CUT_BEFORE_HEIGHT (docs/specs/fixtures.md). A new height rule adds its cutoff here, and
+// an anonymised case of its action type whose original was above the cutoff is anonymised again.
 export function heightCutoffs(protocol: Protocol): number[] {
   const cut = SWAP_CUT_BEFORE_HEIGHT[protocol.id];
   return [protocol.failedTxFeeFromHeight, cut?.nativeAsset, cut?.otherAsset]
@@ -41,7 +42,8 @@ export interface CaseHeight {
  * The one height an anonymised case gets: the lowest of FIXED_HEIGHT and the protocol's cutoffs at or below its own
  * height that maps the case to the same rows and issue kinds as its own height. So it says no more about when the tx
  * was than a rule of its mappers needs. A case no mapper maps yet can't show which rules read its height, so it gets
- * its band's start, which every rule reads as the original; so does one that no candidate maps the same.
+ * its band's start, which every listed rule reads as the original, and a note. When no candidate maps it the same, a
+ * height rule is missing from heightCutoffs: that refuses.
  */
 export function caseHeight(input: GoldenCaseInput): CaseHeight {
   const own = Number((input.data as { height?: unknown }).height);
@@ -69,16 +71,16 @@ export function caseHeight(input: GoldenCaseInput): CaseHeight {
   if (want === null) {
     return {
       height: bandStart,
-      note: `the case maps to no rows yet, so every height is set to its band's start (${bandStart}); once its mapper exists, anonymise it again for the lowest height that maps it the same`,
+      note: `the case maps to no rows yet, so every height is set to its band's start (${bandStart}), which says more about when the tx was than its rules may need. Once its mapper exists, move this case's folder aside and anonymise the original again: it then gets the lowest height that maps it the same.`,
     };
   }
   const lowest = [Number(FIXED_HEIGHT), ...cutoffs].find((height) => mapped(height) === want);
-  return lowest === undefined
-    ? {
-        height: bandStart,
-        note: `no candidate height maps the case as its own height does, so every height is set to its band's start (${bandStart}): a height rule may be missing from heightCutoffs; compare the rows with the original's`,
-      }
-    : { height: String(lowest) };
+  if (lowest === undefined) {
+    throw new Error(
+      `no height maps the case as its own height (${own}) does, not even its band's start: a rule reading the height has a cutoff missing from heightCutoffs (src/fixtures/Anonymise.ts)`,
+    );
+  }
+  return { height: String(lowest) };
 }
 
 // Every height of a case set to one, under the keys the mappers read heights from (the Anonymiser also sets those in

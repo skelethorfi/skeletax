@@ -338,6 +338,9 @@ async function main() {
     case "anonymise": {
       const [file, name] = positional;
       const original: GoldenCaseInput = fs.readJSONSync(file);
+      if (fs.existsSync(path.join(CASES_DIR, name, INPUT_FILE))) {
+        throw new Error(`case already exists: test/cases/${name}; move its folder aside to anonymise it again`);
+      }
       const { input, note } = anonymiseCase(original);
       if (note) console.warn(`Height: ${note}`);
       input.description = `${input.description} (anonymised)`;
@@ -353,7 +356,10 @@ async function main() {
         );
       }
 
-      fs.outputFileSync(path.join(CASES_DIR, name, REVIEW_MARKER), REVIEW_CHECKLIST);
+      fs.outputFileSync(
+        path.join(CASES_DIR, name, REVIEW_MARKER),
+        note ? `${REVIEW_CHECKLIST}\nHeight: ${note}\n` : REVIEW_CHECKLIST,
+      );
       console.log(
         `Wrote ${path.relative(process.cwd(), path.join(CASES_DIR, name, REVIEW_MARKER))}: the case can't be committed until a fresh review deletes it`,
       );
