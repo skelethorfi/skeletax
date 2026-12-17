@@ -42,6 +42,7 @@ import {
 } from "./plan.ts";
 import {
   appendLogLine,
+  deleteLines,
   isWriteLine,
   logPath,
   type PreImage,
@@ -569,7 +570,7 @@ export async function applyPlan(
   }
 
   /**
-   * Read every leg, then by what that shows: all gone: done if a delete was logged, else stop. Sharing an action: split
+   * Read every leg, then by what that shows: all gone: done if a delete that may have landed was logged, else stop. Sharing an action: split
    * it off (edited alone to an ignore type, undoable, which Summ moves to an action of its own; never a delete by
    * filter). Already ignored and sharing: wait if the split was logged, else stop. Alone: two reads must agree, then delete.
    */
@@ -596,7 +597,7 @@ export async function applyPlan(
       const reads = await lookUpAll(entry.legIds);
       const absent = entry.legIds.filter((_, i) => !reads[i]);
       if (absent.length === entry.legIds.length) {
-        if (!mine().some((l) => l.operation === "delete"))
+        if (!deleteLines(mine()).length)
           return conflict(
             key,
             entry.id,

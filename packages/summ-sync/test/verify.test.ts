@@ -522,6 +522,30 @@ test("a deleted leg gone, with its delete logged, has landed; one still there ha
   assert.equal(stateOf(run([leg("a")], [leg("a")], p, [start, deleteLine, done]), "delete-0"), "NOT LANDED");
 });
 
+test("a delete Summ refused is no delete logged; one whose answer was lost may have landed", () => {
+  const p = plan({ delete: [del(["a"])] });
+  const failed = (error: string) => [
+    start,
+    { ...deleteLine, intent: true },
+    { ...deleteLine, error },
+    log({ call: "apply-stop", reason: "write-failed" }),
+  ];
+  const refused = run(
+    [leg("a")],
+    [],
+    p,
+    failed("bulk_edit_transactions: Error: Nothing deleted: the selection matches 2"),
+  );
+  assert.equal(stateOf(refused, "delete-0"), "NOT LANDED");
+  assert.deepEqual(
+    refused.gone.map((l) => l.legId),
+    ["a"],
+  );
+  const lost = run([leg("a")], [], p, failed("tools/call -> 504 Gateway time-out"));
+  assert.equal(stateOf(lost, "delete-0"), "landed");
+  assert.deepEqual(lost.gone, []);
+});
+
 test("a delete found done by an earlier run has landed", () => {
   const found = log({ call: "found", via: "found", entry: "delete-0" });
   const v = run([leg("a")], [], plan({ delete: [del(["a"])] }), [start, found, done]);

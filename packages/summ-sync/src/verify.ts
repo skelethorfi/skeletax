@@ -4,7 +4,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { type LogLine, type PlanFile, readPlanFile, selected } from "./apply.ts";
-import { isWriteLine, readLogLines } from "./journal.ts";
+import { deleteLines, isWriteLine, readLogLines } from "./journal.ts";
 import { type Change, type EditEntry, same, sameValue, soldAmount } from "./plan.ts";
 import {
   type Leg,
@@ -235,8 +235,9 @@ export function verifyPlan({ plan, before, beforeFile, after, afterFile, lines }
   const deleted = new Set<string>();
   for (const [i, d] of plan.delete.entries()) {
     const key = `delete-${i}`;
-    // Gone is not deleted: with no delete logged the leg is reported below, as apply itself would stop on it
-    const logged = linesOf(key).some((l) => l.operation === "delete" || l.call === "found");
+    // Gone is not deleted: with no delete logged the leg is reported below, as apply itself would stop on it. A delete
+    // Summ refused is not logged
+    const logged = deleteLines(linesOf(key)).length > 0 || linesOf(key).some((l) => l.call === "found");
     if (logged) for (const id of d.legIds) deleted.add(id);
     const problems = d.legIds.flatMap((id) =>
       now.has(id) ? [`leg ${id} is still there`] : logged ? [] : [`leg ${id} is gone, with no delete logged`],
@@ -307,8 +308,8 @@ export function verifyPlan({ plan, before, beforeFile, after, afterFile, lines }
     if (l.legId && l.field) explain(l.legId as string, l.field as string);
     for (const id of (l.madeUp as string[] | undefined) ?? []) if (!left.includes(id)) explain(id, "trade");
     if (l.operation === "ignore") for (const id of (l.legIds as string[] | undefined) ?? []) explain(id, "trade");
-    if (l.operation === "delete") for (const id of (l.legIds as string[] | undefined) ?? []) deleted.add(id);
   }
+  for (const l of deleteLines(lines)) for (const id of (l.legIds as string[] | undefined) ?? []) deleted.add(id);
   for (const id of deleted) touched.add(id);
   const besideDelete = new Set(plan.delete.flatMap((d) => (d.others ?? []).map((o) => o.legId)));
 
