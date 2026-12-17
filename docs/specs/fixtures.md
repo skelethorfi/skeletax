@@ -93,14 +93,18 @@ anonymise`. It replaces every address, txid, signature and other base64
    blob, and every name in a memo (THORNames, affiliates, aggregator codes),
    with a placeholder; sets every date and time to one fixed value
    (2020-12-31 13:00 UTC, as in the hand-made cases) and every USD price to
-   1; sets every block height to the first height of its band between the
-   mappers' height cutoffs (below them all, 1000000; else the cutoff that
-   starts its band: a failed THORChain tx's fee from `failedTxFeeFromHeight`,
-   an affiliate cut taken from a deposit before `SWAP_CUT_BEFORE_HEIGHT`), so
-   every such rule reads it as it read the original's; blanks a refund's or
-   failed deposit's `reason`, but keeps its start when that says the message
-   ran (the SDK's `failed to execute message; message index: N:`, or
-   `out of gas`), which decides a failed deposit's fee; and replaces every
+   1; sets every block height to one height: 1000000, below every cutoff,
+   unless the case's rows or issues (all but row IDs and descriptions) differ
+   there from its own height's. Then it is the lowest of its protocol's
+   cutoffs at or below the original that maps it the same: a failed
+   THORChain tx's fee from `failedTxFeeFromHeight`, an affiliate cut taken
+   from a deposit before `SWAP_CUT_BEFORE_HEIGHT`. So the height tells only
+   what a rule of the case's mappers reads, and the reviewer checks what
+   that band still says about when the tx was; blanks a refund's or failed
+   deposit's `reason`, but keeps its start when that says the message ran
+   (the SDK's `failed to execute message; message index: 0:`, the index
+   always 0, or `out of gas`), which decides a failed deposit's fee; and
+   replaces every
    number (including those in coin strings, memos and JSON inside strings) by
    its rank among the case's amounts (the smallest becomes 10, the next 20,
    …). An EVM receipt's fee (gas used × price, plus any L1 fee) is ranked
@@ -108,8 +112,7 @@ anonymise`. It replaces every address, txid, signature and other base64
    but the mappers mostly depend on amounts only through equality and order,
    which ranks keep. Rules that do arithmetic on amounts (a deposit less an
    affiliate cut in basis points, a Maya liquidity auction's deposits against
-   its side) get results that ranks don't keep. The height band says roughly
-   when the tx was (one of a few protocol eras); nothing finer.
+   its side) get results that ranks don't keep.
    Such a case can map to other rows or warnings once anonymised: compare them
    with the original's before saving.
 

@@ -5,12 +5,14 @@ import os from "os";
 import path from "path";
 import {
   Anonymiser,
+  anonymiseCase,
+  caseHeight,
   FIXED_HEIGHT,
   findSurvivors,
-  fixedHeight,
-  HEIGHT_CUTOFFS,
+  heightCutoffs,
   trimTcyClaim,
 } from "../src/fixtures/Anonymise.ts";
+import { MAYA, THORCHAIN } from "../src/domain/Protocol.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
 import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
@@ -184,7 +186,7 @@ describe("Anonymiser", () => {
     assert.match(again.t1, /^[0-9A-F]{64}$/);
   });
 
-  test("ranks amounts and sets every date to one fixed value, and a height below every cutoff to another", () => {
+  test("ranks amounts and sets every date and, by default, every block height to one fixed value", () => {
     assert.ok(BigInt(anon.in[0].coins[0].amount) > BigInt(anon.metadata.swap.networkFees[0].amount));
     assert.equal(BigInt(anon.metadata.swap.networkFees[0].amount) % 1_000_000_000n, 0n);
     // A real date or height would point straight at the original block
@@ -239,10 +241,9 @@ describe("Anonymiser", () => {
       usdPrices: { "BTC.BTC": "16647.47", "THOR.RUNE": "1.19" },
     });
 
-    // Each height becomes the failed-tx fee cutoff that starts its band
-    assert.equal(out.height, "11637012");
-    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, "11637012");
-    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, 11637012);
+    assert.equal(out.height, FIXED_HEIGHT);
+    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, FIXED_HEIGHT);
+    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, Number(FIXED_HEIGHT));
     assert.equal(out.metadata.swap.affiliateAddress, "name1/name2");
     // Ranks: 1 < 15 < 25 < 1000
     assert.equal(
@@ -377,20 +378,22 @@ describe("Anonymiser", () => {
     }
   });
 
-  test("a height lands on the same side of every mapper cutoff", () => {
-    assert.ok(Number(FIXED_HEIGHT) < HEIGHT_CUTOFFS[0]);
-    for (const cutoff of HEIGHT_CUTOFFS) {
-      assert.ok(fixedHeight(cutoff - 1) < cutoff);
-      assert.equal(fixedHeight(cutoff), cutoff);
-      assert.ok(fixedHeight(cutoff + 1) >= cutoff);
-    }
-    assert.equal(fixedHeight(1), Number(FIXED_HEIGHT));
+  test("a case gets the lowest height that maps it as its own height does", () => {
+    const at = (name: string) => caseHeight(readCaseInput(path.join(import.meta.dirname, "cases", name)));
+    // No height rule fires, or the case is below every cutoff
+    assert.equal(at("send/midgard-rune"), FIXED_HEIGHT);
+    // A failed tx paid its fee from failedTxFeeFromHeight
+    assert.equal(at("failed/midgard-swap-insufficient-funds"), String(THORCHAIN.failedTxFeeFromHeight));
+    assert.equal(at("send/midgard-rune-failed"), String(THORCHAIN.failedTxFeeFromHeight));
+    // A CACAO deposit's affiliate cut became part of the swap's outbound at Mayanode v1.118.0
+    assert.equal(at("maya/swap-cacao-to-rune-affiliate-fee"), "10253469");
+    assert.ok(Number(FIXED_HEIGHT) < Math.min(...heightCutoffs(THORCHAIN), ...heightCutoffs(MAYA)));
   });
 
   test("keeps the start of a failure reason that says the message ran", () => {
     const anon = (reason: string) => new Anonymiser().anonymise({ reason }).reason;
     assert.equal(
-      anon(`failed to execute message; message index: 0: insufficient funds ${THOR}`),
+      anon(`failed to execute message; message index: 2: insufficient funds ${THOR}`),
       "failed to execute message; message index: 0: anonymised",
     );
     assert.equal(anon("out of gas in location: WriteFlat; gasWanted: 4000000"), "out of gas: anonymised");
@@ -415,7 +418,7 @@ describe("Anonymiser", () => {
       const name = path.relative(root, dir).split(path.sep).join("/");
       if (arithmetic.has(name)) continue;
       const input = readCaseInput(dir);
-      assert.deepEqual(shape(new Anonymiser().anonymise(input)), shape(input), name);
+      assert.deepEqual(shape(anonymiseCase(input)), shape(input), name);
     }
   });
 });

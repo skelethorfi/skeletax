@@ -17,7 +17,7 @@ import { MidgardSource, ThornodeV1Source } from "../sources/Source.ts";
 import { PriceSource } from "../sources/Prices.ts";
 import { http } from "../sources/http.ts";
 import { execFileSync } from "child_process";
-import { Anonymiser, findSurvivors, getTokens } from "../fixtures/Anonymise.ts";
+import { anonymiseCase, findSurvivors, getTokens } from "../fixtures/Anonymise.ts";
 import {
   ACTIVITY_FILE,
   EXPECTED_FILE,
@@ -61,7 +61,8 @@ new agent, or the owner) checks it, reporting only counts, field names and shape
 1. No token of the original survives (\`npm run fixture -- anonymise\` already refuses if one does).
 2. No number or name in the case appears in the private store or private-denylist.txt.
 3. Nothing else narrows the search on-chain: asset pair, an aggregator's delivered token, action or
-   contract type, memo layout, output count, anything unusual.
+   contract type, memo layout, output count, a height other than 1000000 (it bounds when the tx was), anything
+   unusual.
 4. The case maps to the same row types as the original, or differs only where docs/specs/fixtures.md says
    anonymising changes rows (rules that do arithmetic on amounts).
 5. No test value written alongside it comes from the private transaction.
@@ -337,7 +338,7 @@ async function main() {
     case "anonymise": {
       const [file, name] = positional;
       const original: GoldenCaseInput = fs.readJSONSync(file);
-      const input: GoldenCaseInput = new Anonymiser().anonymise(original);
+      const input = anonymiseCase(original);
       input.description = `${input.description} (anonymised)`;
       assertNoPrivateData(input, privateData);
 
