@@ -999,8 +999,8 @@ Summ also refuses a delete over MCP that does not give `expectedCount`, the numb
 selection matches: apply gives the number of actions it just read, so a selection Summ resolves to
 another number is refused and nothing is deleted. The refusal stops the run as a failed write; the
 next run reads the actions afresh and checks them again before it deletes. A refused write's lines
-(its intent and its `Nothing deleted` error) are no delete logged, for apply and verify alike: if the
-legs are then gone, someone else removed them, so apply stops and verify reports them as gone. Any
+(its intent and its `Nothing deleted` error) are no delete logged, for apply, verify and pull's changes report alike: if
+the legs are then gone, someone else removed them, so apply stops and verify reports them as gone. Any
 other failed delete (a timeout, a lost answer) may have landed, so its lines still count.
 
 Never by a filter. A receive or send Summ made up to pair the deleted leg as a transfer (Made-up

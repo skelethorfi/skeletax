@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { LogLine, PlanFile } from "../src/apply.ts";
 import type { DeleteEntry, EditEntry } from "../src/plan.ts";
 import type { Leg, Snapshot, SnapshotEntry, SnapshotFile } from "../src/snapshot.ts";
+import { deleteLines } from "../src/journal.ts";
 import { runVerify, type VerifyInput, verifyMarkdown, verifyPlan } from "../src/verify.ts";
 
 const leg = (legId: string, over: Partial<Leg> = {}): Leg => ({
@@ -544,6 +545,21 @@ test("a delete Summ refused is no delete logged; one whose answer was lost may h
   const lost = run([leg("a")], [], p, failed("tools/call -> 504 Gateway time-out"));
   assert.equal(stateOf(lost, "delete-0"), "landed");
   assert.deepEqual(lost.gone, []);
+});
+
+test("a refusal drops only its own run's delete lines", () => {
+  const line = (run: string, over: Partial<LogLine> = {}) => ({ ...deleteLine, run, ...over });
+  const refusal = { error: "bulk_edit_transactions: Error: Nothing deleted: the selection matches 2" };
+  const refusedThenMade = [line("r1", { intent: true }), line("r1", refusal), line("r2", { intent: true }), line("r2")];
+  assert.deepEqual(
+    deleteLines(refusedThenMade).map((l) => l.run),
+    ["r2", "r2"],
+  );
+  const lostThenRefused = [line("r1", { error: "504" }), line("r2", refusal)];
+  assert.deepEqual(
+    deleteLines(lostThenRefused).map((l) => l.run),
+    ["r1"],
+  );
 });
 
 test("a delete found done by an earlier run has landed", () => {

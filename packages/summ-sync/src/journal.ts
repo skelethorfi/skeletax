@@ -55,8 +55,9 @@ const NOT_WRITES = new Set(["skip", "found", "apply-start", "apply-stop", "torn-
 
 export const isWriteLine = (line: { call?: unknown }): boolean => !NOT_WRITES.has(String(line.call));
 
-/** Summ's refusal of a delete that removed nothing (a wrong `expectedCount`) says so in these words. */
-const NOTHING_DELETED = /\bNothing deleted:/;
+/** Summ's refusal of a delete that removed nothing (a wrong `expectedCount`) says so in these words. Apply's stop and
+ * the log's readers go by the same words, so a stop that says nothing was deleted never reads back as a delete. */
+export const NOTHING_DELETED = /\bNothing deleted:/;
 
 /**
  * The log's delete lines of writes that may have landed. A run writes an entry's delete once: its intent line, then a
