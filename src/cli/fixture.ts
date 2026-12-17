@@ -63,8 +63,8 @@ new agent, or the owner) checks it, reporting only counts, field names and shape
 3. Nothing else narrows the search on-chain: asset pair, an aggregator's delivered token, action or
    contract type, memo layout, output count, a height other than 1000000 (it bounds when the tx was), anything
    unusual.
-4. The case maps to the same row types as the original, or differs only where docs/specs/fixtures.md says
-   anonymising changes rows (rules that do arithmetic on amounts).
+4. The case maps to the same row types and issues as the original; a difference is a rule doing arithmetic on
+   amounts that ranking breaks (docs/specs/fixtures.md), to fix in Anonymise.ts before committing.
 5. No test value written alongside it comes from the private transaction.
 
 Delete this file once the review finds nothing (or after fixing what it found).
@@ -342,7 +342,7 @@ async function main() {
         throw new Error(`case already exists: test/cases/${name}; move its folder aside to anonymise it again`);
       }
       const { input, note } = anonymiseCase(original);
-      if (note) console.warn(`Height: ${note}`);
+      if (note) console.warn(`Note: ${note}`);
       input.description = `${input.description} (anonymised)`;
       assertNoPrivateData(input, privateData);
 
@@ -358,7 +358,7 @@ async function main() {
 
       fs.outputFileSync(
         path.join(CASES_DIR, name, REVIEW_MARKER),
-        note ? `${REVIEW_CHECKLIST}\nHeight: ${note}\n` : REVIEW_CHECKLIST,
+        note ? `${REVIEW_CHECKLIST}\nNote: ${note}\n` : REVIEW_CHECKLIST,
       );
       console.log(
         `Wrote ${path.relative(process.cwd(), path.join(CASES_DIR, name, REVIEW_MARKER))}: the case can't be committed until a fresh review deletes it`,

@@ -9,13 +9,22 @@ import {
   caseHeight,
   FIXED_HEIGHT,
   findSurvivors,
+  RANK_STEP,
   heightCutoffs,
   trimTcyClaim,
 } from "../src/fixtures/Anonymise.ts";
 import { MAYA, THORCHAIN } from "../src/domain/Protocol.ts";
+import { inboundCoin, leavesListed } from "../src/interpret/midgard/affiliate.ts";
+import { affiliateBps } from "../src/sources/thorchain/MidgardUtils.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
-import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
+import {
+  findCaseDirs,
+  type GoldenCaseInput,
+  readCaseInput,
+  runCase,
+  runCaseLayers,
+} from "../src/fixtures/GoldenCase.ts";
 
 const TXID = "1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF";
 const THOR = "thor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
@@ -245,14 +254,12 @@ describe("Anonymiser", () => {
     assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, FIXED_HEIGHT);
     assert.equal(out.stages.outbound_signed.scheduled_outbound_height, Number(FIXED_HEIGHT));
     assert.equal(out.metadata.swap.affiliateAddress, "name1/name2");
-    // Ranks: 1 < 15 < 25 < 1000
-    assert.equal(
-      out.metadata.swap.memo,
-      "=:ETH.ETH:thor1-anon-wallet-1:4000000000/1000000000/0:name1/name2:2000000000/3000000000",
-    );
+    // Amounts ranked: 1 < 1000; the affiliates' fees among themselves, in bps: 15 < 25
+    assert.equal(out.metadata.swap.memo, "=:ETH.ETH:thor1-anon-wallet-1:2000000000/1000000000/0:name1/name2:10/20");
     assert.equal(
       new Anonymiser().anonymise({ memo: "=:ETH.ETH:x:1000:t:10:20:ab:12345678901234567890123" }).memo,
-      "=:ETH.ETH:name1:3000000000:name2:1000000000:2000000000:name3:4000000000",
+      // Field 5 is the affiliate's fee
+      "=:ETH.ETH:name1:2000000000:name2:10:1000000000:name3:3000000000",
     );
     assert.equal(out.metadata.swap.inPriceUSD, "1");
     assert.deepEqual(out.usdPrices, { "BTC.BTC": "1", "THOR.RUNE": "1" });
@@ -342,11 +349,12 @@ describe("Anonymiser", () => {
     assert.deepEqual(
       out.memos.map((item: any) => item.memo),
       [
-        "UNBOND:thor1-anon-wallet-1:4000000000",
-        "-:BTC/BTC:2000000000",
-        "+:BTC.BTC:bc1-anon-wallet-2:name1:1000000000",
+        "UNBOND:thor1-anon-wallet-1:3000000000",
+        "-:BTC/BTC:1000000000",
+        // An add's affiliate fee, in bps
+        "+:BTC.BTC:bc1-anon-wallet-2:name1:10",
         "=:BTC.BTC:name1",
-        "$+:BTC.BTC:bc1-anon-wallet-2:3000000000",
+        "$+:BTC.BTC:bc1-anon-wallet-2:2000000000",
       ],
     );
   });
@@ -431,25 +439,95 @@ describe("Anonymiser", () => {
   });
 
   test("anonymised existing cases give the same row types and issues", () => {
-    // Rules doing arithmetic on amounts, which ranks don't keep (backlog: affiliate bps, auction sums)
-    const arithmetic = new Set([
-      "maya/add-liquidity-kuji",
-      "maya/liquidity-auction-rune",
-      "maya/swap-cacao-affiliate-cut-before-v1118",
-      "swap/rune-affiliate-cut-before-v3",
-      "swap/rune-to-token-aggregator",
-    ]);
     const shape = (input: any) => {
       const { rows, issues } = runCaseLayers(input);
       return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
     };
     const root = path.join(import.meta.dirname, "cases");
     for (const dir of findCaseDirs(root)) {
-      const name = path.relative(root, dir).split(path.sep).join("/");
-      if (arithmetic.has(name)) continue;
       const input = readCaseInput(dir);
-      assert.deepEqual(shape(anonymiseCase(input).input), shape(input), name);
+      const { input: anonymised, note } = anonymiseCase(input);
+      assert.deepEqual(shape(anonymised), shape(input), path.relative(root, dir));
+      // Nothing for the reviewer to act on: the height is the lowest, and the rows agree
+      assert.equal(note, undefined, path.relative(root, dir));
     }
+  });
+
+  const caseInput = (name: string) => readCaseInput(path.join(import.meta.dirname, "cases", name));
+  const rowsAndIssues = (input: any) => {
+    const { rows, issues } = runCaseLayers(input);
+    return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
+  };
+
+  test("a deposit listed after its affiliate cut is the ranked deposit less the cut at the ranked fees", () => {
+    const swap = anonymiseCase(caseInput("swap/rune-affiliate-cut-before-v3")).input;
+    const action = swap.data as any;
+    const bps = affiliateBps(action);
+    assert.deepEqual(bps, [10n]);
+    const coin = action.in[0].coins[0];
+    const observed = inboundCoin({ thornodeTxs: swap.thornodeTxs ?? [] }, action.in[0].txID, coin.asset)!;
+    assert.ok(leavesListed(BigInt(observed.amount), bps, BigInt(coin.amount)));
+
+    // With no THORNode coin, the listed coin is its own rank less the cut, so that rank leaves it exactly
+    const add = anonymiseCase(caseInput("maya/add-liquidity-kuji")).input.data as any;
+    for (const tx of add.in) {
+      const listed = BigInt(tx.coins[0].amount);
+      const ownRank = (listed / RANK_STEP + 1n) * RANK_STEP;
+      assert.ok(leavesListed(ownRank, affiliateBps(add), listed), tx.txID);
+    }
+  });
+
+  test("a cut deposit that disagrees with THORNode, or a partly filled swap, returned or not, maps as the original", () => {
+    const base = caseInput("swap/rune-affiliate-cut-before-v3");
+    const variant = (change: (input: any) => void) => {
+      const input = structuredClone(base) as any;
+      change(input);
+      return input;
+    };
+    const variants = {
+      disagrees: variant((input) => (input.thornodeTxs[0].tx.coins[0].amount = "18900000001")),
+      partlyFilled: variant((input) => (input.data.in[0].coins[0].amount = "10000000000")),
+      // The rest returned to the sender: the mapper then cuts the deposited coin, with THORNode's coin
+      partlyFilledReturned: variant((input) => {
+        input.data.in[0].coins[0].amount = "10000000000";
+        input.data.out.push({
+          address: input.data.in[0].address,
+          coins: [{ asset: "THOR.RUNE", amount: "8805500000" }],
+          txID: "",
+        });
+      }),
+    };
+    for (const [name, input] of Object.entries(variants)) {
+      const { input: anonymised, note } = anonymiseCase(input);
+      assert.deepEqual(rowsAndIssues(anonymised), rowsAndIssues(input), name);
+      assert.equal(note, undefined, name);
+    }
+    assert.ok(rowsAndIssues(variants.disagrees)[1].includes("warning"));
+  });
+
+  test("a case whose sums can't be kept maps otherwise, and anonymise says so", () => {
+    // With this many amounts below the deposit, its cut would be more than one rank step: the listed coin keeps its
+    // own rank, so THORNode's coin less the cut no longer leaves it
+    const input = {
+      ...caseInput("swap/rune-affiliate-cut-before-v3"),
+      padding: Array.from({ length: 1100 }, (_, i) => i + 1),
+    };
+    const { note } = anonymiseCase(input as GoldenCaseInput);
+    assert.match(String(note), /maps to other row types or issues than the original/);
+  });
+
+  test("a Maya liquidity auction's side stays above the deposits found, as in the original", () => {
+    const input = anonymiseCase(
+      readCaseInput(path.join(import.meta.dirname, "cases", "maya/liquidity-auction-rune")),
+    ).input;
+    const side = BigInt((input.data as any).in.find((tx: any) => !tx.txID).coins[0].amount);
+    const found = (input.inbounds ?? []).reduce((sum, send) => sum + BigInt(send.in[0].coins[0].amount), 0n);
+    assert.ok(side > found);
+  });
+
+  test("ranks Midgard's affiliate fee as a fee, apart from the amounts", () => {
+    const out = new Anonymiser().anonymise({ amount: "50", metadata: { swap: { affiliateFee: "50" } } });
+    assert.deepEqual(out, { amount: "1000000000", metadata: { swap: { affiliateFee: "10" } } });
   });
 });
 

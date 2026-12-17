@@ -6,15 +6,23 @@
 // mappers depend on (equal amounts stay equal, a larger amount stays larger) and nothing else: no size, no
 // ratio such as a swap's exchange rate. The output must still be reviewed by hand before it is committed.
 
+import type { Action } from "@xchainjs/xchain-midgard";
 import { getProtocol, type Protocol } from "../domain/Protocol.ts";
+import { affiliateCut, amountBeforeCut, inboundCoin, leavesListed } from "../interpret/midgard/affiliate.ts";
 import { messageRanPrefix } from "../interpret/midgard/failed.ts";
 import { isFirstEntry } from "../interpret/midgard/tcy.ts";
-import { SWAP_CUT_BEFORE_HEIGHT } from "../sources/thorchain/MidgardUtils.ts";
+import { isDonateAdd } from "../sources/store/Sources.ts";
+import {
+  affiliateBps,
+  isAddAfterCut,
+  isSwapAfterCut,
+  SWAP_CUT_BEFORE_HEIGHT,
+} from "../sources/thorchain/MidgardUtils.ts";
 import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
 import { type GoldenCaseInput, runCaseLayers } from "./GoldenCase.ts";
 
 // Rank 1 is 10 (in base units at 8 decimals), rank 2 is 20, …
-const RANK_STEP = 1_000_000_000n;
+export const RANK_STEP = 1_000_000_000n;
 
 // Every date becomes this moment, as in the hand-made cases. A fixed value carries nothing about the original
 // transaction; the mappers only write it out.
@@ -102,10 +110,31 @@ function withHeight<T>(value: T, height: number, key?: string): T {
   return value;
 }
 
-// A golden case anonymised, at its caseHeight, and why that height when the reviewer should know
+// A golden case anonymised, at its caseHeight, with what the reviewer should know: why that height, and whether it
+// maps to other row types or issues than the original (a rule's arithmetic that keepSums does not keep)
 export function anonymiseCase(input: GoldenCaseInput): { input: GoldenCaseInput; note?: string } {
   const { height, note } = caseHeight(input);
-  return { input: new Anonymiser(height).anonymise(input), note };
+  const anonymised = new Anonymiser(height).anonymise(input);
+  const before = rowShape(input);
+  const after = rowShape(anonymised);
+  const differs =
+    before !== null && before !== after
+      ? `the anonymised case maps to other row types or issues than the original (${before} before, ${after ?? "none"} after): a rule's arithmetic on amounts that ranking breaks; fix it in keepSums before committing`
+      : undefined;
+  const notes = [note, differs].filter(Boolean);
+  return { input: anonymised, ...(notes.length ? { note: notes.join("\n\n") } : {}) };
+}
+
+// A case's row types and issue kinds, or null when it maps to nothing yet
+function rowShape(input: GoldenCaseInput): string | null {
+  try {
+    const { rows, issues } = runCaseLayers(input);
+    if (issues.some((issue) => issue.kind === "unsupported")) return null;
+    const types = (rows as Record<string, string>[]).map((row) => `${row.type} ${row.baseCurrency}`);
+    return [...types, ...issues.map((issue) => issue.kind)].join(", ") || "no rows";
+  } catch {
+    return null;
+  }
 }
 
 // A USD price is only copied into the reference price column, or multiplied with amounts for a position's value
@@ -167,6 +196,14 @@ function isReceipt(value: any): boolean {
   );
 }
 
+// The memo field of the affiliates' fees: =:ASSET:DEST:LIMIT:AFFILIATE:FEE, +:POOL:PAIRED:AFFILIATE:FEE (MidgardUtils)
+function feeField(memo: string): number | undefined {
+  const action = memo.split(":")[0].toLowerCase();
+  if (["=", "s", "swap", "lo", "limito", "=<"].includes(action)) return 5;
+  if (["+", "a", "add"].includes(action)) return 4;
+  return undefined;
+}
+
 export class Anonymiser {
   private readonly height: string;
 
@@ -184,6 +221,8 @@ export class Anonymiser {
   private integers = new Set<bigint>();
   private decimals = new Set<string>();
   private ranks = new Map<string, string>();
+  // An affiliate's fee in basis points, ranked among the case's fees: 10, 20, … bps
+  private feeBps = new Set<bigint>();
 
   // Two passes: the first collects every amount, the second replaces each by its rank
   anonymise<T>(input: T): T {
@@ -200,8 +239,82 @@ export class Anonymiser {
     [...this.decimals]
       .sort((x, y) => Number(x) - Number(y))
       .forEach((value, i) => this.ranks.set(`d:${value}`, `${(i + 1) * 10}.5`));
+    [...this.feeBps]
+      .sort((x, y) => (x < y ? -1 : x > y ? 1 : 0))
+      .forEach((value, i) => this.ranks.set(`bps:${value}`, `${(i + 1) * 10}`));
+    this.keepSums(data as Partial<GoldenCaseInput>);
 
     return this.walk(data, undefined) as T;
+  }
+
+  // The amounts a mapper works out from others: ranks keep their order, not sums, so each is ranked again from the
+  // amounts it is made of. Every place an amount appears moves with it, as one rank stands for one value.
+  private keepSums(input: Partial<GoldenCaseInput>) {
+    const action = input.data as Action | undefined;
+    if (!action?.type || !Array.isArray(action.in)) {
+      return;
+    }
+    const rank = (amount: string) => BigInt(this.ranks.get(BigInt(amount).toString()) ?? amount);
+    const set = (amount: string, ranked: bigint) => this.ranks.set(BigInt(amount).toString(), ranked.toString());
+
+    // A deposit Midgard lists after the affiliate cut (docs/specs/fees.md): listed = deposit − each cut. With THORNode's
+    // coin the deposit is that; without it the mapper finds the deposit that leaves the listed coin exactly. Only an
+    // original that agrees is ranked again, so one that does not keeps its warning
+    const protocol = getProtocol(input.protocol);
+    const isSwap = (action.type === "swap" || action.type === "refund") && isSwapAfterCut(action, protocol);
+    if (isSwap || isAddAfterCut(action)) {
+      const bps = affiliateBps(action);
+      const ranked = bps.map((b) => {
+        const fee = this.ranks.get(`bps:${b}`);
+        // A fee left unranked would carry the real rate into the ranked amounts
+        if (fee === undefined) throw new Error(`an affiliate fee of ${b} bps was not ranked: extend feeField`);
+        return BigInt(fee);
+      });
+      const less = (deposit: bigint) => deposit - ranked.reduce((sum, b) => sum + affiliateCut(deposit, b), 0n);
+      const keep = (listed: string, deposit?: string) => {
+        const agrees = deposit
+          ? leavesListed(BigInt(deposit), bps, BigInt(listed))
+          : amountBeforeCut(BigInt(listed), bps) !== undefined;
+        const value = less(rank(deposit ?? listed));
+        // Past one rank step below its deposit it could cross another amount
+        if (agrees && value > rank(deposit ?? listed) - RANK_STEP) set(listed, value);
+      };
+
+      // A partly filled swap: the mapper cuts the coin swapped, without THORNode's coin, until the rest is returned;
+      // then Midgard's deposited coin, with it (swap.ts sentCoin). Each is kept, so either reading holds
+      const deposited = action.metadata?.swap?.streamingSwapMeta?.depositedCoin;
+      const coin = action.in[0]?.coins?.[0];
+      if (isSwap && coin && deposited?.asset === coin.asset && BigInt(deposited.amount) > BigInt(coin.amount)) {
+        const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, action.in[0].txID ?? "", coin.asset);
+        keep(coin.amount);
+        keep(
+          deposited.amount,
+          observed && BigInt(observed.amount) > BigInt(deposited.amount) ? observed.amount : undefined,
+        );
+      } else {
+        for (const tx of action.in) {
+          for (const c of tx.coins ?? []) {
+            // A savers add has no cut of its own (liquidity.ts)
+            if (c.asset.includes("/")) continue;
+            const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID ?? "", c.asset);
+            // THORNode's coin is the listed one: nothing was cut from what Midgard lists
+            if (observed?.amount === c.amount) continue;
+            keep(c.amount, observed && BigInt(observed.amount) > BigInt(c.amount) ? observed.amount : undefined);
+          }
+        }
+      }
+    }
+
+    // A Maya liquidity auction's side less the deposits found is what the auction supplied (docs/specs/maya.md): above,
+    // equal to or below them as in the original. Above or below, half a step apart, it is no other amount's rank
+    const sends = input.inbounds ?? [];
+    const side = action.in.find((tx) => !tx.txID)?.coins?.[0];
+    if (isDonateAdd(action) && side && sends.length) {
+      const amounts = sends.map((send) => send.in[0]?.coins?.[0]?.amount ?? "0");
+      const extra = BigInt(side.amount) - amounts.reduce((sum, a) => sum + BigInt(a), 0n);
+      const found = amounts.reduce((sum, a) => sum + rank(a), 0n);
+      set(side.amount, found + (extra > 0n ? RANK_STEP / 2n : extra < 0n ? -RANK_STEP / 2n : 0n));
+    }
   }
 
   private walk(value: any, key: string | undefined): any {
@@ -328,6 +441,11 @@ export class Anonymiser {
         .join("/");
     }
 
+    // Midgard's fee of the affiliate it names, read when there is no memo (MidgardUtils)
+    if (key === "affiliateFee" && /^\d+$/.test(value)) {
+      return this.bps(value);
+    }
+
     if (key === "memo") {
       return this.anonymiseMemo(value);
     }
@@ -357,15 +475,23 @@ export class Anonymiser {
   }
 
   // A memo is ':'-separated: its action stays, as does the asset after it; numbers are ranked like
-  // amounts (limits, streaming settings, fees in basis points); addresses and txids are replaced; any
+  // amounts (limits, streaming settings), and the affiliates' fees among the fees (bps); addresses and txids are replaced; any
   // other name (a THORName, an affiliate, an aggregator code) becomes a placeholder.
   // https://dev.thorchain.org/concepts/memos.html
   private anonymiseMemo(memo: string): string {
+    const fees = feeField(memo);
     return memo
       .split(":")
       .map((part, i) => {
         if (i === 0 || part === "") {
           return part;
+        }
+
+        if (i === fees && part.split("/").every((piece) => /^\d+$/.test(piece))) {
+          return part
+            .split("/")
+            .map((piece) => this.bps(piece))
+            .join("/");
         }
 
         if (part.split("/").every((piece) => NUMBER.test(piece))) {
@@ -416,6 +542,18 @@ export class Anonymiser {
     }
 
     return this.blobs.get(blob)!;
+  }
+
+  // A fee in basis points, ranked among the case's fees (feeBps)
+  private bps(fee: string): string {
+    if (BigInt(fee) === 0n) {
+      return fee;
+    }
+    if (this.collecting) {
+      this.feeBps.add(BigInt(fee));
+      return fee;
+    }
+    return this.ranks.get(`bps:${BigInt(fee)}`)!;
   }
 
   // An amount's rank (see the top of the file). Zero stays zero and the sign is kept.
