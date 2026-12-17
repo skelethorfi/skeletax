@@ -31,11 +31,11 @@ const leg = (
   txid,
 });
 
-// A TCY claim: TCY paid, staked, to a THORChain wallet for an address that held a claim. The native fee applies only
-// when the claim was sent from that same wallet; otherwise it was paid on another chain. What the claim was for
-// comes from the claim list and the claiming address's positions (docs/specs/thorfi-collapse.md): a savers position, or
-// a synth the address held (frozen with ThorFi), is given up for the TCY, so it is a leg out; anything else is the TCY
-// alone.
+// A TCY claim: TCY paid, staked, to a THORChain wallet for an address that held a claim. The native fee applies when
+// the claim was sent from a THORChain address, which paid it whatever the receiving wallet; otherwise it was paid on
+// another chain. What the claim was for comes from the claim list and the claiming address's positions
+// (docs/specs/thorfi-collapse.md): a savers position, or a synth the address held (frozen with ThorFi), is given up for
+// the TCY, so it is a leg out; anything else is the TCY alone.
 export function interpretTcyClaim(bundle: RawBundle, protocol: Protocol): Interpretation {
   const action = bundle.data as Action;
   const input = action.in[0];
@@ -70,7 +70,9 @@ export function interpretTcyClaim(bundle: RawBundle, protocol: Protocol): Interp
     [
       ...position,
       leg("in", output.address, received, txid),
-      ...(input.address === output.address && first ? [{ ...nativeGas(output.address, protocol), txid }] : []),
+      ...(input.address.toLowerCase().startsWith(protocol.nativeAddressPrefix) && first
+        ? [{ ...nativeGas(input.address, protocol), txid }]
+        : []),
     ],
     {
       claimedFor: input.address,

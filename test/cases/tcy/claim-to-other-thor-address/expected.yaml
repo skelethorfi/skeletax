@@ -1,0 +1,38 @@
+wallet: thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc
+timestamp: 2026-11-16T14:56:55.820Z
+type: fee
+baseCurrency: RUNE
+baseAmount: "0.02"
+from: thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc
+to: thorchain
+blockchain: THORChain
+description: "Fee: TCY claim tx (it pays every claim-list entry of address thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc); 6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F"
+referencePricePerUnit: "0.5309810630563212"
+referencePriceCurrency: USD
+id: 2026-11-16T14:56:55.820Z.gas.ff173ed9dc6e
+---
+wallet: thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz
+timestamp: 2026-11-16T14:56:55.820Z
+type: receive
+baseCurrency: TCY
+baseAmount: "444.78824525"
+from: thorchain
+to: thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz
+blockchain: THORChain
+description: 1/2 - Claim 444.78824525 TCY for address thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc; 6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F
+referencePricePerUnit: "0.13979646810629417"
+referencePriceCurrency: USD
+id: 2026-11-16T14:56:55.820Z.in.5da952d99621
+---
+wallet: thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz
+timestamp: 2026-11-16T14:57:05.820Z
+type: staking-deposit
+baseCurrency: TCY
+baseAmount: "444.78824525"
+from: thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz
+to: thorchain
+blockchain: THORChain
+description: 2/2 - Stake 444.78824525 TCY claimed (a claim stakes it); 6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F
+referencePricePerUnit: "0.13979646810629417"
+referencePriceCurrency: USD
+id: 2026-11-16T14:56:55.820Z.stake.e5df32b65dca

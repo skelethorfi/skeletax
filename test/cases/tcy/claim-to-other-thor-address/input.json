@@ -1,0 +1,51 @@
+{
+  "description": "tcy_claim success: [] -> [THOR.TCY]",
+  "source": "midgard",
+  "wallet": "thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc",
+  "data": {
+    "date": "1794841015820494037",
+    "height": "28697908",
+    "in": [
+      {
+        "address": "thor1e0rrjp5lgx7l90alqdt5em05vzv9puc87z9duc",
+        "coins": [],
+        "txID": "6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F"
+      }
+    ],
+    "metadata": {
+      "tcy": {
+        "memo": "tcy:thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz"
+      }
+    },
+    "out": [
+      {
+        "address": "thor1cqdz03vgv7wcpyzr5hdwlkn25zqteyjzav2kqz",
+        "coins": [
+          {
+            "amount": "44478824525",
+            "asset": "THOR.TCY"
+          }
+        ],
+        "txID": "6EDC0B3AB50C01C38400C42D256A10FE45122D0108E4A3AB9B909F8A4A38537F"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "tcy_claim"
+  },
+  "usdPrices": {
+    "THOR.RUNE": "0.5309810630563212",
+    "THOR.TCY": "0.13979646810629417"
+  },
+  "tcyClaim": {
+    "claims": [
+      {
+        "asset": "BTC.BTC",
+        "amount": "44478824525"
+      }
+    ],
+    "savers": [],
+    "loans": [],
+    "synths": []
+  }
+}
