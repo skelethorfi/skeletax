@@ -125,7 +125,8 @@ anonymise`. It replaces every address, txid, signature and other base64
    same, a rule reads the height at a cutoff missing from `heightCutoffs`,
    and `anonymise` refuses. A new height rule adds its cutoff there, and an
    anonymised case of its action type whose original was above the cutoff is
-   anonymised again.
+   anonymised again, and its rows reviewed and saved again. A test fails for
+   any anonymised case not at the lowest height its mappers read the same.
 
    A TCY claim's data (`tcyClaim`) lists every claim-list entry, savers
    position, loan and synth of the claiming address; against the public claim

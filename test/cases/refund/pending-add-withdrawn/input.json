@@ -5,7 +5,7 @@
   "data": {
     "blockIndex": 0,
     "code": 0,
-    "height": 10000000,
+    "height": 1000000,
     "memo": {
       "raw": "-:BNB.BUSD-BD1:10000",
       "chain": "BNB",
@@ -33,7 +33,7 @@
         "to": "bnb1-anon-wallet-3",
         "amount": "4000000000",
         "asset": "BNB.BUSD-BD1",
-        "height": 10000000,
+        "height": 1000000,
         "timestamp": 1609419600000
       }
     ],
@@ -54,7 +54,7 @@
     "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2"
   },
   "pendingAdd": {
-    "height": 10000000,
+    "height": 1000000,
     "input": {
       "chain": "BNB",
       "asset": "BNB.BUSD-BD1",

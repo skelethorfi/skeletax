@@ -390,6 +390,15 @@ describe("Anonymiser", () => {
     assert.ok(Number(FIXED_HEIGHT) < Math.min(...heightCutoffs(THORCHAIN), ...heightCutoffs(MAYA)));
   });
 
+  test("an anonymised case sits at the lowest height its mappers read the same", () => {
+    // Catches one anonymised before its mapper existed whose note was lost: anonymise it again
+    for (const dir of findCaseDirs(path.join(import.meta.dirname, "cases"))) {
+      const input = readCaseInput(dir);
+      if (!input.description.endsWith("(anonymised)")) continue;
+      assert.deepEqual(caseHeight(input), { height: String((input.data as { height?: unknown }).height) }, dir);
+    }
+  });
+
   test("a case no mapper maps yet keeps its band's start, and says so", () => {
     const input = readCaseInput(path.join(import.meta.dirname, "cases", "failed/midgard-swap-insufficient-funds"));
     const unmapped = (height: string) =>
