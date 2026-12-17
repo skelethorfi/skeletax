@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { LogLine, PlanFile } from "../src/apply.ts";
 import type { DeleteEntry, EditEntry } from "../src/plan.ts";
 import type { Leg, Snapshot, SnapshotEntry, SnapshotFile } from "../src/snapshot.ts";
+import { deleteLines } from "../src/journal.ts";
 import { runVerify, type VerifyInput, verifyMarkdown, verifyPlan } from "../src/verify.ts";
 
 const leg = (legId: string, over: Partial<Leg> = {}): Leg => ({
@@ -520,6 +521,50 @@ test("a deleted leg gone, with its delete logged, has landed; one still there ha
   assert.equal(stateOf(v, "delete-0"), "landed");
   assert.deepEqual(v.gone, []);
   assert.equal(stateOf(run([leg("a")], [leg("a")], p, [start, deleteLine, done]), "delete-0"), "NOT LANDED");
+});
+
+test("a delete Summ refused is no delete logged; one whose answer was lost may have landed", () => {
+  const p = plan({ delete: [del(["a"])] });
+  const failed = (error: string) => [
+    start,
+    { ...deleteLine, intent: true },
+    { ...deleteLine, error },
+    log({ call: "apply-stop", reason: "write-failed" }),
+  ];
+  const refused = run(
+    [leg("a")],
+    [],
+    p,
+    failed("bulk_edit_transactions: Error: Nothing deleted: the selection matches 2"),
+  );
+  assert.equal(stateOf(refused, "delete-0"), "NOT LANDED");
+  assert.deepEqual(
+    refused.gone.map((l) => l.legId),
+    ["a"],
+  );
+  const lost = run([leg("a")], [], p, failed("tools/call -> 504 Gateway time-out"));
+  assert.equal(stateOf(lost, "delete-0"), "landed");
+  assert.deepEqual(lost.gone, []);
+});
+
+test("a refusal drops only the delete lines of its own run and entry", () => {
+  const line = (run: string, over: Partial<LogLine> = {}): LogLine => ({ ...deleteLine, run, ...over });
+  const refusal = { error: "bulk_edit_transactions: Error: Nothing deleted: the selection matches 2" };
+  const refusedThenMade = [line("r1", { intent: true }), line("r1", refusal), line("r2", { intent: true }), line("r2")];
+  assert.deepEqual(
+    deleteLines(refusedThenMade).map((l) => l.run),
+    ["r2", "r2"],
+  );
+  const lostThenRefused = [line("r1", { error: "504" }), line("r2", refusal)];
+  assert.deepEqual(
+    deleteLines(lostThenRefused).map((l) => l.run),
+    ["r1"],
+  );
+  const otherEntry = [line("r1", { entry: "delete-1" }), line("r1", { entry: "delete-0", ...refusal })];
+  assert.deepEqual(
+    deleteLines(otherEntry).map((l) => l.entry),
+    ["delete-1"],
+  );
 });
 
 test("a delete found done by an earlier run has landed", () => {

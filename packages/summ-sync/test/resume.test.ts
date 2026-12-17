@@ -511,6 +511,17 @@ test("a delete's legs gone with no delete logged stops; with one logged, it is d
   assert.deepEqual([result.deleted, result.found], [0, 1]);
 });
 
+test("a delete Summ refused is not logged: its legs gone by hand later stop the next run", async () => {
+  const summ = new FakeSumm();
+  summ.add("x", [leg("d")]);
+  const { dir, planDir } = del1(summ);
+  summ.deleteCountShift = 1;
+  await assert.rejects(once(summ, dir, planDir), /Nothing deleted/);
+  assert.ok(logOf(dir).some((l) => l.operation === "delete" && /Nothing deleted/.test(String(l.error))));
+  summ.actions.delete("x");
+  await assert.rejects(once(summ, dir, planDir), /no longer in Summ, and this plan did not delete it/);
+});
+
 test("one leg of a delete gone and another not stops", async () => {
   const summ = new FakeSumm();
   summ.add("x", [leg("a")]);

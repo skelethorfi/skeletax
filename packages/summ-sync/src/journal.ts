@@ -55,6 +55,22 @@ const NOT_WRITES = new Set(["skip", "found", "apply-start", "apply-stop", "torn-
 
 export const isWriteLine = (line: { call?: unknown }): boolean => !NOT_WRITES.has(String(line.call));
 
+/** Summ's refusal of a delete that removed nothing (a wrong `expectedCount`) says so in these words. Apply's stop and
+ * the log's readers go by the same words, so a stop that says nothing was deleted never reads back as a delete. */
+export const NOTHING_DELETED = /\bNothing deleted:/;
+
+/**
+ * The log's delete lines of writes that may have landed. A run writes an entry's delete once: its intent line, then a
+ * result or an error. A write that failed in a way Summ says removed nothing made no delete, so none of its lines count;
+ * any other failure (a timeout, a lost answer) may have landed, so its lines do.
+ */
+export function deleteLines<T extends Record<string, unknown>>(lines: T[]): T[] {
+  const write = (l: T) => `${String(l.run)}\0${String(l.entry)}`;
+  const deletes = lines.filter((l) => l.operation === "delete");
+  const refused = new Set(deletes.filter((l) => NOTHING_DELETED.test(String(l.error ?? ""))).map(write));
+  return deletes.filter((l) => !refused.has(write(l)));
+}
+
 /**
  * The log's lines, or none when there is no log. A last line with no newline was cut off by a stop, and is left out
  * if it does not parse; a bad line anywhere else is not something a stop leaves, so it stops the reader.

@@ -42,8 +42,10 @@ import {
 } from "./plan.ts";
 import {
   appendLogLine,
+  deleteLines,
   isWriteLine,
   logPath,
+  NOTHING_DELETED,
   type PreImage,
   readLogLines,
   releaseLock,
@@ -403,7 +405,7 @@ export async function applyPlan(
       // Summ's refusal of a delete's action count asks to re-run with its count; apply never sends a count it did not
       // just read, so the actions most likely changed since that read
       const hint =
-        "expectedCount" in args && /expectedCount/.test(message)
+        "expectedCount" in args && NOTHING_DELETED.test(message)
           ? " (Summ refused the delete's action count, so nothing was deleted: the actions probably changed since apply read them. Run apply again, which reads them afresh; if it is refused again, pull and plan. Never delete by hand.)"
           : "";
       throw new ApplyStop("write-failed", `${entry}: ${message}${hint}`, entry);
@@ -569,7 +571,7 @@ export async function applyPlan(
   }
 
   /**
-   * Read every leg, then by what that shows: all gone: done if a delete was logged, else stop. Sharing an action: split
+   * Read every leg, then by what that shows: all gone: done if a delete that may have landed was logged, else stop. Sharing an action: split
    * it off (edited alone to an ignore type, undoable, which Summ moves to an action of its own; never a delete by
    * filter). Already ignored and sharing: wait if the split was logged, else stop. Alone: two reads must agree, then delete.
    */
@@ -596,7 +598,7 @@ export async function applyPlan(
       const reads = await lookUpAll(entry.legIds);
       const absent = entry.legIds.filter((_, i) => !reads[i]);
       if (absent.length === entry.legIds.length) {
-        if (!mine().some((l) => l.operation === "delete"))
+        if (!deleteLines(mine()).length)
           return conflict(
             key,
             entry.id,
