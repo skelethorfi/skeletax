@@ -391,11 +391,19 @@ describe("Anonymiser", () => {
   });
 
   test("an anonymised case sits at the lowest height its mappers read the same", () => {
-    // Catches one anonymised before its mapper existed whose note was lost: anonymise it again
+    // Catches one anonymised before its mapper existed, once the mapper exists. Until then it maps to nothing, gets a
+    // note, and the golden cases report it as todo
     for (const dir of findCaseDirs(path.join(import.meta.dirname, "cases"))) {
       const input = readCaseInput(dir);
       if (!input.description.endsWith("(anonymised)")) continue;
-      assert.deepEqual(caseHeight(input), { height: String((input.data as { height?: unknown }).height) }, dir);
+      const { height, note } = caseHeight(input);
+      if (note) continue;
+      const own = (input.data as { height?: unknown }).height;
+      assert.equal(
+        height,
+        own === undefined ? FIXED_HEIGHT : String(own),
+        `${dir}: a lower height maps it the same; move the folder aside and anonymise the original again`,
+      );
     }
   });
 
