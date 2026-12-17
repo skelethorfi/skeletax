@@ -338,7 +338,8 @@ async function main() {
     case "anonymise": {
       const [file, name] = positional;
       const original: GoldenCaseInput = fs.readJSONSync(file);
-      const input = anonymiseCase(original);
+      const { input, note } = anonymiseCase(original);
+      if (note) console.warn(`Height: ${note}`);
       input.description = `${input.description} (anonymised)`;
       assertNoPrivateData(input, privateData);
 

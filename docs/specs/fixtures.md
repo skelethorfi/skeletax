@@ -93,18 +93,11 @@ anonymise`. It replaces every address, txid, signature and other base64
    blob, and every name in a memo (THORNames, affiliates, aggregator codes),
    with a placeholder; sets every date and time to one fixed value
    (2020-12-31 13:00 UTC, as in the hand-made cases) and every USD price to
-   1; sets every block height to one height: 1000000, below every cutoff,
-   unless the case's rows or issues (all but row IDs and descriptions) differ
-   there from its own height's. Then it is the lowest of its protocol's
-   cutoffs at or below the original that maps it the same: a failed
-   THORChain tx's fee from `failedTxFeeFromHeight`, an affiliate cut taken
-   from a deposit before `SWAP_CUT_BEFORE_HEIGHT`. So the height tells only
-   what a rule of the case's mappers reads, and the reviewer checks what
-   that band still says about when the tx was; blanks a refund's or failed
-   deposit's `reason`, but keeps its start when that says the message ran
-   (the SDK's `failed to execute message; message index: 0:`, the index
-   always 0, or `out of gas`), which decides a failed deposit's fee; and
-   replaces every
+   1; sets every block height to one height (below); blanks a refund's or
+   failed deposit's `reason`, but keeps its start when that says the message
+   ran (the SDK's `failed to execute message; message index: 0:`, the index
+   always written as 0, or `out of gas`), which decides a failed deposit's
+   fee; and replaces every
    number (including those in coin strings, memos and JSON inside strings) by
    its rank among the case's amounts (the smallest becomes 10, the next 20,
    …). An EVM receipt's fee (gas used × price, plus any L1 fee) is ranked
@@ -115,6 +108,20 @@ anonymise`. It replaces every address, txid, signature and other base64
    its side) get results that ranks don't keep.
    Such a case can map to other rows or warnings once anonymised: compare them
    with the original's before saving.
+
+   The height is 1000000, below every cutoff, unless the case's rows or
+   issue kinds (row IDs and descriptions aside, which may hash or quote the
+   height) differ there from those at its own height. Then it is the lowest
+   of its protocol's cutoffs at or below the original that maps it the same:
+   a failed THORChain tx's fee from `failedTxFeeFromHeight`, an affiliate cut
+   taken from a deposit before `SWAP_CUT_BEFORE_HEIGHT`. So the height tells
+   only what a rule of the case's mappers reads; the reviewer checks what
+   that band still says about when the tx was. A case that maps to no rows
+   yet (unsupported, or its mapper throws) can't show which rules read its
+   height, so it gets the start of its band, which every rule reads as the
+   original; so does one that no candidate maps the same (a height rule
+   missing from `heightCutoffs`). Either way `anonymise` says so: run it
+   again once the mapper exists, for the lowest height.
 
    A TCY claim's data (`tcyClaim`) lists every claim-list entry, savers
    position, loan and synth of the claiming address; against the public claim

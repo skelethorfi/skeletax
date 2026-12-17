@@ -31,34 +31,58 @@ export function heightCutoffs(protocol: Protocol): number[] {
     .sort((a, b) => a - b);
 }
 
+export interface CaseHeight {
+  height: string;
+  // Why it is not the lowest height that maps the case the same, when it is not: to tell the reviewer
+  note?: string;
+}
+
 /**
  * The one height an anonymised case gets: the lowest of FIXED_HEIGHT and the protocol's cutoffs at or below its own
- * height that maps the case to the same rows and issues as its own height. So it says no more about when the tx was
- * than a rule of its mappers needs, and the band's start, which every rule reads as the original, is the last resort.
+ * height that maps the case to the same rows and issue kinds as its own height. So it says no more about when the tx
+ * was than a rule of its mappers needs. A case no mapper maps yet can't show which rules read its height, so it gets
+ * its band's start, which every rule reads as the original; so does one that no candidate maps the same.
  */
-export function caseHeight(input: GoldenCaseInput): string {
+export function caseHeight(input: GoldenCaseInput): CaseHeight {
   const own = Number((input.data as { height?: unknown }).height);
   if (!Number.isInteger(own)) {
-    return FIXED_HEIGHT;
+    return { height: FIXED_HEIGHT };
   }
 
   const cutoffs = heightCutoffs(getProtocol(input.protocol)).filter((cutoff) => cutoff <= own);
+  const bandStart = String(cutoffs.at(-1) ?? FIXED_HEIGHT);
   const mapped = (height: number) => {
     try {
       const { rows, issues } = runCaseLayers(withHeight(input, height));
+      if (issues.some((issue) => issue.kind === "unsupported")) {
+        return null;
+      }
       // A row's ID may hash the height and its description quote it: neither is a rule reading it
       const fields = (rows as Record<string, unknown>[]).map(({ id: _id, description: _description, ...rest }) => rest);
       return JSON.stringify([fields, issues.map((issue) => issue.kind)]);
-    } catch (e) {
-      return `throws ${e instanceof Error ? e.message : String(e)}`;
+    } catch {
+      return null;
     }
   };
+
   const want = mapped(own);
-  const candidates = [Number(FIXED_HEIGHT), ...cutoffs];
-  return String(candidates.find((height) => mapped(height) === want) ?? candidates.at(-1));
+  if (want === null) {
+    return {
+      height: bandStart,
+      note: `the case maps to no rows yet, so every height is set to its band's start (${bandStart}); once its mapper exists, anonymise it again for the lowest height that maps it the same`,
+    };
+  }
+  const lowest = [Number(FIXED_HEIGHT), ...cutoffs].find((height) => mapped(height) === want);
+  return lowest === undefined
+    ? {
+        height: bandStart,
+        note: `no candidate height maps the case as its own height does, so every height is set to its band's start (${bandStart}): a height rule may be missing from heightCutoffs; compare the rows with the original's`,
+      }
+    : { height: String(lowest) };
 }
 
-// Every height of a case set to one, as anonymising sets them
+// Every height of a case set to one, under the keys the mappers read heights from (the Anonymiser also sets those in
+// Cosmos event attributes and JSON inside strings, which no mapper reads a height from)
 function withHeight<T>(value: T, height: number, key?: string): T {
   if (Array.isArray(value)) {
     return value.map((item) => withHeight(item, height, key)) as T;
@@ -76,9 +100,10 @@ function withHeight<T>(value: T, height: number, key?: string): T {
   return value;
 }
 
-// A golden case anonymised, at its caseHeight
-export function anonymiseCase(input: GoldenCaseInput): GoldenCaseInput {
-  return new Anonymiser(caseHeight(input)).anonymise(input);
+// A golden case anonymised, at its caseHeight, and why that height when the reviewer should know
+export function anonymiseCase(input: GoldenCaseInput): { input: GoldenCaseInput; note?: string } {
+  const { height, note } = caseHeight(input);
+  return { input: new Anonymiser(height).anonymise(input), note };
 }
 
 // A USD price is only copied into the reference price column, or multiplied with amounts for a position's value

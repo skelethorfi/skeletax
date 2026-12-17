@@ -379,7 +379,7 @@ describe("Anonymiser", () => {
   });
 
   test("a case gets the lowest height that maps it as its own height does", () => {
-    const at = (name: string) => caseHeight(readCaseInput(path.join(import.meta.dirname, "cases", name)));
+    const at = (name: string) => caseHeight(readCaseInput(path.join(import.meta.dirname, "cases", name))).height;
     // No height rule fires, or the case is below every cutoff
     assert.equal(at("send/midgard-rune"), FIXED_HEIGHT);
     // A failed tx paid its fee from failedTxFeeFromHeight
@@ -388,6 +388,16 @@ describe("Anonymiser", () => {
     // A CACAO deposit's affiliate cut became part of the swap's outbound at Mayanode v1.118.0
     assert.equal(at("maya/swap-cacao-to-rune-affiliate-fee"), "10253469");
     assert.ok(Number(FIXED_HEIGHT) < Math.min(...heightCutoffs(THORCHAIN), ...heightCutoffs(MAYA)));
+  });
+
+  test("a case no mapper maps yet keeps its band's start, and says so", () => {
+    const input = readCaseInput(path.join(import.meta.dirname, "cases", "failed/midgard-swap-insufficient-funds"));
+    const unmapped = { ...input, data: { ...input.data, type: "noSuchType" } } as unknown as typeof input;
+    const { height, note } = caseHeight(unmapped);
+    // Its height is above every THORChain cutoff
+    assert.equal(height, String(heightCutoffs(THORCHAIN).at(-1)));
+    assert.match(String(note), /maps to no rows yet/);
+    assert.equal(caseHeight(input).note, undefined);
   });
 
   test("keeps the start of a failure reason that says the message ran", () => {
@@ -418,7 +428,7 @@ describe("Anonymiser", () => {
       const name = path.relative(root, dir).split(path.sep).join("/");
       if (arithmetic.has(name)) continue;
       const input = readCaseInput(dir);
-      assert.deepEqual(shape(anonymiseCase(input)), shape(input), name);
+      assert.deepEqual(shape(anonymiseCase(input).input), shape(input), name);
     }
   });
 });
