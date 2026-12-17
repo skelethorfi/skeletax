@@ -547,8 +547,8 @@ test("a delete Summ refused is no delete logged; one whose answer was lost may h
   assert.deepEqual(lost.gone, []);
 });
 
-test("a refusal drops only its own run's delete lines", () => {
-  const line = (run: string, over: Partial<LogLine> = {}) => ({ ...deleteLine, run, ...over });
+test("a refusal drops only the delete lines of its own run and entry", () => {
+  const line = (run: string, over: Partial<LogLine> = {}): LogLine => ({ ...deleteLine, run, ...over });
   const refusal = { error: "bulk_edit_transactions: Error: Nothing deleted: the selection matches 2" };
   const refusedThenMade = [line("r1", { intent: true }), line("r1", refusal), line("r2", { intent: true }), line("r2")];
   assert.deepEqual(
@@ -559,6 +559,11 @@ test("a refusal drops only its own run's delete lines", () => {
   assert.deepEqual(
     deleteLines(lostThenRefused).map((l) => l.run),
     ["r1"],
+  );
+  const otherEntry = [line("r1", { entry: "delete-1" }), line("r1", { entry: "delete-0", ...refusal })];
+  assert.deepEqual(
+    deleteLines(otherEntry).map((l) => l.entry),
+    ["delete-1"],
   );
 });
 
