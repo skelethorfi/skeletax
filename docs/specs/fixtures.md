@@ -91,19 +91,25 @@ to the CSV files, with no network:
 2. Only if no such transaction exists, anonymise one with `npm run fixture --
 anonymise`. It replaces every address, txid, signature and other base64
    blob, and every name in a memo (THORNames, affiliates, aggregator codes),
-   with a placeholder; sets every date, time and block height to one fixed
-   value (2020-12-31 13:00 UTC, height 10000000, as in the hand-made cases)
-   and every USD price to 1; blanks a refund's `reason`; and replaces every
+   with a placeholder; sets every date and time to one fixed value
+   (2020-12-31 13:00 UTC, as in the hand-made cases) and every USD price to
+   1; sets every block height to the first height of its band between the
+   mappers' height cutoffs (below them all, 1000000; else the cutoff that
+   starts its band: a failed THORChain tx's fee from `failedTxFeeFromHeight`,
+   an affiliate cut taken from a deposit before `SWAP_CUT_BEFORE_HEIGHT`), so
+   every such rule reads it as it read the original's; blanks a refund's or
+   failed deposit's `reason`, but keeps its start when that says the message
+   ran (the SDK's `failed to execute message; message index: N:`, or
+   `out of gas`), which decides a failed deposit's fee; and replaces every
    number (including those in coin strings, memos and JSON inside strings) by
    its rank among the case's amounts (the smallest becomes 10, the next 20,
    …). An EVM receipt's fee (gas used × price, plus any L1 fee) is ranked
    as one amount and written back as 1 gas at that price. Each original value can identify a transaction on-chain on its own,
    but the mappers mostly depend on amounts only through equality and order,
-   which ranks keep. Some rules don't: those that compare a height with a
-   protocol cutoff (a failed THORChain tx's fee, whether an affiliate cut was
-   taken from a deposit) see the fixed height, and those that do arithmetic on
-   amounts (a deposit less an affiliate cut in basis points, a Maya liquidity
-   auction's deposits against its side) get results that ranks don't keep.
+   which ranks keep. Rules that do arithmetic on amounts (a deposit less an
+   affiliate cut in basis points, a Maya liquidity auction's deposits against
+   its side) get results that ranks don't keep. The height band says roughly
+   when the tx was (one of a few protocol eras); nothing finer.
    Such a case can map to other rows or warnings once anonymised: compare them
    with the original's before saving.
 

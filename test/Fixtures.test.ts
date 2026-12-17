@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import fs from "fs-extra";
 import os from "os";
 import path from "path";
-import { Anonymiser, findSurvivors, trimTcyClaim } from "../src/fixtures/Anonymise.ts";
+import {
+  Anonymiser,
+  FIXED_HEIGHT,
+  findSurvivors,
+  fixedHeight,
+  HEIGHT_CUTOFFS,
+  trimTcyClaim,
+} from "../src/fixtures/Anonymise.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
 import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
@@ -159,7 +166,7 @@ describe("Anonymiser", () => {
     const fee = (receipt: any) => BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice);
     const toWei = (baseUnits: string) => BigInt(baseUnits) * 10n ** 10n;
 
-    assert.equal(receipt.blockNumber, `0x${BigInt(10000000).toString(16)}`);
+    assert.equal(receipt.blockNumber, `0x${BigInt(FIXED_HEIGHT).toString(16)}`);
     assert.equal(receipt.status, "0x1");
     assert.equal(receipt.l1Fee, undefined);
     assert.ok(
@@ -177,12 +184,12 @@ describe("Anonymiser", () => {
     assert.match(again.t1, /^[0-9A-F]{64}$/);
   });
 
-  test("ranks amounts and sets every date and block height to one fixed value", () => {
+  test("ranks amounts and sets every date to one fixed value, and a height below every cutoff to another", () => {
     assert.ok(BigInt(anon.in[0].coins[0].amount) > BigInt(anon.metadata.swap.networkFees[0].amount));
     assert.equal(BigInt(anon.metadata.swap.networkFees[0].amount) % 1_000_000_000n, 0n);
     // A real date or height would point straight at the original block
     assert.equal(anon.date, "1609419600000000000");
-    assert.equal(anon.height, "10000000");
+    assert.equal(anon.height, FIXED_HEIGHT);
   });
 
   test("ranks contract funds and attribute amounts", () => {
@@ -232,9 +239,10 @@ describe("Anonymiser", () => {
       usdPrices: { "BTC.BTC": "16647.47", "THOR.RUNE": "1.19" },
     });
 
-    assert.equal(out.height, "10000000");
-    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, "10000000");
-    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, 10000000);
+    // Each height becomes the failed-tx fee cutoff that starts its band
+    assert.equal(out.height, "11637012");
+    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, "11637012");
+    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, 11637012);
     assert.equal(out.metadata.swap.affiliateAddress, "name1/name2");
     // Ranks: 1 < 15 < 25 < 1000
     assert.equal(
@@ -366,6 +374,48 @@ describe("Anonymiser", () => {
     for (const dir of findCaseDirs(path.join(import.meta.dirname, "cases"))) {
       const input = readCaseInput(dir);
       assert.doesNotThrow(() => runCase(new Anonymiser().anonymise(input)));
+    }
+  });
+
+  test("a height lands on the same side of every mapper cutoff", () => {
+    assert.ok(Number(FIXED_HEIGHT) < HEIGHT_CUTOFFS[0]);
+    for (const cutoff of HEIGHT_CUTOFFS) {
+      assert.ok(fixedHeight(cutoff - 1) < cutoff);
+      assert.equal(fixedHeight(cutoff), cutoff);
+      assert.ok(fixedHeight(cutoff + 1) >= cutoff);
+    }
+    assert.equal(fixedHeight(1), Number(FIXED_HEIGHT));
+  });
+
+  test("keeps the start of a failure reason that says the message ran", () => {
+    const anon = (reason: string) => new Anonymiser().anonymise({ reason }).reason;
+    assert.equal(
+      anon(`failed to execute message; message index: 0: insufficient funds ${THOR}`),
+      "failed to execute message; message index: 0: anonymised",
+    );
+    assert.equal(anon("out of gas in location: WriteFlat; gasWanted: 4000000"), "out of gas: anonymised");
+    assert.equal(anon(`refund to ${THOR}: 100 RUNE`), "anonymised");
+  });
+
+  test("anonymised existing cases give the same row types and issues", () => {
+    // Rules doing arithmetic on amounts, which ranks don't keep (backlog: affiliate bps, auction sums)
+    const arithmetic = new Set([
+      "maya/add-liquidity-kuji",
+      "maya/liquidity-auction-rune",
+      "maya/swap-cacao-affiliate-cut-before-v1118",
+      "swap/rune-affiliate-cut-before-v3",
+      "swap/rune-to-token-aggregator",
+    ]);
+    const shape = (input: any) => {
+      const { rows, issues } = runCaseLayers(input);
+      return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
+    };
+    const root = path.join(import.meta.dirname, "cases");
+    for (const dir of findCaseDirs(root)) {
+      const name = path.relative(root, dir).split(path.sep).join("/");
+      if (arithmetic.has(name)) continue;
+      const input = readCaseInput(dir);
+      assert.deepEqual(shape(new Anonymiser().anonymise(input)), shape(input), name);
     }
   });
 });

@@ -38,6 +38,11 @@ const MESSAGE_FAILED = /^failed to execute message; message index: \d+: /;
 // The message ran out of gas: also after the ante handler
 const OUT_OF_GAS = /^out of gas/i;
 
+// The start of a reason that says the message ran, which decides the fee; `fixture anonymise` keeps it
+export function messageRanPrefix(reason: string): string {
+  return reason.match(MESSAGE_FAILED)?.[0] ?? reason.match(OUT_OF_GAS)?.[0] ?? "";
+}
+
 // THORNode's error without the SDK's prefix and its generic error class, on one line
 export function failureReason(reason: string): string {
   return reason

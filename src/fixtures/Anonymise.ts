@@ -1,22 +1,38 @@
 // Fallback when no public tx of the same shape exists: rewrite a private tx so it can't be
 // traced back on-chain (docs/specs/fixtures.md). Addresses, txids and affiliate names are replaced
-// with placeholders, every date and block height is set to one fixed value (the hand-made cases'
-// 2020-12-31 13:00 UTC, height 10000000), every USD price to 1, and every amount is replaced by its rank
+// with placeholders, every date is set to one fixed value (the hand-made cases' 2020-12-31 13:00 UTC), every block
+// height to the first height of its band between the mappers' cutoffs, every USD price to 1, and every amount is
+// replaced by its rank
 // among the case's amounts: the smallest becomes 10, the next 20, and so on. That keeps what the mappers
 // depend on (equal amounts stay equal, a larger amount stays larger) and nothing else: no size, no
 // ratio such as a swap's exchange rate. The output must still be reviewed by hand before it is committed.
 
+import { PROTOCOLS } from "../domain/Protocol.ts";
+import { messageRanPrefix } from "../interpret/midgard/failed.ts";
 import { isFirstEntry } from "../interpret/midgard/tcy.ts";
+import { SWAP_CUT_BEFORE_HEIGHT } from "../sources/thorchain/MidgardUtils.ts";
 import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
 
 // Rank 1 is 10 (in base units at 8 decimals), rank 2 is 20, …
 const RANK_STEP = 1_000_000_000n;
 
-// Every date and height becomes this moment, as in the hand-made cases. A fixed value carries nothing about the
-// original transaction. The mappers mostly only write it out; rules that compare a height with a protocol cutoff
-// (a failed tx's fee, an affiliate cut) see the fixed one (docs/specs/fixtures.md).
+// Every date becomes this moment, as in the hand-made cases. A fixed value carries nothing about the original
+// transaction; the mappers only write it out.
 export const FIXED_TIME = new Date("2020-12-31T13:00:00Z");
-export const FIXED_HEIGHT = "10000000";
+// The heights at which a mapper's rule changes, of every protocol: a failed tx's fee from failedTxFeeFromHeight, an
+// affiliate cut taken from a deposit before SWAP_CUT_BEFORE_HEIGHT (docs/specs/fixtures.md). A new height rule adds
+// its cutoff here.
+export const HEIGHT_CUTOFFS = [
+  ...Object.values(PROTOCOLS).flatMap((p) => (p.failedTxFeeFromHeight === undefined ? [] : [p.failedTxFeeFromHeight])),
+  ...Object.values(SWAP_CUT_BEFORE_HEIGHT).flatMap((c) => [c.nativeAsset, c.otherAsset]),
+].sort((a, b) => a - b);
+// A height below every cutoff becomes this one (an EVM block too); any other the cutoff that starts its band. So
+// every rule reads the anonymised height as it read the original, and the height says only which band it was in.
+export const FIXED_HEIGHT = "1000000";
+
+export function fixedHeight(height: number): number {
+  return HEIGHT_CUTOFFS.filter((cutoff) => cutoff <= height).at(-1) ?? Number(FIXED_HEIGHT);
+}
 // A USD price is only copied into the reference price column, or multiplied with amounts for a position's value
 // (docs/specs/prices.md): a fixed price keeps both working and says nothing about the time
 export const FIXED_PRICE_USD = "1";
@@ -142,7 +158,7 @@ export class Anonymiser {
 
     // THORNode gives some heights and amounts as numbers
     if (typeof value === "number" && key && HEIGHT_KEY.test(key)) {
-      return Number(FIXED_HEIGHT);
+      return fixedHeight(value);
     }
 
     if (typeof value === "number" && key && ISO_TIME_KEYS.has(key)) {
@@ -204,16 +220,18 @@ export class Anonymiser {
     }
 
     if (key && HEIGHT_KEY.test(key) && /^\d+$/.test(value)) {
-      return FIXED_HEIGHT;
+      return String(fixedHeight(Number(value)));
     }
 
     if (key && PRICE_KEY.test(key) && value !== "" && !isNaN(Number(value))) {
       return FIXED_PRICE_USD;
     }
 
-    // Why a refund happened, in free text that can quote amounts and addresses
+    // Why a refund or a failed deposit happened, in free text that can quote amounts and addresses. Whether the
+    // message ran (the SDK's prefix, out of gas) decides a failed deposit's fee, so that start is kept
     if (key === "reason") {
-      return "anonymised";
+      const ran = messageRanPrefix(value);
+      return ran ? `${ran.replace(/:?\s*$/, ": ")}anonymised` : "anonymised";
     }
 
     // An account sequence (<address>/<n>) counts the wallet's txs
