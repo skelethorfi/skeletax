@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import fs from "fs-extra";
 import os from "os";
 import path from "path";
-import { Anonymiser, findSurvivors, trimTcyClaim } from "../src/fixtures/Anonymise.ts";
+import {
+  Anonymiser,
+  anonymiseCase,
+  caseHeight,
+  FIXED_HEIGHT,
+  findSurvivors,
+  heightCutoffs,
+  trimTcyClaim,
+} from "../src/fixtures/Anonymise.ts";
+import { MAYA, THORCHAIN } from "../src/domain/Protocol.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
 import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
@@ -159,7 +168,7 @@ describe("Anonymiser", () => {
     const fee = (receipt: any) => BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice);
     const toWei = (baseUnits: string) => BigInt(baseUnits) * 10n ** 10n;
 
-    assert.equal(receipt.blockNumber, `0x${BigInt(10000000).toString(16)}`);
+    assert.equal(receipt.blockNumber, `0x${BigInt(FIXED_HEIGHT).toString(16)}`);
     assert.equal(receipt.status, "0x1");
     assert.equal(receipt.l1Fee, undefined);
     assert.ok(
@@ -177,12 +186,12 @@ describe("Anonymiser", () => {
     assert.match(again.t1, /^[0-9A-F]{64}$/);
   });
 
-  test("ranks amounts and sets every date and block height to one fixed value", () => {
+  test("ranks amounts and sets every date and, by default, every block height to one fixed value", () => {
     assert.ok(BigInt(anon.in[0].coins[0].amount) > BigInt(anon.metadata.swap.networkFees[0].amount));
     assert.equal(BigInt(anon.metadata.swap.networkFees[0].amount) % 1_000_000_000n, 0n);
     // A real date or height would point straight at the original block
     assert.equal(anon.date, "1609419600000000000");
-    assert.equal(anon.height, "10000000");
+    assert.equal(anon.height, FIXED_HEIGHT);
   });
 
   test("ranks contract funds and attribute amounts", () => {
@@ -232,9 +241,9 @@ describe("Anonymiser", () => {
       usdPrices: { "BTC.BTC": "16647.47", "THOR.RUNE": "1.19" },
     });
 
-    assert.equal(out.height, "10000000");
-    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, "10000000");
-    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, 10000000);
+    assert.equal(out.height, FIXED_HEIGHT);
+    assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, FIXED_HEIGHT);
+    assert.equal(out.stages.outbound_signed.scheduled_outbound_height, Number(FIXED_HEIGHT));
     assert.equal(out.metadata.swap.affiliateAddress, "name1/name2");
     // Ranks: 1 < 15 < 25 < 1000
     assert.equal(
@@ -366,6 +375,80 @@ describe("Anonymiser", () => {
     for (const dir of findCaseDirs(path.join(import.meta.dirname, "cases"))) {
       const input = readCaseInput(dir);
       assert.doesNotThrow(() => runCase(new Anonymiser().anonymise(input)));
+    }
+  });
+
+  test("a case gets the lowest height that maps it as its own height does", () => {
+    const at = (name: string) => caseHeight(readCaseInput(path.join(import.meta.dirname, "cases", name))).height;
+    // No height rule fires, or the case is below every cutoff
+    assert.equal(at("send/midgard-rune"), FIXED_HEIGHT);
+    // A failed tx paid its fee from failedTxFeeFromHeight
+    assert.equal(at("failed/midgard-swap-insufficient-funds"), String(THORCHAIN.failedTxFeeFromHeight));
+    assert.equal(at("send/midgard-rune-failed"), String(THORCHAIN.failedTxFeeFromHeight));
+    // A CACAO deposit's affiliate cut became part of the swap's outbound at Mayanode v1.118.0
+    assert.equal(at("maya/swap-cacao-to-rune-affiliate-fee"), "10253469");
+    assert.ok(Number(FIXED_HEIGHT) < Math.min(...heightCutoffs(THORCHAIN), ...heightCutoffs(MAYA)));
+  });
+
+  test("an anonymised case sits at the lowest height its mappers read the same", () => {
+    // Catches one anonymised before its mapper existed, once the mapper exists. Until then it maps to nothing, gets a
+    // note, and the golden cases report it as todo
+    for (const dir of findCaseDirs(path.join(import.meta.dirname, "cases"))) {
+      const input = readCaseInput(dir);
+      if (!input.description.endsWith("(anonymised)")) continue;
+      const { height, note } = caseHeight(input);
+      if (note) continue;
+      const own = (input.data as { height?: unknown }).height;
+      assert.equal(
+        height,
+        own === undefined ? FIXED_HEIGHT : String(own),
+        `${dir}: a lower height maps it the same; move the folder aside and anonymise the original again`,
+      );
+    }
+  });
+
+  test("a case no mapper maps yet keeps its band's start, and says so", () => {
+    const input = readCaseInput(path.join(import.meta.dirname, "cases", "failed/midgard-swap-insufficient-funds"));
+    const unmapped = (height: string) =>
+      ({ ...input, data: { ...input.data, height, type: "noSuchType" } }) as unknown as typeof input;
+    const [failedFee, ...later] = heightCutoffs(THORCHAIN);
+    assert.ok(failedFee === THORCHAIN.failedTxFeeFromHeight && later.every((cutoff) => cutoff > failedFee + 1));
+    const { height, note } = caseHeight(unmapped(String(failedFee + 1)));
+    assert.equal(height, String(failedFee));
+    assert.match(String(note), /maps to no rows yet.*anonymise the original again/);
+    assert.equal(caseHeight(unmapped(String(failedFee - 1))).height, FIXED_HEIGHT);
+    assert.equal(caseHeight(input).note, undefined);
+  });
+
+  test("keeps the start of a failure reason that says the message ran", () => {
+    const anon = (reason: string) => new Anonymiser().anonymise({ reason }).reason;
+    assert.equal(
+      anon(`failed to execute message; message index: 2: insufficient funds ${THOR}`),
+      "failed to execute message; message index: 0: anonymised",
+    );
+    assert.equal(anon("out of gas in location: WriteFlat; gasWanted: 4000000"), "out of gas: anonymised");
+    assert.equal(anon(`refund to ${THOR}: 100 RUNE`), "anonymised");
+  });
+
+  test("anonymised existing cases give the same row types and issues", () => {
+    // Rules doing arithmetic on amounts, which ranks don't keep (backlog: affiliate bps, auction sums)
+    const arithmetic = new Set([
+      "maya/add-liquidity-kuji",
+      "maya/liquidity-auction-rune",
+      "maya/swap-cacao-affiliate-cut-before-v1118",
+      "swap/rune-affiliate-cut-before-v3",
+      "swap/rune-to-token-aggregator",
+    ]);
+    const shape = (input: any) => {
+      const { rows, issues } = runCaseLayers(input);
+      return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
+    };
+    const root = path.join(import.meta.dirname, "cases");
+    for (const dir of findCaseDirs(root)) {
+      const name = path.relative(root, dir).split(path.sep).join("/");
+      if (arithmetic.has(name)) continue;
+      const input = readCaseInput(dir);
+      assert.deepEqual(shape(anonymiseCase(input).input), shape(input), name);
     }
   });
 });

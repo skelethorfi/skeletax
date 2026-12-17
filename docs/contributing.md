@@ -11,7 +11,9 @@ workflow are in [specs/fixtures.md](specs/fixtures.md).
 For a new type: add a case, write or extend its spec in [specs/](specs/README.md)
 (which rows, types, fees and descriptions, and why), implement the mapper, then
 review the rows with `npm run fixture -- show test/cases/<group/name>` before
-saving them with `--write`. Run `npm run format`, `npm run typecheck` and `npm test`.
+saving them with `--write`. If the case was anonymised before its mapper
+existed and `anonymise` gave a height note, anonymise it again first (the
+note says how). Run `npm run format`, `npm run typecheck` and `npm test`.
 
 CI (`.github/workflows/ci.yaml`) also runs `npm audit --audit-level=high` (a
 job of its own, so a new advisory does not hide the test results) and the

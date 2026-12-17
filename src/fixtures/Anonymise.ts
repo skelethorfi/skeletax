@@ -1,22 +1,113 @@
 // Fallback when no public tx of the same shape exists: rewrite a private tx so it can't be
 // traced back on-chain (docs/specs/fixtures.md). Addresses, txids and affiliate names are replaced
-// with placeholders, every date and block height is set to one fixed value (the hand-made cases'
-// 2020-12-31 13:00 UTC, height 10000000), every USD price to 1, and every amount is replaced by its rank
-// among the case's amounts: the smallest becomes 10, the next 20, and so on. That keeps what the mappers
-// depend on (equal amounts stay equal, a larger amount stays larger) and nothing else: no size, no
+// with placeholders, every date is set to one fixed value (the hand-made cases' 2020-12-31 13:00 UTC), every block
+// height to one height that maps the case as its own did (caseHeight), every USD price to 1, and every amount is
+// replaced by its rank among the case's amounts: the smallest becomes 10, the next 20, and so on. That keeps what the
+// mappers depend on (equal amounts stay equal, a larger amount stays larger) and nothing else: no size, no
 // ratio such as a swap's exchange rate. The output must still be reviewed by hand before it is committed.
 
+import { getProtocol, type Protocol } from "../domain/Protocol.ts";
+import { messageRanPrefix } from "../interpret/midgard/failed.ts";
 import { isFirstEntry } from "../interpret/midgard/tcy.ts";
+import { SWAP_CUT_BEFORE_HEIGHT } from "../sources/thorchain/MidgardUtils.ts";
 import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
+import { type GoldenCaseInput, runCaseLayers } from "./GoldenCase.ts";
 
 // Rank 1 is 10 (in base units at 8 decimals), rank 2 is 20, …
 const RANK_STEP = 1_000_000_000n;
 
-// Every date and height becomes this moment, as in the hand-made cases. A fixed value carries nothing about the
-// original transaction. The mappers mostly only write it out; rules that compare a height with a protocol cutoff
-// (a failed tx's fee, an affiliate cut) see the fixed one (docs/specs/fixtures.md).
+// Every date becomes this moment, as in the hand-made cases. A fixed value carries nothing about the original
+// transaction; the mappers only write it out.
 export const FIXED_TIME = new Date("2020-12-31T13:00:00Z");
-export const FIXED_HEIGHT = "10000000";
+// Every height becomes this one, below every cutoff, unless a rule of the case's mappers reads it otherwise
+export const FIXED_HEIGHT = "1000000";
+
+// The heights at which a mapper's rule changes: a failed tx's fee from failedTxFeeFromHeight, an affiliate cut taken
+// from a deposit before SWAP_CUT_BEFORE_HEIGHT (docs/specs/fixtures.md). A new height rule adds its cutoff here, and
+// an anonymised case of its action type whose original was above the cutoff is anonymised again.
+export function heightCutoffs(protocol: Protocol): number[] {
+  const cut = SWAP_CUT_BEFORE_HEIGHT[protocol.id];
+  return [protocol.failedTxFeeFromHeight, cut?.nativeAsset, cut?.otherAsset]
+    .filter((height): height is number => height !== undefined)
+    .sort((a, b) => a - b);
+}
+
+export interface CaseHeight {
+  height: string;
+  // Why it is not the lowest height that maps the case the same, when it is not: to tell the reviewer
+  note?: string;
+}
+
+/**
+ * The one height an anonymised case gets: the lowest of FIXED_HEIGHT and the protocol's cutoffs at or below its own
+ * height that maps the case to the same rows and issue kinds as its own height. So it says no more about when the tx
+ * was than a rule of its mappers needs. A case no mapper maps yet can't show which rules read its height, so it gets
+ * its band's start, which every listed rule reads as the original, and a note. When no candidate maps it the same, a
+ * height rule is missing from heightCutoffs: that refuses.
+ */
+export function caseHeight(input: GoldenCaseInput): CaseHeight {
+  const own = Number((input.data as { height?: unknown }).height);
+  if (!Number.isInteger(own)) {
+    return { height: FIXED_HEIGHT };
+  }
+
+  const cutoffs = heightCutoffs(getProtocol(input.protocol)).filter((cutoff) => cutoff <= own);
+  const bandStart = String(cutoffs.at(-1) ?? FIXED_HEIGHT);
+  const mapped = (height: number) => {
+    try {
+      const { rows, issues } = runCaseLayers(withHeight(input, height));
+      if (issues.some((issue) => issue.kind === "unsupported")) {
+        return null;
+      }
+      // A row's ID may hash the height and its description quote it: neither is a rule reading it
+      const fields = (rows as Record<string, unknown>[]).map(({ id: _id, description: _description, ...rest }) => rest);
+      return JSON.stringify([fields, issues.map((issue) => issue.kind)]);
+    } catch {
+      return null;
+    }
+  };
+
+  const want = mapped(own);
+  if (want === null) {
+    return {
+      height: bandStart,
+      note: `the case maps to no rows yet, so every height is set to its band's start (${bandStart}), which says more about when the tx was than its rules may need. Once its mapper exists, move this case's folder aside and anonymise the original again: it then gets the lowest height that maps it the same.`,
+    };
+  }
+  const lowest = [Number(FIXED_HEIGHT), ...cutoffs].find((height) => mapped(height) === want);
+  if (lowest === undefined) {
+    throw new Error(
+      `no height maps the case as its own height (${own}) does, not even its band's start: a rule reading the height has a cutoff missing from heightCutoffs (src/fixtures/Anonymise.ts)`,
+    );
+  }
+  return { height: String(lowest) };
+}
+
+// Every height of a case set to one, under the keys the mappers read heights from (the Anonymiser also sets those in
+// Cosmos event attributes and JSON inside strings, which no mapper reads a height from)
+function withHeight<T>(value: T, height: number, key?: string): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => withHeight(item, height, key)) as T;
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withHeight(v, height, k)])) as T;
+  }
+  if (
+    key &&
+    HEIGHT_KEY.test(key) &&
+    (typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value)))
+  ) {
+    return (typeof value === "number" ? height : String(height)) as T;
+  }
+  return value;
+}
+
+// A golden case anonymised, at its caseHeight, and why that height when the reviewer should know
+export function anonymiseCase(input: GoldenCaseInput): { input: GoldenCaseInput; note?: string } {
+  const { height, note } = caseHeight(input);
+  return { input: new Anonymiser(height).anonymise(input), note };
+}
+
 // A USD price is only copied into the reference price column, or multiplied with amounts for a position's value
 // (docs/specs/prices.md): a fixed price keeps both working and says nothing about the time
 export const FIXED_PRICE_USD = "1";
@@ -77,6 +168,12 @@ function isReceipt(value: any): boolean {
 }
 
 export class Anonymiser {
+  private readonly height: string;
+
+  constructor(height: string = FIXED_HEIGHT) {
+    this.height = height;
+  }
+
   private addresses = new Map<string, string>();
   private txids = new Map<string, string>();
   private names = new Map<string, string>();
@@ -142,7 +239,7 @@ export class Anonymiser {
 
     // THORNode gives some heights and amounts as numbers
     if (typeof value === "number" && key && HEIGHT_KEY.test(key)) {
-      return Number(FIXED_HEIGHT);
+      return Number(this.height);
     }
 
     if (typeof value === "number" && key && ISO_TIME_KEYS.has(key)) {
@@ -204,16 +301,19 @@ export class Anonymiser {
     }
 
     if (key && HEIGHT_KEY.test(key) && /^\d+$/.test(value)) {
-      return FIXED_HEIGHT;
+      return this.height;
     }
 
     if (key && PRICE_KEY.test(key) && value !== "" && !isNaN(Number(value))) {
       return FIXED_PRICE_USD;
     }
 
-    // Why a refund happened, in free text that can quote amounts and addresses
+    // Why a refund or a failed deposit happened, in free text that can quote amounts and addresses. Whether the
+    // message ran (the SDK's prefix, out of gas) decides a failed deposit's fee, so that start is kept
     if (key === "reason") {
-      return "anonymised";
+      const ran = messageRanPrefix(value);
+      // Which message of a multi-message tx failed is no rule's business, and a rare shape
+      return ran ? `${ran.replace(/index: \d+/, "index: 0").replace(/:?\s*$/, ": ")}anonymised` : "anonymised";
     }
 
     // An account sequence (<address>/<n>) counts the wallet's txs
