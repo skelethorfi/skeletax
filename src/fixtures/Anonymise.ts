@@ -6,10 +6,18 @@
 // mappers depend on (equal amounts stay equal, a larger amount stays larger) and nothing else: no size, no
 // ratio such as a swap's exchange rate. The output must still be reviewed by hand before it is committed.
 
+import type { Action } from "@xchainjs/xchain-midgard";
 import { getProtocol, type Protocol } from "../domain/Protocol.ts";
+import { affiliateCut, inboundCoin } from "../interpret/midgard/affiliate.ts";
 import { messageRanPrefix } from "../interpret/midgard/failed.ts";
 import { isFirstEntry } from "../interpret/midgard/tcy.ts";
-import { SWAP_CUT_BEFORE_HEIGHT } from "../sources/thorchain/MidgardUtils.ts";
+import { isDonateAdd } from "../sources/store/Sources.ts";
+import {
+  affiliateBps,
+  isAddAfterCut,
+  isSwapAfterCut,
+  SWAP_CUT_BEFORE_HEIGHT,
+} from "../sources/thorchain/MidgardUtils.ts";
 import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
 import { type GoldenCaseInput, runCaseLayers } from "./GoldenCase.ts";
 
@@ -102,10 +110,31 @@ function withHeight<T>(value: T, height: number, key?: string): T {
   return value;
 }
 
-// A golden case anonymised, at its caseHeight, and why that height when the reviewer should know
+// A golden case anonymised, at its caseHeight, with what the reviewer should know: why that height, and whether it
+// maps to other row types or issues than the original (a rule's arithmetic that keepSums does not keep)
 export function anonymiseCase(input: GoldenCaseInput): { input: GoldenCaseInput; note?: string } {
   const { height, note } = caseHeight(input);
-  return { input: new Anonymiser(height).anonymise(input), note };
+  const anonymised = new Anonymiser(height).anonymise(input);
+  const before = rowShape(input);
+  const after = rowShape(anonymised);
+  const differs =
+    before !== null && before !== after
+      ? `the anonymised case maps to other row types or issues than the original (${before} before, ${after ?? "none"} after): a rule's arithmetic on amounts that ranking breaks; fix it in keepSums before committing`
+      : undefined;
+  const notes = [note, differs].filter(Boolean);
+  return { input: anonymised, ...(notes.length ? { note: notes.join("\n\n") } : {}) };
+}
+
+// A case's row types and issue kinds, or null when it maps to nothing yet
+function rowShape(input: GoldenCaseInput): string | null {
+  try {
+    const { rows, issues } = runCaseLayers(input);
+    if (issues.some((issue) => issue.kind === "unsupported")) return null;
+    const types = (rows as Record<string, string>[]).map((row) => `${row.type} ${row.baseCurrency}`);
+    return [...types, ...issues.map((issue) => issue.kind)].join(", ") || "no rows";
+  } catch {
+    return null;
+  }
 }
 
 // A USD price is only copied into the reference price column, or multiplied with amounts for a position's value
@@ -167,6 +196,14 @@ function isReceipt(value: any): boolean {
   );
 }
 
+// The memo field of the affiliates' fees: =:ASSET:DEST:LIMIT:AFFILIATE:FEE, +:POOL:PAIRED:AFFILIATE:FEE (MidgardUtils)
+function feeField(memo: string): number | undefined {
+  const action = memo.split(":")[0].toLowerCase();
+  if (["=", "s", "swap", "lo", "limito"].includes(action)) return 5;
+  if (["+", "a", "add"].includes(action)) return 4;
+  return undefined;
+}
+
 export class Anonymiser {
   private readonly height: string;
 
@@ -184,6 +221,8 @@ export class Anonymiser {
   private integers = new Set<bigint>();
   private decimals = new Set<string>();
   private ranks = new Map<string, string>();
+  // An affiliate's fee in basis points, ranked among the case's fees: 10, 20, … bps
+  private feeBps = new Set<bigint>();
 
   // Two passes: the first collects every amount, the second replaces each by its rank
   anonymise<T>(input: T): T {
@@ -200,8 +239,53 @@ export class Anonymiser {
     [...this.decimals]
       .sort((x, y) => Number(x) - Number(y))
       .forEach((value, i) => this.ranks.set(`d:${value}`, `${(i + 1) * 10}.5`));
+    [...this.feeBps]
+      .sort((x, y) => (x < y ? -1 : x > y ? 1 : 0))
+      .forEach((value, i) => this.ranks.set(`bps:${value}`, `${(i + 1) * 10}`));
+    this.keepSums(data as Partial<GoldenCaseInput>);
 
     return this.walk(data, undefined) as T;
+  }
+
+  // The amounts a mapper works out from others: ranks keep their order, not sums, so each is ranked again from the
+  // amounts it is made of. Every place an amount appears moves with it, as one rank stands for one value.
+  private keepSums(input: Partial<GoldenCaseInput>) {
+    const action = input.data as Action | undefined;
+    if (!action?.type || !Array.isArray(action.in)) {
+      return;
+    }
+    const rank = (amount: string) => BigInt(this.ranks.get(BigInt(amount).toString()) ?? amount);
+    const set = (amount: string, ranked: bigint) => this.ranks.set(BigInt(amount).toString(), ranked.toString());
+
+    // A deposit Midgard lists after the affiliate cut (docs/specs/fees.md): listed = deposit − each cut. The deposit is
+    // THORNode's inbound coin when the case has it, else the listed coin's own rank
+    const protocol = getProtocol(input.protocol);
+    const afterCut =
+      ((action.type === "swap" || action.type === "refund") && isSwapAfterCut(action, protocol)) ||
+      isAddAfterCut(action);
+    if (afterCut) {
+      const bps = affiliateBps(action).map((b) => BigInt(this.ranks.get(`bps:${b}`) ?? b));
+      for (const tx of action.in) {
+        for (const coin of tx.coins ?? []) {
+          const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID ?? "", coin.asset);
+          // A partly filled swap lists the whole coin THORNode shows: no cut to keep
+          if (observed?.amount === coin.amount) continue;
+          const deposit = rank(observed?.amount ?? coin.amount);
+          set(coin.amount, deposit - bps.reduce((sum, b) => sum + affiliateCut(deposit, b), 0n));
+        }
+      }
+    }
+
+    // A Maya liquidity auction's side less the deposits found is what the auction supplied (docs/specs/maya.md): above,
+    // equal to or below them as in the original
+    const sends = input.inbounds ?? [];
+    const side = action.in.find((tx) => !tx.txID)?.coins?.[0];
+    if (isDonateAdd(action) && side && sends.length) {
+      const amounts = sends.map((send) => send.in[0]?.coins?.[0]?.amount ?? "0");
+      const extra = BigInt(side.amount) - amounts.reduce((sum, a) => sum + BigInt(a), 0n);
+      const found = amounts.reduce((sum, a) => sum + rank(a), 0n);
+      set(side.amount, found + (extra > 0n ? RANK_STEP : extra < 0n ? -RANK_STEP : 0n));
+    }
   }
 
   private walk(value: any, key: string | undefined): any {
@@ -328,6 +412,11 @@ export class Anonymiser {
         .join("/");
     }
 
+    // Midgard's fee of the affiliate it names, read when there is no memo (MidgardUtils)
+    if (key === "affiliateFee" && /^\d+$/.test(value)) {
+      return this.bps(value);
+    }
+
     if (key === "memo") {
       return this.anonymiseMemo(value);
     }
@@ -361,11 +450,19 @@ export class Anonymiser {
   // other name (a THORName, an affiliate, an aggregator code) becomes a placeholder.
   // https://dev.thorchain.org/concepts/memos.html
   private anonymiseMemo(memo: string): string {
+    const fees = feeField(memo);
     return memo
       .split(":")
       .map((part, i) => {
         if (i === 0 || part === "") {
           return part;
+        }
+
+        if (i === fees && part.split("/").every((piece) => /^\d+$/.test(piece))) {
+          return part
+            .split("/")
+            .map((piece) => this.bps(piece))
+            .join("/");
         }
 
         if (part.split("/").every((piece) => NUMBER.test(piece))) {
@@ -419,6 +516,18 @@ export class Anonymiser {
   }
 
   // An amount's rank (see the top of the file). Zero stays zero and the sign is kept.
+  // A fee in basis points, ranked among the case's fees (feeBps)
+  private bps(fee: string): string {
+    if (BigInt(fee) === 0n) {
+      return fee;
+    }
+    if (this.collecting) {
+      this.feeBps.add(BigInt(fee));
+      return fee;
+    }
+    return this.ranks.get(`bps:${BigInt(fee)}`)!;
+  }
+
   private scale(amount: string): string {
     const sign = amount.startsWith("-") ? "-" : "";
     const magnitude = amount.replace(/^-/, "");

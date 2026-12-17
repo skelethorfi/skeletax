@@ -13,6 +13,8 @@ import {
   trimTcyClaim,
 } from "../src/fixtures/Anonymise.ts";
 import { MAYA, THORCHAIN } from "../src/domain/Protocol.ts";
+import { amountBeforeCut, inboundCoin, leavesListed } from "../src/interpret/midgard/affiliate.ts";
+import { affiliateBps } from "../src/sources/thorchain/MidgardUtils.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
 import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
@@ -245,14 +247,12 @@ describe("Anonymiser", () => {
     assert.equal(out.metadata.swap.streamingSwapMeta.lastHeight, FIXED_HEIGHT);
     assert.equal(out.stages.outbound_signed.scheduled_outbound_height, Number(FIXED_HEIGHT));
     assert.equal(out.metadata.swap.affiliateAddress, "name1/name2");
-    // Ranks: 1 < 15 < 25 < 1000
-    assert.equal(
-      out.metadata.swap.memo,
-      "=:ETH.ETH:thor1-anon-wallet-1:4000000000/1000000000/0:name1/name2:2000000000/3000000000",
-    );
+    // Amounts ranked: 1 < 1000; the affiliates' fees among themselves, in bps: 15 < 25
+    assert.equal(out.metadata.swap.memo, "=:ETH.ETH:thor1-anon-wallet-1:2000000000/1000000000/0:name1/name2:10/20");
     assert.equal(
       new Anonymiser().anonymise({ memo: "=:ETH.ETH:x:1000:t:10:20:ab:12345678901234567890123" }).memo,
-      "=:ETH.ETH:name1:3000000000:name2:1000000000:2000000000:name3:4000000000",
+      // Field 5 is the affiliate's fee
+      "=:ETH.ETH:name1:2000000000:name2:10:1000000000:name3:3000000000",
     );
     assert.equal(out.metadata.swap.inPriceUSD, "1");
     assert.deepEqual(out.usdPrices, { "BTC.BTC": "1", "THOR.RUNE": "1" });
@@ -342,11 +342,12 @@ describe("Anonymiser", () => {
     assert.deepEqual(
       out.memos.map((item: any) => item.memo),
       [
-        "UNBOND:thor1-anon-wallet-1:4000000000",
-        "-:BTC/BTC:2000000000",
-        "+:BTC.BTC:bc1-anon-wallet-2:name1:1000000000",
+        "UNBOND:thor1-anon-wallet-1:3000000000",
+        "-:BTC/BTC:1000000000",
+        // An add's affiliate fee, in bps
+        "+:BTC.BTC:bc1-anon-wallet-2:name1:10",
         "=:BTC.BTC:name1",
-        "$+:BTC.BTC:bc1-anon-wallet-2:3000000000",
+        "$+:BTC.BTC:bc1-anon-wallet-2:2000000000",
       ],
     );
   });
@@ -431,25 +432,50 @@ describe("Anonymiser", () => {
   });
 
   test("anonymised existing cases give the same row types and issues", () => {
-    // Rules doing arithmetic on amounts, which ranks don't keep (backlog: affiliate bps, auction sums)
-    const arithmetic = new Set([
-      "maya/add-liquidity-kuji",
-      "maya/liquidity-auction-rune",
-      "maya/swap-cacao-affiliate-cut-before-v1118",
-      "swap/rune-affiliate-cut-before-v3",
-      "swap/rune-to-token-aggregator",
-    ]);
     const shape = (input: any) => {
       const { rows, issues } = runCaseLayers(input);
       return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
     };
     const root = path.join(import.meta.dirname, "cases");
     for (const dir of findCaseDirs(root)) {
-      const name = path.relative(root, dir).split(path.sep).join("/");
-      if (arithmetic.has(name)) continue;
       const input = readCaseInput(dir);
-      assert.deepEqual(shape(anonymiseCase(input).input), shape(input), name);
+      const { input: anonymised, note } = anonymiseCase(input);
+      assert.deepEqual(shape(anonymised), shape(input), path.relative(root, dir));
+      // Nothing for the reviewer to act on: the height is the lowest, and the rows agree
+      assert.equal(note, undefined, path.relative(root, dir));
     }
+  });
+
+  test("a deposit listed after its affiliate cut is the ranked deposit less the cut at the ranked fees", () => {
+    for (const name of ["swap/rune-affiliate-cut-before-v3", "maya/add-liquidity-kuji"]) {
+      const input = anonymiseCase(readCaseInput(path.join(import.meta.dirname, "cases", name))).input;
+      const action = input.data as any;
+      const bps = affiliateBps(action);
+      assert.ok(bps.length > 0 && bps.every((b) => b % 10n === 0n && b < 100n), name);
+      for (const tx of action.in) {
+        const listed = BigInt(tx.coins[0].amount);
+        const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID, tx.coins[0].asset);
+        // With THORNode's coin the listed one is that less the cut, else some deposit leaves it exactly
+        assert.ok(
+          observed ? leavesListed(BigInt(observed.amount), bps, listed) : amountBeforeCut(listed, bps) !== undefined,
+          `${name}: ${tx.txID}`,
+        );
+      }
+    }
+  });
+
+  test("a Maya liquidity auction's side stays above the deposits found, as in the original", () => {
+    const input = anonymiseCase(
+      readCaseInput(path.join(import.meta.dirname, "cases", "maya/liquidity-auction-rune")),
+    ).input;
+    const side = BigInt((input.data as any).in.find((tx: any) => !tx.txID).coins[0].amount);
+    const found = (input.inbounds ?? []).reduce((sum, send) => sum + BigInt(send.in[0].coins[0].amount), 0n);
+    assert.ok(side > found);
+  });
+
+  test("ranks Midgard's affiliate fee as a fee, apart from the amounts", () => {
+    const out = new Anonymiser().anonymise({ amount: "50", metadata: { swap: { affiliateFee: "50" } } });
+    assert.deepEqual(out, { amount: "1000000000", metadata: { swap: { affiliateFee: "10" } } });
   });
 });
 
