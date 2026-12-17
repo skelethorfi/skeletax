@@ -8,7 +8,7 @@
 
 import type { Action } from "@xchainjs/xchain-midgard";
 import { getProtocol, type Protocol } from "../domain/Protocol.ts";
-import { affiliateCut, inboundCoin } from "../interpret/midgard/affiliate.ts";
+import { affiliateCut, amountBeforeCut, inboundCoin, leavesListed } from "../interpret/midgard/affiliate.ts";
 import { messageRanPrefix } from "../interpret/midgard/failed.ts";
 import { isFirstEntry } from "../interpret/midgard/tcy.ts";
 import { isDonateAdd } from "../sources/store/Sources.ts";
@@ -22,7 +22,7 @@ import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
 import { type GoldenCaseInput, runCaseLayers } from "./GoldenCase.ts";
 
 // Rank 1 is 10 (in base units at 8 decimals), rank 2 is 20, …
-const RANK_STEP = 1_000_000_000n;
+export const RANK_STEP = 1_000_000_000n;
 
 // Every date becomes this moment, as in the hand-made cases. A fixed value carries nothing about the original
 // transaction; the mappers only write it out.
@@ -199,7 +199,7 @@ function isReceipt(value: any): boolean {
 // The memo field of the affiliates' fees: =:ASSET:DEST:LIMIT:AFFILIATE:FEE, +:POOL:PAIRED:AFFILIATE:FEE (MidgardUtils)
 function feeField(memo: string): number | undefined {
   const action = memo.split(":")[0].toLowerCase();
-  if (["=", "s", "swap", "lo", "limito"].includes(action)) return 5;
+  if (["=", "s", "swap", "lo", "limito", "=<"].includes(action)) return 5;
   if (["+", "a", "add"].includes(action)) return 4;
   return undefined;
 }
@@ -257,34 +257,59 @@ export class Anonymiser {
     const rank = (amount: string) => BigInt(this.ranks.get(BigInt(amount).toString()) ?? amount);
     const set = (amount: string, ranked: bigint) => this.ranks.set(BigInt(amount).toString(), ranked.toString());
 
-    // A deposit Midgard lists after the affiliate cut (docs/specs/fees.md): listed = deposit − each cut. The deposit is
-    // THORNode's inbound coin when the case has it, else the listed coin's own rank
+    // A deposit Midgard lists after the affiliate cut (docs/specs/fees.md): listed = deposit − each cut. With THORNode's
+    // coin the deposit is that; without it the mapper finds the deposit that leaves the listed coin exactly. Only an
+    // original that agrees is ranked again, so one that does not keeps its warning
     const protocol = getProtocol(input.protocol);
-    const afterCut =
-      ((action.type === "swap" || action.type === "refund") && isSwapAfterCut(action, protocol)) ||
-      isAddAfterCut(action);
-    if (afterCut) {
-      const bps = affiliateBps(action).map((b) => BigInt(this.ranks.get(`bps:${b}`) ?? b));
-      for (const tx of action.in) {
-        for (const coin of tx.coins ?? []) {
-          const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID ?? "", coin.asset);
-          // A partly filled swap lists the whole coin THORNode shows: no cut to keep
-          if (observed?.amount === coin.amount) continue;
-          const deposit = rank(observed?.amount ?? coin.amount);
-          set(coin.amount, deposit - bps.reduce((sum, b) => sum + affiliateCut(deposit, b), 0n));
+    const isSwap = (action.type === "swap" || action.type === "refund") && isSwapAfterCut(action, protocol);
+    if (isSwap || isAddAfterCut(action)) {
+      const bps = affiliateBps(action);
+      const ranked = bps.map((b) => {
+        const fee = this.ranks.get(`bps:${b}`);
+        // A fee left unranked would carry the real rate into the ranked amounts
+        if (fee === undefined) throw new Error(`an affiliate fee of ${b} bps was not ranked: extend feeField`);
+        return BigInt(fee);
+      });
+      const less = (deposit: bigint) => deposit - ranked.reduce((sum, b) => sum + affiliateCut(deposit, b), 0n);
+      const keep = (listed: string, deposit?: string) => {
+        const agrees = deposit
+          ? leavesListed(BigInt(deposit), bps, BigInt(listed))
+          : amountBeforeCut(BigInt(listed), bps) !== undefined;
+        const value = less(rank(deposit ?? listed));
+        // Past one rank step below its deposit it could cross another amount
+        if (agrees && value > rank(deposit ?? listed) - RANK_STEP) set(listed, value);
+      };
+
+      // A partly filled swap: the mapper cuts the coin swapped or, once the rest is returned, Midgard's deposited coin,
+      // each without THORNode's coin (swap.ts sentCoin)
+      const deposited = action.metadata?.swap?.streamingSwapMeta?.depositedCoin;
+      const coin = action.in[0]?.coins?.[0];
+      if (isSwap && coin && deposited && BigInt(deposited.amount) > BigInt(coin.amount)) {
+        keep(coin.amount);
+        keep(deposited.amount);
+      } else {
+        for (const tx of action.in) {
+          for (const c of tx.coins ?? []) {
+            // A savers add has no cut of its own (liquidity.ts)
+            if (c.asset.includes("/")) continue;
+            const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID ?? "", c.asset);
+            // THORNode's coin is the listed one: nothing was cut from what Midgard lists
+            if (observed?.amount === c.amount) continue;
+            keep(c.amount, observed && BigInt(observed.amount) > BigInt(c.amount) ? observed.amount : undefined);
+          }
         }
       }
     }
 
     // A Maya liquidity auction's side less the deposits found is what the auction supplied (docs/specs/maya.md): above,
-    // equal to or below them as in the original
+    // equal to or below them as in the original. Half a step apart, it is no other amount's rank
     const sends = input.inbounds ?? [];
     const side = action.in.find((tx) => !tx.txID)?.coins?.[0];
     if (isDonateAdd(action) && side && sends.length) {
       const amounts = sends.map((send) => send.in[0]?.coins?.[0]?.amount ?? "0");
       const extra = BigInt(side.amount) - amounts.reduce((sum, a) => sum + BigInt(a), 0n);
       const found = amounts.reduce((sum, a) => sum + rank(a), 0n);
-      set(side.amount, found + (extra > 0n ? RANK_STEP : extra < 0n ? -RANK_STEP : 0n));
+      set(side.amount, found + (extra > 0n ? RANK_STEP / 2n : extra < 0n ? -RANK_STEP / 2n : 0n));
     }
   }
 
@@ -446,7 +471,7 @@ export class Anonymiser {
   }
 
   // A memo is ':'-separated: its action stays, as does the asset after it; numbers are ranked like
-  // amounts (limits, streaming settings, fees in basis points); addresses and txids are replaced; any
+  // amounts (limits, streaming settings), and the affiliates' fees among the fees (bps); addresses and txids are replaced; any
   // other name (a THORName, an affiliate, an aggregator code) becomes a placeholder.
   // https://dev.thorchain.org/concepts/memos.html
   private anonymiseMemo(memo: string): string {
@@ -515,7 +540,6 @@ export class Anonymiser {
     return this.blobs.get(blob)!;
   }
 
-  // An amount's rank (see the top of the file). Zero stays zero and the sign is kept.
   // A fee in basis points, ranked among the case's fees (feeBps)
   private bps(fee: string): string {
     if (BigInt(fee) === 0n) {
@@ -528,6 +552,7 @@ export class Anonymiser {
     return this.ranks.get(`bps:${BigInt(fee)}`)!;
   }
 
+  // An amount's rank (see the top of the file). Zero stays zero and the sign is kept.
   private scale(amount: string): string {
     const sign = amount.startsWith("-") ? "-" : "";
     const magnitude = amount.replace(/^-/, "");

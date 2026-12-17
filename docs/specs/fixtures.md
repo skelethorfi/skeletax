@@ -104,16 +104,21 @@ anonymise`. It replaces every address, txid, signature and other base64
    as one amount and written back as 1 gas at that price. Each original value can identify a transaction on-chain on its own,
    but the mappers mostly depend on amounts only through equality and order,
    which ranks keep. Two rules do arithmetic on amounts, and their amounts are
-   ranked again from the ranks they are made of: a deposit Midgard lists
-   after an affiliate cut becomes the ranked deposit (THORNode's coin, else
-   its own rank) less each affiliate's cut, and a Maya liquidity auction's
-   side becomes the ranked deposits found plus one rank step when it was
-   above them (less one when below). An affiliate's fee (a memo's fee field,
-   Midgard's `affiliateFee`) is ranked among the case's fees in basis points
-   (10, 20, …), not among the amounts. Every place a value appears moves
-   with it. A case can still map to other rows or warnings once anonymised
-   if a rule does other arithmetic: compare them with the original's before
-   saving, and add the rule to `keepSums` in `Anonymise.ts`.
+   ranked again from the ranks they are made of. A deposit Midgard lists
+   after an affiliate cut, when the original agrees with the cut, becomes the
+   ranked deposit (THORNode's coin, else its own rank) less each affiliate's
+   cut; a partly filled swap's coin swapped and deposited coin each become
+   their own rank less the cut, as the mapper reads them without THORNode's
+   coin; one that disagrees keeps its rank and its warning. A Maya liquidity
+   auction's side becomes the ranked deposits found plus half a rank step
+   when it was above them (less half when below), so it is no other amount's
+   rank. An affiliate's fee (a memo's fee field, Midgard's `affiliateFee`) is
+   ranked among the case's fees in basis points (10, 20, …), not among the
+   amounts. Every place a value appears moves with it. A case can still map
+   to other rows or warnings once anonymised if a rule does other arithmetic,
+   or a cut would cross another amount's rank (a case of over a thousand
+   amounts): `anonymise` says so on screen and in `TO-REVIEW.md`; fix it in
+   `keepSums` in `Anonymise.ts` before committing.
 
    The height is 1000000, below every cutoff, unless the case's rows or
    issue kinds (row IDs and descriptions aside, which may hash or quote the

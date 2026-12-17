@@ -9,15 +9,22 @@ import {
   caseHeight,
   FIXED_HEIGHT,
   findSurvivors,
+  RANK_STEP,
   heightCutoffs,
   trimTcyClaim,
 } from "../src/fixtures/Anonymise.ts";
 import { MAYA, THORCHAIN } from "../src/domain/Protocol.ts";
-import { amountBeforeCut, inboundCoin, leavesListed } from "../src/interpret/midgard/affiliate.ts";
+import { inboundCoin, leavesListed } from "../src/interpret/midgard/affiliate.ts";
 import { affiliateBps } from "../src/sources/thorchain/MidgardUtils.ts";
 import { PrivateData } from "../src/fixtures/PrivateData.ts";
 import { describeShape, getActionIds, getActionShape, sameShape } from "../src/fixtures/Shape.ts";
-import { findCaseDirs, readCaseInput, runCase, runCaseLayers } from "../src/fixtures/GoldenCase.ts";
+import {
+  findCaseDirs,
+  type GoldenCaseInput,
+  readCaseInput,
+  runCase,
+  runCaseLayers,
+} from "../src/fixtures/GoldenCase.ts";
 
 const TXID = "1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890ABCDEF";
 const THOR = "thor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
@@ -446,22 +453,58 @@ describe("Anonymiser", () => {
     }
   });
 
+  const caseInput = (name: string) => readCaseInput(path.join(import.meta.dirname, "cases", name));
+  const rowsAndIssues = (input: any) => {
+    const { rows, issues } = runCaseLayers(input);
+    return [(rows as Record<string, string>[]).map((r) => `${r.type} ${r.baseCurrency}`), issues.map((i) => i.kind)];
+  };
+
   test("a deposit listed after its affiliate cut is the ranked deposit less the cut at the ranked fees", () => {
-    for (const name of ["swap/rune-affiliate-cut-before-v3", "maya/add-liquidity-kuji"]) {
-      const input = anonymiseCase(readCaseInput(path.join(import.meta.dirname, "cases", name))).input;
-      const action = input.data as any;
-      const bps = affiliateBps(action);
-      assert.ok(bps.length > 0 && bps.every((b) => b % 10n === 0n && b < 100n), name);
-      for (const tx of action.in) {
-        const listed = BigInt(tx.coins[0].amount);
-        const observed = inboundCoin({ thornodeTxs: input.thornodeTxs ?? [] }, tx.txID, tx.coins[0].asset);
-        // With THORNode's coin the listed one is that less the cut, else some deposit leaves it exactly
-        assert.ok(
-          observed ? leavesListed(BigInt(observed.amount), bps, listed) : amountBeforeCut(listed, bps) !== undefined,
-          `${name}: ${tx.txID}`,
-        );
-      }
+    const swap = anonymiseCase(caseInput("swap/rune-affiliate-cut-before-v3")).input;
+    const action = swap.data as any;
+    const bps = affiliateBps(action);
+    assert.deepEqual(bps, [10n]);
+    const coin = action.in[0].coins[0];
+    const observed = inboundCoin({ thornodeTxs: swap.thornodeTxs ?? [] }, action.in[0].txID, coin.asset)!;
+    assert.ok(leavesListed(BigInt(observed.amount), bps, BigInt(coin.amount)));
+
+    // With no THORNode coin, the listed coin is its own rank less the cut, so that rank leaves it exactly
+    const add = anonymiseCase(caseInput("maya/add-liquidity-kuji")).input.data as any;
+    for (const tx of add.in) {
+      const listed = BigInt(tx.coins[0].amount);
+      const ownRank = (listed / RANK_STEP + 1n) * RANK_STEP;
+      assert.ok(leavesListed(ownRank, affiliateBps(add), listed), tx.txID);
     }
+  });
+
+  test("a cut deposit that disagrees with THORNode, or a partly filled swap, maps as the original", () => {
+    const base = caseInput("swap/rune-affiliate-cut-before-v3");
+    const variant = (change: (input: any) => void) => {
+      const input = structuredClone(base) as any;
+      change(input);
+      return input;
+    };
+    const variants = {
+      disagrees: variant((input) => (input.thornodeTxs[0].tx.coins[0].amount = "18900000001")),
+      partlyFilled: variant((input) => (input.data.in[0].coins[0].amount = "10000000000")),
+    };
+    for (const [name, input] of Object.entries(variants)) {
+      const { input: anonymised, note } = anonymiseCase(input);
+      assert.deepEqual(rowsAndIssues(anonymised), rowsAndIssues(input), name);
+      assert.equal(note, undefined, name);
+    }
+    assert.ok(rowsAndIssues(variants.disagrees)[1].includes("warning"));
+  });
+
+  test("a case whose sums can't be kept maps otherwise, and anonymise says so", () => {
+    // With this many amounts below the deposit, its cut would be more than one rank step: the listed coin keeps its
+    // own rank, so THORNode's coin less the cut no longer leaves it
+    const input = {
+      ...caseInput("swap/rune-affiliate-cut-before-v3"),
+      padding: Array.from({ length: 1100 }, (_, i) => i + 1),
+    };
+    const { note } = anonymiseCase(input as GoldenCaseInput);
+    assert.match(String(note), /maps to other row types or issues than the original/);
   });
 
   test("a Maya liquidity auction's side stays above the deposits found, as in the original", () => {
