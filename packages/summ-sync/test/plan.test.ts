@@ -2386,15 +2386,16 @@ test("price: plan.md lists price edits apart, the rate furthest from the median 
 test("price: Summ's rate by day and month is the median of the confirmed edits' local price ÷ USD price", () => {
   const rates = summRates([
     { id: "2030-01-02T00:00:00.000Z.out.a", legId: "l1", field: "price", value: 2, after: 4 },
+    { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: 8 },
+    // The same leg again (a later line, e.g. a resumed apply's): counted once, by its latest confirmed line
     { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: 5 },
-    // The same leg again (a resumed apply's line): counted once, by its latest line
-    { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: 5 },
+    { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: null },
     { id: "2030-01-04T00:00:00.000Z.out.c", legId: "l3", field: "price", value: 1, after: 3 },
     // Not counted: unconfirmed, the intent line, a local price, another field, no row date, no USD price
     { id: "2030-01-05T00:00:00.000Z.out.d", legId: "l4", field: "price", value: 1, after: null },
     { id: "2030-01-05T00:00:00.000Z.out.e", legId: "l5", field: "price", value: 1, intent: true },
     { id: "2030-01-05T00:00:00.000Z.out.f", legId: "l6", field: "price", value: 9, after: 9, local: true },
-    { id: "2030-01-05T00:00:00.000Z.out.g", legId: "l7", field: "trade", value: "sell" },
+    { id: "2030-01-05T00:00:00.000Z.out.g", legId: "l7", field: "quantity", value: 1, after: 5 },
     { legId: "l8", field: "price", value: 1, after: 5 },
     { id: "2030-01-05T00:00:00.000Z.out.h", legId: "l9", field: "price", value: 0, after: 5 },
     // An even count: the mean of the middle two

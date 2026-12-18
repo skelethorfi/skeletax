@@ -578,7 +578,7 @@ only helps the review. Beside it is Summ's own rate (local currency per USD)
 for the row's day (UTC), or else its month: the median, over the price edits
 applied before for rows of that day or month, of the local price Summ showed
 after the edit ÷ the USD price sent (the log's `after` and `value`, each leg
-once, by its latest line; a line with `local: true` holds a local price and
+once, by its latest confirmed line; a line with `local: true` holds a local price and
 gives none). So it needs no rate source of its own, and has none for a month
 no earlier edit falls in. A day's rate is preferred, as the rate can move a few
 percent within a month. The day is the row's UTC day, which may straddle two of

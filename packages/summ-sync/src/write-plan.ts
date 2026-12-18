@@ -309,7 +309,7 @@ const median = (values: number[]) => {
 /**
  * Summ's rate (local currency per USD) by the day (YYYY-MM-DD) and the month (YYYY-MM) of the row, in UTC: the median,
  * over the price edits the log confirms, of the local price Summ showed after the edit ÷ the USD price sent, each leg
- * once (its latest line). A line holding a local price gives none.
+ * once (its latest confirmed line). A line holding a local price gives none.
  */
 export function summRates(log: AppliedEdit[]): Map<string, number> {
   const latest = new Map<string, { day: string; rate: number }>();
@@ -369,7 +369,7 @@ export function priceLines(
   const priced = rows.filter((r) => r.rate !== null).length;
   const rateOnly = known.filter((r) => Math.abs(r.off as number) < RATE_ONLY).length;
   return [
-    `Rate: Summ's price ÷ the USD price. Summ's rate: local currency per USD, the median of what Summ showed after the price edits applied before for rows of the same day, or else month. ${known.length} of the ${priced} edits Summ prices have one; ${rateOnly} of them are within ${RATE_ONLY * 100}% of it, so they most likely change only the price's currency, not its value. Every edit is made. Median rate of the list ${listMedian.toFixed(4)}.`,
+    `Rate: Summ's price ÷ the USD price. Summ's rate: local currency per USD, the median, over the price edits applied before for rows of the same day, or else month, of the local price Summ showed after the edit ÷ the USD price sent. ${known.length} of the ${priced} edits Summ prices have one; ${rateOnly} of them are within ${RATE_ONLY * 100}% of it, so they most likely change only the price's currency, not its value. Every edit is made. Median rate of the list ${listMedian.toFixed(4)}.`,
     "",
     "Furthest from Summ's rate, then those with none, furthest from the list's median:",
     "",
