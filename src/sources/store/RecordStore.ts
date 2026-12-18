@@ -16,13 +16,14 @@ import { InputError } from "../../utils/InputError.ts";
 // The key is in the file name (encoded), so one scan of the names finds every copy. Copies are ordered by
 // fetchedAt (unknown, for copies imported from old caches, sorts first), then by number.
 
-export type FetchMode = "latest" | "all";
+export type FetchMode = "latest" | "stuck" | "all";
 
 export interface StoreOptions {
   // Only read stored records. Anything not stored is an error instead of a fetch.
   offline?: boolean;
   // What to fetch, besides anything not stored yet (docs/specs/snapshots.md):
-  // latest (default): every wallet list again, and records still pending; all: every record again too
+  // latest (default): every wallet list again, and records still pending; stuck: also those pending past the cut-off;
+  // all: every record again too
   fetch?: FetchMode;
   // Read exactly the copies an earlier run used (its snapshots.json). Implies offline.
   replay?: SnapshotManifest;
@@ -197,6 +198,8 @@ export class RecordStore {
   // Fetches in progress, by the same ids: a caller asking for a record or list being fetched waits for that fetch
   // (bundles are built a few at a time) instead of finding nothing stored
   private readonly inFlight = new Map<string, Promise<unknown>>();
+  // Stuck records that --refetch-stuck could not fetch again, as '<source> <key>': each kept its stored copy
+  private readonly stuckNotFetched: string[] = [];
   // File names under records/<source> or lists/<source>, by key; built on first use
   private readonly index = new Map<string, Map<string, string[]>>();
 
@@ -220,6 +223,16 @@ export class RecordStore {
   // A best-effort source (Viewblock) could not give the record: the manifest says so, and a replay gives nothing
   recordSkipped(source: string, key: string) {
     this.manifest?.recordSkipped(source, key);
+  }
+
+  // What the run should say about the store: the stuck records it could not fetch again (--refetch-stuck)
+  warnings(): string[] {
+    return this.stuckNotFetched.length
+      ? [
+          `--refetch-stuck: could not fetch ${this.stuckNotFetched.length} stuck ${this.stuckNotFetched.length === 1 ? "record" : "records"} again; each keeps its stored ` +
+            `copy (docs/specs/snapshots.md): ${this.stuckNotFetched.join(", ")}`,
+        ]
+      : [];
   }
 
   // Replaying a run that could not fetch the record (recordSkipped): it gives nothing, as it gave that run
@@ -263,11 +276,19 @@ export class RecordStore {
         try {
           fetched = await withRetry(fetch, `${source} ${key}`);
         } catch (error) {
-          if (!options.onFetchError || this.copies<T>(source, key).length === 0) {
-            throw error;
-          }
+          const stored = this.copies<T>(source, key).length > 0;
 
-          options.onFetchError(error);
+          // A stuck record is fetched again only on the chance a source now serves it: a failure keeps the stored copy
+          if (stored && !options.onFetchError && this.fetchMode === "stuck" && this.isStuck(date)) {
+            this.stuckNotFetched.push(`${source} ${key}`);
+            console.log(
+              `[Store] ${source} ${key}: could not fetch the stuck record again (${error instanceof Error ? error.message : String(error)}); using the stored copy`,
+            );
+          } else if (!options.onFetchError || !stored) {
+            throw error;
+          } else {
+            options.onFetchError(error);
+          }
         }
 
         return (
@@ -384,7 +405,8 @@ export class RecordStore {
 
   // A record not stored yet is always fetched, and one still pending is fetched again, as it may since be
   // finalised, unless it is stuck (pending since before the cut-off; THORNode reports a tx it pruned as not
-  // yet observed). A finalised or stuck one is fetched again by 'all'. date: of the action the record belongs to
+  // yet observed). A stuck one is fetched again by 'stuck' (a source may since serve it, e.g. THORChain's v1 archive),
+  // and a finalised or stuck one by 'all'. date: of the action the record belongs to
   private shouldFetchRecord<T>(source: string, key: string, rules: RecordRules<T>, date?: Date): boolean {
     const copies = this.copies<T>(source, key);
 
@@ -395,7 +417,7 @@ export class RecordStore {
     const wanted =
       copies.length === 0 ||
       this.fetchMode === "all" ||
-      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) && !this.isStuck(date));
+      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) && (this.fetchMode === "stuck" || !this.isStuck(date)));
 
     return wanted && this.firstFetchThisRun(`records/${source}/${key}`);
   }

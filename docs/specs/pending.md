@@ -20,7 +20,8 @@ The grace period covers the slowest normal case: a streaming swap runs at most
 (about 29 hours); a limit swap waits at most 43,200 blocks (about 3 days).
 A chain halt can hold outbounds longer, which the 30 days allow for.
 
-The same cut-off stops a run fetching a stuck THORNode or Cosmos tx again
+The same cut-off stops a run fetching a stuck THORNode tx (or Viewblock
+inbound) again, unless it is run with `--refetch-stuck` or `--refetch-all`
 (`snapshots.md`).
 
 ## What a run does

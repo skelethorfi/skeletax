@@ -37,7 +37,7 @@ async function main(argv: string[]): Promise<number> {
   );
   report.about(`Protocols: ${(exporter.config.protocols ?? ["thorchain"]).join(", ")}`);
   report.about(
-    `Mode: ${replay ? `replay of ${path.resolve(replay)}` : offline ? "offline" : fetch === "all" ? "refetch all" : "fetch the latest data"}; store ${storePath}`,
+    `Mode: ${replay ? `replay of ${path.resolve(replay)}` : offline ? "offline" : fetch === "all" ? "refetch all" : fetch === "stuck" ? "fetch the latest data and stuck records" : "fetch the latest data"}; store ${storePath}`,
   );
 
   if (importCommand) {
@@ -52,7 +52,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(`Offline: reading only from the store: ${storePath}\n`);
   } else {
     console.log(
-      `Fetching ${fetch === "all" ? "every record" : "the latest data"}; earlier copies in ${storePath} are kept\n`,
+      `Fetching ${fetch === "all" ? "every record" : fetch === "stuck" ? "the latest data and stuck records" : "the latest data"}; earlier copies in ${storePath} are kept\n`,
     );
   }
 

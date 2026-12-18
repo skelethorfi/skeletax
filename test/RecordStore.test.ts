@@ -177,6 +177,88 @@ describe("fetch modes", () => {
     );
   });
 
+  test("--refetch-stuck fetches a stuck record again, but not a finalised one", async () => {
+    const root = makeDir();
+    const options = { pendingStuckDays: 30, today: new Date(Date.UTC(2026, 6, 31)) };
+    const old = new Date(Date.UTC(2026, 5, 30));
+    await new RecordStore(root, options).record(
+      "thornode",
+      "old",
+      fetching<Tx>({ id: "old", status: "pending" }),
+      RULES,
+      old,
+    );
+    await new RecordStore(root, options).record(
+      "thornode",
+      "final",
+      fetching<Tx>({ id: "final", gas: "1" }),
+      RULES,
+      old,
+    );
+    const stuck = { ...options, fetch: "stuck" as const };
+
+    const fetchOld = fetching<Tx>({ id: "old", status: "done" });
+    const fetchFinal = fetching<Tx>({ id: "final", gas: "2" });
+    assert.deepEqual(await new RecordStore(root, stuck).record("thornode", "old", fetchOld, RULES, old), {
+      id: "old",
+      status: "done",
+    });
+    assert.deepEqual(await new RecordStore(root, stuck).record("thornode", "final", fetchFinal, RULES, old), {
+      id: "final",
+      gas: "1",
+    });
+    assert.equal(fetchFinal.mock.callCount(), 0);
+
+    assert.equal(fetchOld.mock.callCount(), 1);
+
+    // Finalised now: a default run leaves it alone
+    const again = fetching<Tx>({ id: "old", status: "done" });
+    await new RecordStore(root, options).record("thornode", "old", again, RULES, old);
+    assert.equal(again.mock.callCount(), 0);
+  });
+
+  test("--refetch-stuck stores no second copy of a stuck record that comes back the same, and keeps it when the fetch fails", async (t) => {
+    t.mock.method(console, "log", () => {});
+    const root = makeDir();
+    const options = { pendingStuckDays: 30, today: new Date(Date.UTC(2026, 6, 31)) };
+    const old = new Date(Date.UTC(2026, 5, 30));
+    await new RecordStore(root, options).record(
+      "thornode",
+      "old",
+      fetching<Tx>({ id: "old", status: "pending" }),
+      RULES,
+      old,
+    );
+    const stuck = { ...options, fetch: "stuck" as const };
+
+    const same = fetching<Tx>({ id: "old", status: "pending" });
+    await new RecordStore(root, stuck).record("thornode", "old", same, RULES, old);
+    assert.equal(same.mock.callCount(), 1);
+    assert.equal(new RecordStore(root).copies("thornode", "old").length, 1);
+
+    const failing = mock.fn(async (): Promise<{ data: Tx; url: string }> => {
+      throw new Error("not served");
+    });
+    const store = new RecordStore(root, stuck);
+    assert.deepEqual(await store.record("thornode", "old", failing, RULES, old), {
+      id: "old",
+      status: "pending",
+    });
+    assert.equal(failing.mock.callCount(), 1);
+    assert.match(store.warnings()[0], /could not fetch 1 stuck record again; .*: thornode old$/);
+
+    // A record not stuck still fails the run, as in a default run
+    const recent = new Date(Date.UTC(2026, 6, 30));
+    await new RecordStore(root, options).record(
+      "thornode",
+      "new",
+      fetching<Tx>({ id: "new", status: "pending" }),
+      RULES,
+      recent,
+    );
+    await assert.rejects(new RecordStore(root, stuck).record("thornode", "new", failing, RULES, recent), /not served/);
+  });
+
   test("with no date or no cut-off, a pending record is always fetched again", async () => {
     const root = makeDir();
     const old = new Date(Date.UTC(2020, 0, 1));

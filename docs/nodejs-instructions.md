@@ -92,6 +92,10 @@ since pruned. It lists what it used in `snapshots.json` in its output folder.
   anything still pending, and anything not stored yet. Changed records are kept as
   new copies, and the run lists what changed.
 - `--offline`: no network requests. Anything not stored is an error.
+- `--refetch-stuck`: also download again the tx statuses and Viewblock inbounds
+  still pending past `pendingStuckDays`, which a default run stops asking for,
+  e.g. when a source has since started to serve them. One that fails keeps its
+  stored copy.
 - `--refetch-all`: download every action and tx again, e.g. before filing a year,
   to see what the sources have revised or pruned since.
 - `--replay <run folder>`: use exactly the records that an earlier run used, e.g.

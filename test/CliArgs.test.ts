@@ -29,6 +29,7 @@ describe("parseExportArgs", () => {
       replay: undefined,
     });
     assert.equal(parseExportArgs(["wallets.toml", "--refetch-all"]).fetch, "all");
+    assert.equal(parseExportArgs(["wallets.toml", "--refetch-stuck"]).fetch, "stuck");
     assert.equal(
       parseExportArgs(["--replay", "out/2026-10-03_15-33-50", "wallets.toml"]).replay,
       "out/2026-10-03_15-33-50",
@@ -74,6 +75,16 @@ describe("parseExportArgs", () => {
 
   test("--offline and --refetch-all contradict each other", () => {
     assert.throws(() => parseExportArgs(["--offline", "--refetch-all", "wallets.toml"]), UsageError);
+  });
+
+  test("--refetch-stuck goes with neither --offline nor --refetch-all", () => {
+    assert.throws(() => parseExportArgs(["--offline", "--refetch-stuck", "wallets.toml"]), UsageError);
+    assert.throws(() => parseExportArgs(["--refetch-all", "--refetch-stuck", "wallets.toml"]), UsageError);
+  });
+
+  test("--replay fetches nothing, so it goes with neither refetch option", () => {
+    assert.throws(() => parseExportArgs(["--replay", "out/run", "--refetch-stuck", "wallets.toml"]), UsageError);
+    assert.throws(() => parseExportArgs(["--replay", "out/run", "--refetch-all", "wallets.toml"]), UsageError);
   });
 });
 

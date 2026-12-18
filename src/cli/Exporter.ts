@@ -383,6 +383,7 @@ export class Exporter {
     // Viewblock is best-effort: what it could not give is said here, not fatal (docs/specs/sends.md)
     this.endWarnings.push(...this.viewblock.warnings());
     this.endWarnings.push(...this.thornodeV1.warnings());
+    this.endWarnings.push(...this.store.warnings());
 
     return rows;
   }
