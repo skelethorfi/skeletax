@@ -173,10 +173,10 @@ export class Exporter {
       }));
   }
 
-  // Each source's bundles for the wallet, in this order: Viewblock (only when the run exports a period
-  // before Midgard's send history is complete, docs/specs/sends.md), THORChain v1's native txs (only when the run
-  // exports a period from then to the v1 chain's end, docs/specs/sends.md, Txs Midgard omits), THORChain Midgard, other protocols'
-  // Midgards (e.g. Maya), TCY distributions, CACAO payouts to MAYA holders
+  // Each source's bundles for the wallet, in this order: Viewblock (only when the run starts before Midgard's send
+  // history is complete, docs/specs/sends.md), THORChain v1's native txs (only when the run overlaps the time from
+  // then to the v1 chain's end, docs/specs/sends.md, Txs Midgard omits; both by instant, sendSources), THORChain
+  // Midgard, other protocols' Midgards (e.g. Maya), TCY distributions, CACAO payouts to MAYA holders
   sources(): Source[] {
     const reads = sendSources(this.config.fromDate, this.config.toDate, this.config.timezone);
     return [
