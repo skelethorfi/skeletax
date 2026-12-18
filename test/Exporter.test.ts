@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { ActionTypeEnum } from "@xchainjs/xchain-midgard";
 import { getInboundTxs, getThornodeTxIds, shouldIncludeAction } from "../src/sources/Source.ts";
-import { renderUnmapped, unmappedRecords, unsupportedActionFile } from "../src/cli/Exporter.ts";
+import { renderUnmapped, sendSources, unmappedRecords, unsupportedActionFile } from "../src/cli/Exporter.ts";
 import type { BundleResult } from "../src/pipeline/run.ts";
 import type { RawBundle } from "../src/sources/RawBundle.ts";
 
@@ -232,5 +232,37 @@ describe("unmapped records", () => {
     const [record] = unmappedRecords([r]);
     assert.deepEqual(record.times, ["2023-11-14T22:13:20.000Z", "2023-07-22T04:26:40.000Z"]);
     assert.deepEqual(record.txids, [txId.toLowerCase(), addTx.toLowerCase()]);
+  });
+});
+
+// docs/specs/sends.md, Sources: the cutoffs are UTC midnights, a run's periods midnights in its timezone
+describe("send sources", () => {
+  test("in UTC, a run reads Viewblock before 2022-04-01 and v1 from then until the fork", () => {
+    assert.deepEqual(sendSources("2021-07-01", "2022-03-31"), { viewblock: true, v1: false });
+    assert.deepEqual(sendSources("2021-07-01", "2022-06-30"), { viewblock: true, v1: true });
+    assert.deepEqual(sendSources("2022-04-01", "2024-09-04"), { viewblock: false, v1: true });
+    assert.deepEqual(sendSources("2024-09-05", "2025-06-30"), { viewblock: false, v1: false });
+  });
+
+  test("a run ending 2022-03-31 west of UTC reads v1 too: its last hours are after the cutoff", () => {
+    // Ends at 2022-04-01 04:00 UTC
+    assert.deepEqual(sendSources("2021-04-01", "2022-03-31", "America/New_York"), { viewblock: true, v1: true });
+  });
+
+  test("a run starting 2022-04-01 east of UTC reads Viewblock too: its first hours are before the cutoff", () => {
+    // Starts at 2022-03-31 15:00 UTC
+    assert.deepEqual(sendSources("2022-04-01", "2023-03-31", "Asia/Tokyo"), { viewblock: true, v1: true });
+  });
+
+  test("a run starting 2024-09-05 east of UTC reads v1: its first hours are before 2024-09-05 UTC", () => {
+    // Starts at 2024-09-04 15:00 UTC
+    assert.deepEqual(sendSources("2024-09-05", "2025-06-30", "Asia/Tokyo"), { viewblock: false, v1: true });
+    // West of UTC it starts after the fork's day
+    assert.deepEqual(sendSources("2024-09-05", "2025-06-30", "America/New_York"), { viewblock: false, v1: false });
+  });
+
+  test("a run ending 2024-09-04 west of UTC still reads v1; one ending 2022-03-31 east of UTC does not", () => {
+    assert.deepEqual(sendSources("2024-07-01", "2024-09-04", "America/New_York"), { viewblock: false, v1: true });
+    assert.deepEqual(sendSources("2021-07-01", "2022-03-31", "Asia/Tokyo"), { viewblock: true, v1: false });
   });
 });

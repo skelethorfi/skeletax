@@ -10,7 +10,7 @@ import { MayanodeService } from "../sources/maya/MayanodeService.ts";
 import { TcyDistributionService } from "../sources/tcy/TcyDistributionService.ts";
 import { TcyClaimService } from "../sources/tcy/TcyClaimService.ts";
 import type { ITaxConfig } from "../config/ITaxConfig.ts";
-import { generateDateRanges } from "../utils/DateRange.ts";
+import { generateDateRanges, nextDay, startOfDay } from "../utils/DateRange.ts";
 import path from "path";
 import { TaxConfig } from "../config/TaxConfig.ts";
 import { type FetchMode, RecordStore, StoreMissError } from "../sources/store/RecordStore.ts";
@@ -178,11 +178,10 @@ export class Exporter {
   // exports a period from then to the v1 chain's end, docs/specs/sends.md, Txs Midgard omits), THORChain Midgard, other protocols'
   // Midgards (e.g. Maya), TCY distributions, CACAO payouts to MAYA holders
   sources(): Source[] {
+    const reads = sendSources(this.config.fromDate, this.config.toDate, this.config.timezone);
     return [
-      ...(this.config.fromDate < VIEWBLOCK_SENDS_BEFORE ? [new ViewblockSource(this.viewblock)] : []),
-      ...(this.config.toDate >= VIEWBLOCK_SENDS_BEFORE && this.config.fromDate < THORNODE_V1_UNTIL
-        ? [new ThornodeV1Source(this.thornodeV1)]
-        : []),
+      ...(reads.viewblock ? [new ViewblockSource(this.viewblock)] : []),
+      ...(reads.v1 ? [new ThornodeV1Source(this.thornodeV1)] : []),
       new MidgardSource(
         this.thorchain,
         this.midgard,
@@ -591,6 +590,18 @@ export class Exporter {
       { spaces: 4 },
     );
   }
+}
+
+// Which send sources a run reads besides Midgard (docs/specs/sends.md, Sources): Viewblock when the run starts before
+// VIEWBLOCK_SENDS_BEFORE, THORChain v1 when it overlaps VIEWBLOCK_SENDS_BEFORE to THORNODE_V1_UNTIL. The cutoffs are
+// UTC midnights, as the sources split their txs; the run starts and ends at midnight in its timezone
+// (docs/specs/periods.md)
+export function sendSources(fromDate: string, toDate: string, timeZone?: string): { viewblock: boolean; v1: boolean } {
+  const start = startOfDay(fromDate, timeZone);
+  const end = startOfDay(nextDay(toDate), timeZone);
+  const v1From = startOfDay(VIEWBLOCK_SENDS_BEFORE);
+  const v1Until = startOfDay(THORNODE_V1_UNTIL);
+  return { viewblock: start < v1From, v1: end > v1From && start < v1Until };
 }
 
 // What the run could not map, next to csv/ (not uploaded): each unsupported or failed bundle's record, wallet, times and
