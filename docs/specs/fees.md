@@ -184,7 +184,7 @@ serves the old sends (`sends.md`). A hash it does not know (404) is stored
 as not found, and the fee stays blank. It is asked again on later runs only
 while its action is newer than `pendingStuckDays` (`snapshots.md`); an older
 miss, the usual case for a tx THORNode has pruned, is asked again only by
-`--refetch-all`.
+`--refetch-stuck` or `--refetch-all`.
 
 Viewblock is best-effort (`sends.md`): when it cannot be reached (a 429, or
 an error after the retries), the copy an earlier run stored is used, as for

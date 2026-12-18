@@ -264,11 +264,18 @@ export class RecordStore {
         try {
           fetched = await withRetry(fetch, `${source} ${key}`);
         } catch (error) {
-          if (!options.onFetchError || this.copies<T>(source, key).length === 0) {
-            throw error;
-          }
+          const stored = this.copies<T>(source, key).length > 0;
 
-          options.onFetchError(error);
+          // A stuck record is fetched again only on the chance a source now serves it: a failure keeps the stored copy
+          if (stored && !options.onFetchError && this.fetchMode === "stuck" && this.isStuck(date)) {
+            console.log(
+              `[Store] ${source} ${key}: could not fetch the stuck record again (${error instanceof Error ? error.message : String(error)}); using the stored copy`,
+            );
+          } else if (!options.onFetchError || !stored) {
+            throw error;
+          } else {
+            options.onFetchError(error);
+          }
         }
 
         return (

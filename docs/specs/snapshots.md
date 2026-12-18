@@ -146,7 +146,7 @@ year, to see what the sources have changed since. A pending one (a stage not
 completed) is fetched again on every run, until a finalised copy is stored or it
 is stuck.
 
-A THORNode or Cosmos tx is stuck when it is still pending `pendingStuckDays`
+A THORNode tx status or a Viewblock inbound (`fees.md`) is stuck when it is still pending `pendingStuckDays`
 (config, default 30) after the date of the action it belongs to. A default run
 stops fetching it again; `--refetch-stuck` and `--refetch-all` still do. THORChain finalises in
 minutes to hours (a streaming swap runs at most 14,400 blocks, about a day, and
@@ -157,8 +157,12 @@ Without the cut-off these were fetched again on every run, forever. A source
 can still come to serve a stuck record later: THORChain's v1 archive
 (`thornodeUrlFor`) has come to serve tx statuses it did not when they were
 first stored. `--refetch-stuck` fetches every stuck record once more, without
-refetching everything else; the new copy is kept beside the old, and once a
-finalised copy is stored the record is no longer pending.
+refetching everything else; a new copy is kept beside the old (an identical
+one is not stored again), and once a finalised copy is stored the record is
+no longer pending. A stuck record it cannot fetch keeps its stored copy, with a
+`[Store]` line on screen, instead of failing the run. `--refetch-stuck` and
+`--refetch-all` cannot be used with `--offline` or `--replay`, which fetch
+nothing.
 
 A wallet list is the wallet's whole history, because the sources page from
 the first action, so a run sees new activity and changes to old actions in

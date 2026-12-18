@@ -81,6 +81,11 @@ describe("parseExportArgs", () => {
     assert.throws(() => parseExportArgs(["--offline", "--refetch-stuck", "wallets.toml"]), UsageError);
     assert.throws(() => parseExportArgs(["--refetch-all", "--refetch-stuck", "wallets.toml"]), UsageError);
   });
+
+  test("--replay fetches nothing, so it goes with neither refetch option", () => {
+    assert.throws(() => parseExportArgs(["--replay", "out/run", "--refetch-stuck", "wallets.toml"]), UsageError);
+    assert.throws(() => parseExportArgs(["--replay", "out/run", "--refetch-all", "wallets.toml"]), UsageError);
+  });
 });
 
 describe("knownErrorMessage", () => {

@@ -80,6 +80,10 @@ export function parseExportArgs(argv: string[]): ExportArgs {
     throw new UsageError("--offline and --refetch-stuck cannot be used together");
   }
 
+  if (values.replay !== undefined && (values["refetch-all"] || values["refetch-stuck"])) {
+    throw new UsageError("--replay fetches nothing, so it cannot be used with --refetch-all or --refetch-stuck");
+  }
+
   if (values["refetch-stuck"] && values["refetch-all"]) {
     throw new UsageError("--refetch-all already fetches what --refetch-stuck does: give one of them");
   }
