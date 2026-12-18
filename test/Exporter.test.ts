@@ -1,8 +1,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "fs-extra";
+import os from "os";
+import path from "path";
 import { ActionTypeEnum } from "@xchainjs/xchain-midgard";
 import { getInboundTxs, getThornodeTxIds, shouldIncludeAction } from "../src/sources/Source.ts";
-import { renderUnmapped, sendSources, unmappedRecords, unsupportedActionFile } from "../src/cli/Exporter.ts";
+import { Exporter, renderUnmapped, sendSources, unmappedRecords, unsupportedActionFile } from "../src/cli/Exporter.ts";
 import type { BundleResult } from "../src/pipeline/run.ts";
 import type { RawBundle } from "../src/sources/RawBundle.ts";
 
@@ -259,6 +262,33 @@ describe("send sources", () => {
     assert.deepEqual(sendSources("2024-09-05", "2025-06-30", "Asia/Tokyo"), { viewblock: false, v1: true });
     // West of UTC it starts after the fork's day
     assert.deepEqual(sendSources("2024-09-05", "2025-06-30", "America/New_York"), { viewblock: false, v1: false });
+  });
+
+  test("the exporter reads the sources for the config's timezone", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tct-send-sources-"));
+    const names = (timezone: string) => {
+      const file = path.join(dir, `${timezone.replace("/", "-")}.toml`);
+      fs.writeFileSync(
+        file,
+        [
+          'fromDate = "2021-04-01"',
+          'toDate = "2022-03-31"',
+          'frequency = "yearly"',
+          `timezone = "${timezone}"`,
+          "",
+          "[[wallets]]",
+          'name = "Main"',
+          'address = "thor1t60f02r8jvzjrhtnjgfj4ne6rs5wjnejwmj7fh"',
+          'blockchain = "THOR"',
+        ].join("\n"),
+      );
+      return new Exporter(file, { offline: true, today: new Date("2026-11-01") })
+        .sources()
+        .map((source) => source.name)
+        .filter((name) => ["viewblock", "thornode-v1"].includes(name));
+    };
+    assert.deepEqual(names("UTC"), ["viewblock"]);
+    assert.deepEqual(names("America/New_York"), ["viewblock", "thornode-v1"]);
   });
 
   test("a run ending 2024-09-04 west of UTC still reads v1; one ending 2022-03-31 east of UTC does not", () => {
