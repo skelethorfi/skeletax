@@ -159,8 +159,9 @@ can still come to serve a stuck record later: THORChain's v1 archive
 first stored. `--refetch-stuck` fetches every stuck record once more, without
 refetching everything else; a new copy is kept beside the old (an identical
 one is not stored again), and once a finalised copy is stored the record is
-no longer pending. A stuck record it cannot fetch keeps its stored copy, with a
-`[Store]` line on screen, instead of failing the run. `--refetch-stuck` and
+no longer pending. A stuck record it cannot fetch keeps its stored copy instead of failing the
+run; the summary's Warnings list them. `--refetch-all` stays strict: a record
+it cannot fetch fails the run, as any failed fetch of a record does. `--refetch-stuck` and
 `--refetch-all` cannot be used with `--offline` or `--replay`, which fetch
 nothing.
 

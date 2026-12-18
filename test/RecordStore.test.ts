@@ -210,7 +210,6 @@ describe("fetch modes", () => {
     assert.equal(fetchFinal.mock.callCount(), 0);
 
     assert.equal(fetchOld.mock.callCount(), 1);
-    assert.equal(fetchFinal.mock.callCount(), 0);
 
     // Finalised now: a default run leaves it alone
     const again = fetching<Tx>({ id: "old", status: "done" });
@@ -240,11 +239,13 @@ describe("fetch modes", () => {
     const failing = mock.fn(async (): Promise<{ data: Tx; url: string }> => {
       throw new Error("not served");
     });
-    assert.deepEqual(await new RecordStore(root, stuck).record("thornode", "old", failing, RULES, old), {
+    const store = new RecordStore(root, stuck);
+    assert.deepEqual(await store.record("thornode", "old", failing, RULES, old), {
       id: "old",
       status: "pending",
     });
     assert.equal(failing.mock.callCount(), 1);
+    assert.match(store.warnings()[0], /could not fetch 1 stuck records again; .*: thornode old$/);
 
     // A record not stuck still fails the run, as in a default run
     const recent = new Date(Date.UTC(2026, 6, 30));

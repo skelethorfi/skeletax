@@ -198,6 +198,8 @@ export class RecordStore {
   // Fetches in progress, by the same ids: a caller asking for a record or list being fetched waits for that fetch
   // (bundles are built a few at a time) instead of finding nothing stored
   private readonly inFlight = new Map<string, Promise<unknown>>();
+  // Stuck records that --refetch-stuck could not fetch again, as '<source> <key>': each kept its stored copy
+  private readonly stuckNotFetched: string[] = [];
   // File names under records/<source> or lists/<source>, by key; built on first use
   private readonly index = new Map<string, Map<string, string[]>>();
 
@@ -221,6 +223,16 @@ export class RecordStore {
   // A best-effort source (Viewblock) could not give the record: the manifest says so, and a replay gives nothing
   recordSkipped(source: string, key: string) {
     this.manifest?.recordSkipped(source, key);
+  }
+
+  // What the run should say about the store: the stuck records it could not fetch again (--refetch-stuck)
+  warnings(): string[] {
+    return this.stuckNotFetched.length
+      ? [
+          `--refetch-stuck: could not fetch ${this.stuckNotFetched.length} stuck records again; each keeps its stored ` +
+            `copy (docs/specs/snapshots.md): ${this.stuckNotFetched.join(", ")}`,
+        ]
+      : [];
   }
 
   // Replaying a run that could not fetch the record (recordSkipped): it gives nothing, as it gave that run
@@ -268,6 +280,7 @@ export class RecordStore {
 
           // A stuck record is fetched again only on the chance a source now serves it: a failure keeps the stored copy
           if (stored && !options.onFetchError && this.fetchMode === "stuck" && this.isStuck(date)) {
+            this.stuckNotFetched.push(`${source} ${key}`);
             console.log(
               `[Store] ${source} ${key}: could not fetch the stuck record again (${error instanceof Error ? error.message : String(error)}); using the stored copy`,
             );
