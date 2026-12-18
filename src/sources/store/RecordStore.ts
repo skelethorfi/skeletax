@@ -16,13 +16,14 @@ import { InputError } from "../../utils/InputError.ts";
 // The key is in the file name (encoded), so one scan of the names finds every copy. Copies are ordered by
 // fetchedAt (unknown, for copies imported from old caches, sorts first), then by number.
 
-export type FetchMode = "latest" | "all";
+export type FetchMode = "latest" | "stuck" | "all";
 
 export interface StoreOptions {
   // Only read stored records. Anything not stored is an error instead of a fetch.
   offline?: boolean;
   // What to fetch, besides anything not stored yet (docs/specs/snapshots.md):
-  // latest (default): every wallet list again, and records still pending; all: every record again too
+  // latest (default): every wallet list again, and records still pending; stuck: also those pending past the cut-off;
+  // all: every record again too
   fetch?: FetchMode;
   // Read exactly the copies an earlier run used (its snapshots.json). Implies offline.
   replay?: SnapshotManifest;
@@ -384,7 +385,8 @@ export class RecordStore {
 
   // A record not stored yet is always fetched, and one still pending is fetched again, as it may since be
   // finalised, unless it is stuck (pending since before the cut-off; THORNode reports a tx it pruned as not
-  // yet observed). A finalised or stuck one is fetched again by 'all'. date: of the action the record belongs to
+  // yet observed). A stuck one is fetched again by 'stuck' (a source may since serve it, e.g. THORChain's v1 archive),
+  // and a finalised or stuck one by 'all'. date: of the action the record belongs to
   private shouldFetchRecord<T>(source: string, key: string, rules: RecordRules<T>, date?: Date): boolean {
     const copies = this.copies<T>(source, key);
 
@@ -395,7 +397,7 @@ export class RecordStore {
     const wanted =
       copies.length === 0 ||
       this.fetchMode === "all" ||
-      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) && !this.isStuck(date));
+      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) && (this.fetchMode === "stuck" || !this.isStuck(date)));
 
     return wanted && this.firstFetchThisRun(`records/${source}/${key}`);
   }

@@ -131,12 +131,13 @@ corrections. A filed year is not affected, because it replays its own manifest.
 
 ## Run modes
 
-| Run              | Fetches                                                                                                                                                                                           | Uses                                                                                                                                                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| default          | every wallet list again (new activity, changed or missing records; a complete stored Viewblock or THORChain v1 list is kept, `sends.md`), every record still pending, and anything not stored yet | the chosen copy of each record, with this run's fetches included                                                                                                                                                                                              |
-| `--refetch-all`  | also every finalised record again, THORNode and Cosmos txs included, and the Viewblock and THORChain v1 lists                                                                                     | the same                                                                                                                                                                                                                                                      |
-| `--offline`      | nothing; anything not stored is an error                                                                                                                                                          | the chosen copy                                                                                                                                                                                                                                               |
-| `--replay <run>` | nothing                                                                                                                                                                                           | exactly the copies in that run's `snapshots.json`, checked against their hashes; a source that run read nothing from (one added since, e.g. `maya-distribution`) gives nothing; a run that skipped a wallet (`not-fetched.json`, `run-summary.md`) is refused |
+| Run               | Fetches                                                                                                                                                                                           | Uses                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| default           | every wallet list again (new activity, changed or missing records; a complete stored Viewblock or THORChain v1 list is kept, `sends.md`), every record still pending, and anything not stored yet | the chosen copy of each record, with this run's fetches included                                                                                                                                                                                              |
+| `--refetch-stuck` | also every stuck record again (below)                                                                                                                                                             | the same                                                                                                                                                                                                                                                      |
+| `--refetch-all`   | also every finalised record again, THORNode and Cosmos txs included, and the Viewblock and THORChain v1 lists                                                                                     | the same                                                                                                                                                                                                                                                      |
+| `--offline`       | nothing; anything not stored is an error                                                                                                                                                          | the chosen copy                                                                                                                                                                                                                                               |
+| `--replay <run>`  | nothing                                                                                                                                                                                           | exactly the copies in that run's `snapshots.json`, checked against their hashes; a source that run read nothing from (one added since, e.g. `maya-distribution`) gives nothing; a run that skipped a wallet (`not-fetched.json`, `run-summary.md`) is refused |
 
 A finalised record (a THORNode tx, a Cosmos tx) can only come back revised or
 pruned, and the store keeps the earlier copy either way, so a default run
@@ -147,12 +148,17 @@ is stuck.
 
 A THORNode or Cosmos tx is stuck when it is still pending `pendingStuckDays`
 (config, default 30) after the date of the action it belongs to. A default run
-stops fetching it again; `--refetch-all` still does. THORChain finalises in
+stops fetching it again; `--refetch-stuck` and `--refetch-all` still do. THORChain finalises in
 minutes to hours (a streaming swap runs at most 14,400 blocks, about a day, and
 an outbound waits at most 17,280 blocks), so a month still pending means it
 never will: THORNode reports a tx it has pruned as not yet observed, and an
 outbound that is minted rather than signed (a switch) is never marked signed.
-Without the cut-off these were fetched again on every run, forever.
+Without the cut-off these were fetched again on every run, forever. A source
+can still come to serve a stuck record later: THORChain's v1 archive
+(`thornodeUrlFor`) has come to serve tx statuses it did not when they were
+first stored. `--refetch-stuck` fetches every stuck record once more, without
+refetching everything else; the new copy is kept beside the old, and once a
+finalised copy is stored the record is no longer pending.
 
 A wallet list is the wallet's whole history, because the sources page from
 the first action, so a run sees new activity and changes to old actions in

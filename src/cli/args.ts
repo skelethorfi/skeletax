@@ -13,6 +13,7 @@ Writes the wallets' rows as CSV files for Summ (docs/nodejs-instructions.md).
 
 Options:
   --offline              read only from the store; anything not stored is an error
+  --refetch-stuck        also fetch again the records still pending past pendingStuckDays
   --refetch-all          fetch every record again, not only wallet histories and pending records
   --replay <run folder>  read exactly the records that an earlier run used
   -h, --help             print this help`;
@@ -29,7 +30,7 @@ export interface ExportArgs {
   help: boolean;
   configFile: string;
   offline: boolean;
-  fetch?: "all";
+  fetch?: "stuck" | "all";
   replay?: string;
 }
 
@@ -43,6 +44,7 @@ export function parseExportArgs(argv: string[]): ExportArgs {
       strict: true,
       options: {
         offline: { type: "boolean" },
+        "refetch-stuck": { type: "boolean" },
         "refetch-all": { type: "boolean" },
         replay: { type: "string" },
         help: { type: "boolean", short: "h" },
@@ -74,6 +76,14 @@ export function parseExportArgs(argv: string[]): ExportArgs {
     throw new UsageError("--offline and --refetch-all cannot be used together");
   }
 
+  if (values.offline && values["refetch-stuck"]) {
+    throw new UsageError("--offline and --refetch-stuck cannot be used together");
+  }
+
+  if (values["refetch-stuck"] && values["refetch-all"]) {
+    throw new UsageError("--refetch-all already fetches what --refetch-stuck does: give one of them");
+  }
+
   if (positionals.length === 0) {
     throw new UsageError("must specify config file");
   }
@@ -92,7 +102,7 @@ export function parseExportArgs(argv: string[]): ExportArgs {
     help: false,
     configFile,
     offline: values.offline ?? false,
-    fetch: values["refetch-all"] ? "all" : undefined,
+    fetch: values["refetch-all"] ? "all" : values["refetch-stuck"] ? "stuck" : undefined,
     replay: values.replay,
   };
 }
