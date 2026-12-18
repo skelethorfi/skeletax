@@ -18,8 +18,15 @@ longer serves those txs, so Viewblock fills the gap:
 | 2022-04-01 to 2024-09-04 | Midgard, plus each THORChain v1 tx the wallet signed that Midgard does not list (Txs Midgard omits) |
 | Before 2022-04-01        | Midgard, plus each Viewblock send with a txid Midgard does not list                                 |
 
-Viewblock is called only when a run exports a period that starts before
-2022-04-01. Its address listing gives every tx of the wallet; only sends
+The cutoffs are UTC midnights (2022-04-01 and 2024-09-05 at 00:00 UTC), as
+each source splits its txs by their UTC time. A run's periods start and end
+at midnight in the config's `timezone` (`periods.md`), so a run reads a source
+whenever those instants overlap its span: a run ending 2022-03-31 west of UTC
+reads v1 for its last hours, and one starting 2024-09-05 east of UTC reads v1
+for its first hours.
+
+Viewblock is called only when a run starts before 2022-04-01 00:00 UTC. Its
+address listing gives every tx of the wallet; only sends
 dated before the cutoff are kept, and a send Midgard also lists is dropped,
 so the overlap gives no second row. A run for a later period never calls
 Viewblock, so if its unofficial API changes, only such runs are affected.
@@ -56,7 +63,7 @@ native fee. THORChain's v1 archive (THORNode up to block 17,562,001, the
 successful txs are read; Midgard lists failed ones (Failed sends, below). The current chain
 has no such index, so after the fork these txs are not exported.
 
-A run that exports a period from 2022-04-01 to the fork lists, for each
+A run that exports any time from 2022-04-01 to the fork (UTC) lists, for each
 THORChain wallet, every tx it signed on v1 (the `thornode-v1-sends` list,
 `snapshots.md`; fetched once, as v1 does not change). Txs before 2022-04-01
 are left to Viewblock, and Viewblock's copies of later txs are dropped (a

@@ -27,8 +27,8 @@ export interface V1Tx {
   events: { type: string; attributes: Record<string, string> }[];
 }
 
-// The day after the v1 chain's last block (the 2024-09-04 fork): a run that ends before the cutoff or starts from this
-// day reads none of its txs
+// The day after the v1 chain's last block (the 2024-09-04 fork), from 00:00 UTC: a run that ends before the cutoff or
+// starts from this instant reads none of its txs (sendSources)
 export const THORNODE_V1_UNTIL = "2024-09-05";
 
 // The archive answers at most this many txs a page

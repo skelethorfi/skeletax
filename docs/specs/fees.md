@@ -362,11 +362,11 @@ the protocol.
 
 **Limitation: some pairs are not exported.** A RUNE pair whose withdrawal is
 from 2022-04-01 to the fork is exported from the v1 archive, with its add from
-v1 or, before 2022-04-01, from Viewblock (a run that exports a period before
-then). Not exported: an L1 pair in that period (its withdrawal gives a warning:
+v1 or, before 2022-04-01, from Viewblock (a run that starts before
+2022-04-01 00:00 UTC). Not exported: an L1 pair in that period (its withdrawal gives a warning:
 no add found); a RUNE add before 2022-04-01 withdrawn after it, in a run
-that starts after 2022-04-01 (it reads no Viewblock, and v1 is read from the
-cutoff on: a run must start before 2022-04-01 to pair such an add); and any pair after the fork, as the current chain lists no tx by signer. What is missing:
+that starts at or after 2022-04-01 00:00 UTC (it reads no Viewblock, and v1 is read from the
+cutoff on: a run must start before 2022-04-01 00:00 UTC to pair such an add); and any pair after the fork, as the current chain lists no tx by signer. What is missing:
 
 - THORChain side: the fees only, 0.06 RUNE per pair at the default native
   fees (the add's, the request's, and what the protocol kept). Apart from
