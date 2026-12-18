@@ -9,7 +9,15 @@ import type { Row, RunFile } from "../src/run.ts";
 import { type Leg, legsOf as legsOfDetail, writeSnapshot } from "../src/snapshot.ts";
 import type { Override } from "../src/state.ts";
 import { mergeTables, readOverrides } from "../src/state.ts";
-import { priceLines, renderPlan, uploadedPrices, uploadFiles, uploadPriceFiles, writePlan } from "../src/write-plan.ts";
+import {
+  priceLines,
+  renderPlan,
+  summRates,
+  uploadedPrices,
+  uploadFiles,
+  uploadPriceFiles,
+  writePlan,
+} from "../src/write-plan.ts";
 import { categorisedTxids } from "../src/pull.ts";
 import { summType } from "../src/summ-types.ts";
 
@@ -2369,10 +2377,72 @@ test("price: plan.md lists price edits apart, the rate furthest from the median 
       ["l3", 1],
     ]),
   ).join("\n");
-  assert.match(text, /Median rate 1\.5000/);
+  assert.match(text, /Median rate of the list 1\.5000/);
   assert.equal(text.split("| zero |").length, 2);
   assert.ok(text.indexOf("| far |") < text.indexOf("| near |"));
   assert.ok(text.lastIndexOf("| near |") < text.lastIndexOf("| far |"));
+});
+
+test("price: Summ's rate by day and month is the median of the confirmed edits' local price ÷ USD price", () => {
+  const rates = summRates([
+    { id: "2030-01-02T00:00:00.000Z.out.a", legId: "l1", field: "price", value: 2, after: 4 },
+    { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: 5 },
+    // The same leg again (a resumed apply's line): counted once, by its latest line
+    { id: "2030-01-03T00:00:00.000Z.out.b", legId: "l2", field: "price", value: 2, after: 5 },
+    { id: "2030-01-04T00:00:00.000Z.out.c", legId: "l3", field: "price", value: 1, after: 3 },
+    // Not counted: unconfirmed, the intent line, a local price, another field, no row date, no USD price
+    { id: "2030-01-05T00:00:00.000Z.out.d", legId: "l4", field: "price", value: 1, after: null },
+    { id: "2030-01-05T00:00:00.000Z.out.e", legId: "l5", field: "price", value: 1, intent: true },
+    { id: "2030-01-05T00:00:00.000Z.out.f", legId: "l6", field: "price", value: 9, after: 9, local: true },
+    { id: "2030-01-05T00:00:00.000Z.out.g", legId: "l7", field: "trade", value: "sell" },
+    { legId: "l8", field: "price", value: 1, after: 5 },
+    { id: "2030-01-05T00:00:00.000Z.out.h", legId: "l9", field: "price", value: 0, after: 5 },
+    // An even count: the mean of the middle two
+    { id: "2031-06-01T00:00:00.000Z.out.i", legId: "l10", field: "price", value: 4, after: 10 },
+    { id: "2031-06-02T00:00:00.000Z.out.j", legId: "l11", field: "price", value: 1, after: 3.5 },
+  ]);
+  assert.equal(rates.get("2030-01"), 2.5);
+  assert.equal(rates.get("2030-01-02"), 2);
+  assert.equal(rates.get("2030-01-03"), 2.5);
+  assert.equal(rates.get("2030-01-05"), undefined);
+  assert.equal(rates.get("2031-06"), 3);
+  assert.equal(rates.size, 7);
+});
+
+test("price: an edit near Summ's rate for its day, or else month, counts as changing only the currency; the furthest leads", () => {
+  const entry = (id: string, legId: string, summ: number, desired: number) => ({
+    id,
+    filed: false,
+    actionId: "a",
+    changes: [{ leg: "base" as const, legId, field: "price", summ, desired }],
+  });
+  const text = priceLines(
+    [
+      entry("2030-01-02T00:00:00.000Z.out.a", "l1", 2.02, 1),
+      entry("2031-06-03T00:00:00.000Z.out.b", "l2", 3.03, 1),
+      entry("2031-06-04T00:00:00.000Z.out.c", "l3", 3.6, 1),
+      entry("2032-01-01T00:00:00.000Z.out.d", "l4", 9, 1),
+      entry("2032-01-01T00:00:00.000Z.out.e", "l5", 0, 1),
+    ],
+    new Map(),
+    new Map([
+      ["2030-01", 2.5],
+      ["2030-01-02", 2],
+      ["2031-06", 3],
+    ]),
+  ).join("\n");
+  assert.match(text, /3 of the 4 edits Summ prices have one; 2 of them are within 2% of it/);
+  // The day's rate wins over the month's, which would put it 19.2% off
+  assert.match(
+    text,
+    /\| 2030-01-02T00:00:00\.000Z\.out\.a \| `l1` \| 0\.00 \| 2\.02 \| 1 \| 2\.0200 \| 2\.0000 \(day\) \| 1\.0% \|/,
+  );
+  assert.match(text, /\| 2031-06-03T00:00:00\.000Z\.out\.b \| .* \| 3\.0000 \(month\) \| 1\.0% \|/);
+  assert.match(text, /\| 2032-01-01T00:00:00\.000Z\.out\.d \| `l4` \| .* \| – \| – \|/);
+  // Edits with a Summ rate lead, the furthest (20% off) first; one with none follows, however far from the list's median
+  const head = text.slice(text.indexOf("Furthest"), text.indexOf("All, largest"));
+  assert.ok(head.indexOf("out.c") < head.indexOf("out.a"));
+  assert.ok(head.indexOf("out.b") < head.indexOf("out.d"));
 });
 
 test("plan refuses a version 2 snapshot pulled for another run", () => {

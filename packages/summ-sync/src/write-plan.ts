@@ -25,7 +25,7 @@ import {
 } from "./plan.ts";
 import { checkRunTimezone, parseCsvLine, readRun, readUnmapped, type Row, type RunFile } from "./run.ts";
 import { latestSnapshot, type PullRange, readSnapshot, readSnapshotFile } from "./snapshot.ts";
-import { readAdopted, readApplyLog, readLeftLegs, readOverrides } from "./state.ts";
+import { type AppliedEdit, readAdopted, readApplyLog, readLeftLegs, readOverrides } from "./state.ts";
 
 const show = (v: unknown) => (v === null || v === "" || v === undefined ? "–" : String(v));
 const cell = (v: unknown) => show(v).replaceAll("|", "\\|");
@@ -99,7 +99,13 @@ function uploadNote(plan: Plan, file: string): string {
     : ` (into the THORChain or Maya account, not the ${chain} wallet: no ${chain} tx of their own)`;
 }
 
-export function renderPlan(plan: Plan, snapshot: string, run: string, legs: Map<string, number> = new Map()): string {
+export function renderPlan(
+  plan: Plan,
+  snapshot: string,
+  run: string,
+  legs: Map<string, number> = new Map(),
+  rates: Map<string, number> = new Map(),
+): string {
   const hasPrice = (e: EditEntry) => e.changes.some((c) => c.field === "price");
   const unpriced = (es: EditEntry[]) =>
     es
@@ -154,7 +160,7 @@ export function renderPlan(plan: Plan, snapshot: string, run: string, legs: Map<
       ...changeLines(es),
     ]),
     ...section("Edit: reference prices (Summ converts the USD price at its own rate)", withPrices, (es) => [
-      ...priceLines(es, legs),
+      ...priceLines(es, legs, rates),
       ...matchLines(es),
     ]),
     ...section("Upload (files in upload/, uploaded by you)", plan.upload, (es) =>
@@ -290,32 +296,82 @@ export function uploadPriceFiles(stateDir: string): Map<string, UploadedFile[]> 
   return files;
 }
 
-/** Price edits, largest first, those whose rate is furthest from the list's median at the head. */
-export function priceLines(entries: EditEntry[], legs: Map<string, number>): string[] {
+// An edit whose rate is this close to Summ's rate for its day or month most likely changes only the price's currency
+const RATE_ONLY = 0.02;
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length % 2
+    ? sorted[(sorted.length - 1) / 2]
+    : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+};
+
+/**
+ * Summ's rate (local currency per USD) by the day (YYYY-MM-DD) and the month (YYYY-MM) of the row, in UTC: the median,
+ * over the price edits the log confirms, of the local price Summ showed after the edit ÷ the USD price sent, each leg
+ * once (its latest line). A line holding a local price gives none.
+ */
+export function summRates(log: AppliedEdit[]): Map<string, number> {
+  const latest = new Map<string, { day: string; rate: number }>();
+  for (const e of log) {
+    const usd = Number(e.value);
+    if (e.field !== "price" || e.local || e.after == null || !(usd > 0) || !(e.after > 0)) continue;
+    const day = e.id?.match(/^(\d{4}-\d{2}-\d{2})T/)?.[1];
+    if (day) latest.set(e.legId, { day, rate: e.after / usd });
+  }
+  const byKey = new Map<string, number[]>();
+  for (const { day, rate } of latest.values())
+    for (const key of [day, day.slice(0, 7)]) byKey.set(key, [...(byKey.get(key) ?? []), rate]);
+  return new Map([...byKey].map(([key, rates]) => [key, median(rates)]));
+}
+
+/**
+ * Price edits, largest first, those whose rate is furthest from Summ's rate for their day, or else month (summRates),
+ * or with neither the list's median, at the head. An edit within RATE_ONLY of Summ's rate is counted as changing only
+ * the currency.
+ */
+export function priceLines(
+  entries: EditEntry[],
+  legs: Map<string, number>,
+  summ: Map<string, number> = new Map(),
+): string[] {
   const rows = entries.flatMap((e) =>
     e.changes
       .filter((c) => c.field === "price")
       .map((c) => {
         // Summ has no price of its own (0 or none) for some rows, e.g. LP tokens: no rate to read
         const rate = c.summ ? Number(c.summ) / Number(c.desired) : null;
-        return { e, c, rate, value: (legs.get(c.legId) ?? 0) * Number(c.summ ?? 0) };
+        const day = summ.get(e.id.slice(0, 10));
+        const known = day ?? summ.get(e.id.slice(0, 7));
+        const at = known === undefined ? null : { rate: known, of: day === undefined ? "month" : "day" };
+        const off = rate !== null && at !== null ? rate / at.rate - 1 : null;
+        return { e, c, rate, at, off, value: (legs.get(c.legId) ?? 0) * Number(c.summ ?? 0) };
       }),
   );
   if (!rows.length) return [];
-  const rates = rows.flatMap((r) => (r.rate === null ? [] : [r.rate])).sort((a, b) => a - b);
-  const median = rates[Math.floor(rates.length / 2)] ?? 0;
+  const listMedian = median(rows.flatMap((r) => (r.rate === null ? [] : [r.rate]))) || 0;
+  // An edit with a Summ rate is read first: the list's median is a poor stand-in when the list spans years
+  const distance = (r: (typeof rows)[number]) =>
+    r.off !== null ? Math.abs(r.off) : Math.abs((r.rate as number) / listMedian - 1);
+  const byDistance = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
+    Number(a.off === null) - Number(b.off === null) || distance(b) - distance(a);
   const line = (r: (typeof rows)[number]) =>
-    `| ${r.e.id} | \`${r.c.legId}\` | ${r.value.toFixed(2)} | ${show(r.c.summ)} | ${show(r.c.desired)} | ${r.rate === null ? "–" : r.rate.toFixed(4)} |`;
+    `| ${r.e.id} | \`${r.c.legId}\` | ${r.value.toFixed(2)} | ${show(r.c.summ)} | ${show(r.c.desired)} | ${r.rate === null ? "–" : r.rate.toFixed(4)} | ${r.at === null ? "–" : `${r.at.rate.toFixed(4)} (${r.at.of})`} | ${r.off === null ? "–" : `${(r.off * 100).toFixed(1)}%`} |`;
   const table = [
-    "| Row | Leg | Value in Summ | Summ price | USD price | Rate |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| Row | Leg | Value in Summ | Summ price | USD price | Rate | Summ's rate | Off |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   const furthest = rows
     .filter((r) => r.rate !== null)
-    .sort((a, b) => Math.abs((b.rate as number) - median) - Math.abs((a.rate as number) - median))
+    .sort(byDistance)
     .slice(0, 10);
+  const known = rows.filter((r) => r.off !== null);
+  const priced = rows.filter((r) => r.rate !== null).length;
+  const rateOnly = known.filter((r) => Math.abs(r.off as number) < RATE_ONLY).length;
   return [
-    `Median rate ${median.toFixed(4)}. Furthest from it:`,
+    `Rate: Summ's price ÷ the USD price. Summ's rate: local currency per USD, the median of what Summ showed after the price edits applied before for rows of the same day, or else month. ${known.length} of the ${priced} edits Summ prices have one; ${rateOnly} of them are within ${RATE_ONLY * 100}% of it, so they most likely change only the price's currency, not its value. Every edit is made. Median rate of the list ${listMedian.toFixed(4)}.`,
+    "",
+    "Furthest from Summ's rate, then those with none, furthest from the list's median:",
     "",
     ...table,
     ...furthest.map(line),
@@ -428,7 +484,13 @@ export function writePlan(
   );
   writeFileSync(
     join(dir, "plan.md"),
-    renderPlan(plan, snapshot.name, resolve(runDir), new Map(snapshot.legs.map((l) => [l.legId, l.quantity]))) + "\n",
+    renderPlan(
+      plan,
+      snapshot.name,
+      resolve(runDir),
+      new Map(snapshot.legs.map((l) => [l.legId, l.quantity])),
+      summRates(readApplyLog(stateDir)),
+    ) + "\n",
   );
   for (const file of uploadFiles(plan, files, planned)) writeFileSync(join(dir, "upload", file.name), file.text);
 

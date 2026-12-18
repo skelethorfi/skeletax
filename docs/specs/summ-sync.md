@@ -573,10 +573,23 @@ log lines hold the local price in `value`, with `local: true`.
 
 `plan.md` lists price edits apart from the other edits, an import's leg marked so, largest leg value
 first, each with Summ's price, the USD price and the rate between them
-(Summ's price ÷ the USD price), and heads the list with the legs whose rate is
-furthest from the median of the list. Most of the list differs only by FX and
-Summ's coarser prices; those at the head are the ones to read (a frozen or
-thin pool, or a Summ price from another market). Below them, each two-leg
+(Summ's price ÷ the USD price). Every edit is made whatever its rate: the rate
+only helps the review. Beside it is Summ's own rate (local currency per USD)
+for the row's day (UTC), or else its month: the median, over the price edits
+applied before for rows of that day or month, of the local price Summ showed
+after the edit ÷ the USD price sent (the log's `after` and `value`, each leg
+once, by its latest line; a line with `local: true` holds a local price and
+gives none). So it needs no rate source of its own, and has none for a month
+no earlier edit falls in. A day's rate is preferred, as the rate can move a few
+percent within a month. The day is the row's UTC day, which may straddle two of
+Summ's days in the user's timezone, and a USD price Summ stored without
+converting it reads as a rate of 1 (Verify): both only blur the review aid. An edit within 2%
+of Summ's rate most likely changes only the price's currency, not its value;
+the list says how many there are. The list's median of rates cannot stand in
+for this: the rate moves over the years. The list is headed by the legs whose
+rate is furthest from Summ's rate, then those with none by distance from the
+list's median: those are the
+ones to read (a frozen or thin pool, or a Summ price from another market). Below them, each two-leg
 entry is one line, with what the sell and the buy get.
 
 ## Plan
