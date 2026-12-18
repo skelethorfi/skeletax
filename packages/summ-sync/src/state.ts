@@ -36,6 +36,8 @@ export type RetainUserEdit = "yes" | "no" | "undecided";
 export type LegRole = "base" | "quote" | "fee";
 
 export interface AppliedEdit {
+  /** The row ID the edit was for. */
+  id?: string;
   legId: string;
   field: string;
   value: Value;
@@ -43,6 +45,8 @@ export interface AppliedEdit {
   after?: number | null;
   /** The line written before the call, so each edit of a field has exactly one. */
   intent?: boolean;
+  /** A price line whose value is a local price, not a USD one (a trade's second edit). */
+  local?: boolean;
 }
 
 export function readAdopted(stateDir: string): Map<string, string> {
