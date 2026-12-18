@@ -229,7 +229,7 @@ export class RecordStore {
   warnings(): string[] {
     return this.stuckNotFetched.length
       ? [
-          `--refetch-stuck: could not fetch ${this.stuckNotFetched.length} stuck records again; each keeps its stored ` +
+          `--refetch-stuck: could not fetch ${this.stuckNotFetched.length} stuck ${this.stuckNotFetched.length === 1 ? "record" : "records"} again; each keeps its stored ` +
             `copy (docs/specs/snapshots.md): ${this.stuckNotFetched.join(", ")}`,
         ]
       : [];

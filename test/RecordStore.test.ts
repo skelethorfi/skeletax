@@ -245,7 +245,7 @@ describe("fetch modes", () => {
       status: "pending",
     });
     assert.equal(failing.mock.callCount(), 1);
-    assert.match(store.warnings()[0], /could not fetch 1 stuck records again; .*: thornode old$/);
+    assert.match(store.warnings()[0], /could not fetch 1 stuck record again; .*: thornode old$/);
 
     // A record not stuck still fails the run, as in a default run
     const recent = new Date(Date.UTC(2026, 6, 30));
