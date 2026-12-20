@@ -120,15 +120,19 @@ export function parseMidgardAsset(
   // Update ticker if it has been renamed
   const ticker = tickerRename(asset.ticker);
 
+  // A Rujira token, as a denom (X/BRUNE) or as a native asset should THORChain list it so (THOR.BRUNE, as x/ruji
+  // became THOR.RUJI): one name either way, so a holding never splits
+  const rujira = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : undefined;
+
   if (asset.type === AssetType.SYNTH && asset.chain.toUpperCase() === NATIVE_DENOM_CHAIN) {
-    const currency = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : ticker;
-    return { blockchain: protocol.nativeChain, currency, displayCurrency: ticker };
+    return { blockchain: protocol.nativeChain, currency: rujira ?? ticker, displayCurrency: ticker };
   }
 
   const kind = ASSET_KINDS[asset.type];
 
   if (!kind) {
-    return { blockchain: asset.chain, currency: ticker, displayCurrency: ticker };
+    const native = rujira && asset.chain.toUpperCase() === THORCHAIN.nativeChain;
+    return { blockchain: asset.chain, currency: native ? rujira : ticker, displayCurrency: ticker };
   }
 
   // e.g. synth BTC/BTC lives on THORChain: ThorSynth.BTC.BTC, so Summ never mixes it with L1 BTC, and
