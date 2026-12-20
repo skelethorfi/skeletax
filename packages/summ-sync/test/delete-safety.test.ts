@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ApplyOptions, type ApplyResult, type PlanFile, runApply } from "../src/apply.ts";
+import { type ApplyOptions, type ApplyResult, type PlanFile, runApply, uploadLink } from "../src/apply.ts";
 import { durability } from "../src/journal.ts";
 import { parseDetail } from "../src/parse.ts";
 import type { DeleteEntry, EditEntry, UploadEntry } from "../src/plan.ts";
@@ -484,6 +484,29 @@ test("run without --approve-deletes: no upload list while a remade row's delete 
   const done = await apply(summ, dir, planDir);
   assert.match(done.printed, LISTS);
   assert.equal(summ.leg("d"), undefined);
+});
+
+test("each listed upload file has the link to its account's CSV upload form", async () => {
+  const { summ, dir, planDir } = await remade();
+  const { printed } = await apply(summ, dir, planDir);
+  assert.match(
+    printed,
+    /f\.csv: 1 rows.*\n    THORChain https:\/\/app\.summ\.com\/accounts\?import=new&importId=thorchain&importMethod=csv or Maya /,
+  );
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_THOR_abcde_Main.csv", ["THOR", "MAYA"])),
+    /^https:.*importId=thorchain&importMethod=csv$/,
+  );
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_maya_abcde_Main.csv", ["THOR", "MAYA"])),
+    /^https:.*importId=mayachain&importMethod=csv$/,
+  );
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA"])),
+    /^THORChain .*thorchain.* or Maya .*mayachain/,
+  );
+  // A managed chain of its own: its wallet's account, for which no link is known
+  assert.equal(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA", "BTC"]), null);
 });
 
 test("a stop before the remade row's delete: no upload list, and apply says not to upload", async () => {

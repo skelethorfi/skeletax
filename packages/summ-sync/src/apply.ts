@@ -1216,11 +1216,31 @@ function printAfterDeletes(deletes: number, uploads: { file: string; rows: numbe
   for (const u of uploads) console.log(`  ${u.file}: ${u.rows} rows`);
 }
 
-function printUploads(dir: string, uploads: { file: string; rows: number }[]): void {
+/** The link that opens Summ's CSV upload form for an integration, as get_account_import_url gives it with
+ * importMethod csv (fixed: the tool only fills in the integration). */
+const importUrl = (integration: string) =>
+  `https://app.summ.com/accounts?import=new&importId=${integration}&importMethod=csv`;
+
+/** Where a file is uploaded: its chain's account; for a file of another managed chain, its own wallet's account (no
+ * link known); for an unmanaged chain's file (rows with no tx of that chain, as plan.md says) the THORChain or Maya
+ * account. */
+export function uploadLink(file: string, managedChains: string[]): string | null {
+  const chain = file.split("_")[2]?.toUpperCase();
+  if (chain === "THOR") return importUrl("thorchain");
+  if (chain === "MAYA") return importUrl("mayachain");
+  if (managedChains.includes(chain)) return null;
+  return `THORChain ${importUrl("thorchain")} or Maya ${importUrl("mayachain")}`;
+}
+
+function printUploads(dir: string, uploads: { file: string; rows: number }[], managedChains: string[]): void {
   const uploadDir = join(dir, "upload");
   const present = new Set(existsSync(uploadDir) ? readdirSync(uploadDir) : []);
-  console.log(`Upload these files in Summ (${uploadDir}):`);
-  for (const u of uploads) console.log(`  ${u.file}: ${u.rows} rows${present.has(u.file) ? "" : " (missing!)"}`);
+  console.log(`Upload these files in Summ (${uploadDir}), each at the link beside it:`);
+  console.log("  (it opens the CSV upload form; add each file to the existing account that holds its earlier rows)");
+  for (const u of uploads) {
+    const link = uploadLink(u.file, managedChains);
+    console.log(`  ${u.file}: ${u.rows} rows${present.has(u.file) ? "" : " (missing!)"}${link ? `\n    ${link}` : ""}`);
+  }
   console.log("Then pull, plan and apply again.");
 }
 
@@ -1269,7 +1289,7 @@ export async function runApply(
       const uploadsWait = opts.approveDeletes ? 0 : deletesBeforeUploads(plan, opts);
       const uploads = uploadsWait ? [] : listUploads(plan, opts);
       if (uploadsWait) printWaiting(uploadsWait, false);
-      else if (uploads.length) printUploads(dir, uploads);
+      else if (uploads.length) printUploads(dir, uploads, plan.managedChains ?? []);
       return {
         deleted: 0,
         split: 0,
@@ -1353,7 +1373,7 @@ export async function runApply(
       if (result.uploadsWait && opts.dryRun && opts.approveDeletes)
         printAfterDeletes(result.uploadsWait, listUploads(plan, opts));
       else if (result.uploadsWait) printWaiting(result.uploadsWait, opts.approveDeletes);
-      else if (result.uploads.length) printUploads(dir, result.uploads);
+      else if (result.uploads.length) printUploads(dir, result.uploads, plan.managedChains ?? []);
       else
         console.log(
           opts.dryRun

@@ -837,7 +837,11 @@ since it may have been made before the error):
    action named in `ignoreImportLegs`, as one edit of their types; they wait for no upload.
 5. Only when every entry is done: add the plan's adoptions and captures to the tables
    (idempotent), log `apply-stop` with `reason: complete`, and print the upload files,
-   unless a row in them waits on a delete (Uploads below).
+   unless a row in them waits on a delete (Uploads below). Beside each file goes the link that opens Summ's CSV
+   upload form for its account: a THOR file's `thorchain`, a MAYA file's `mayachain`, for a file of a chain not in
+   `managedChains` (rows with no tx of that chain) both, and for another managed chain's file none (its own wallet's
+   account). The form is Summ's new-import view: the file goes into the existing account that holds its earlier rows. It is the link `get_account_import_url` gives with `importMethod: csv`,
+   built from the integration name with no call.
    A finished plan run again reports that it is complete and does nothing.
 6. Write the journal as it goes (below): each call, its result and its undo
    handle, one line per changed field (`legId`, `field`, `value`) for
