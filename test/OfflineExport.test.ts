@@ -10,6 +10,7 @@ import { MANIFEST_FILE, SnapshotManifest } from "../src/sources/store/SnapshotMa
 import { SUMMARY_FILE } from "../src/cli/RunSummary.ts";
 import { readCaseInput } from "../src/fixtures/GoldenCase.ts";
 import { UPLOAD_TYPES } from "../src/export/summ/files.ts";
+import { rowProtocol } from "../packages/summ-sync/src/run.ts";
 
 // The whole export, offline: a store made from the golden cases, the CLI run on it, then replayed
 // (docs/specs/fixtures.md, End-to-end export)
@@ -124,6 +125,8 @@ describe("offline export of the golden cases", () => {
         add(`wallets/${name()}`, row);
 
         if (UPLOAD_TYPES.has(row.type)) {
+          // summ-sync reads the protocol from the counterparty: the same as the exporter's
+          assert.equal(rowProtocol({ from: row.from ?? "", to: row.to ?? "" }), protocol, row.id);
           const { feeAmount: _amount, feeCurrency: _currency, ...upload } = row;
           add(`upload/${protocol}/${name(protocol)}`, upload);
         }

@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { csvFiles, isInRange, uploadNotes } from "../src/export/summ/files.ts";
+import { csvFiles, isInRange, UPLOAD_TYPES, uploadNotes } from "../src/export/summ/files.ts";
+import { PROTOCOL_TYPES } from "../packages/summ-sync/src/plan.ts";
 
 const wallets = [{ name: "Main", address: "thor1-user-wallet-11111", blockchain: "THOR" }];
 let rowCount = 0;
@@ -161,6 +162,10 @@ describe("CSV file layout", () => {
           "Its LP token, price helper, fee and lost rows are already in csv/upload/",
       ]);
     });
+  });
+
+  test("the exporter uploads the row types summ-sync manages on an L1 file, and no others", () => {
+    assert.deepEqual([...UPLOAD_TYPES].sort(), [...PROTOCOL_TYPES].sort());
   });
 
   test("a row in a period with no wallet is an error", () => {

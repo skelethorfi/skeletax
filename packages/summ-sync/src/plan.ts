@@ -4,7 +4,15 @@
 import type { Config, Hold } from "./config.ts";
 import { type Decided, type Decision, decisionsOf, type PlanCheck } from "./decisions.ts";
 import { before, inPeriod } from "./dates.ts";
-import { parseCsvLine, periodsOf, type Row, type RunFile, type Unmapped } from "./run.ts";
+import {
+  parseCsvLine,
+  periodsOf,
+  protocolFileName,
+  rowProtocol,
+  type Row,
+  type RunFile,
+  type Unmapped,
+} from "./run.ts";
 import { type Leg, normaliseTxid } from "./snapshot.ts";
 import type { AppliedEdit, LegRole, Override, Value, LeftLeg } from "./state.ts";
 import { type SummType, summBlockchain, summType } from "./summ-types.ts";
@@ -1102,8 +1110,12 @@ export function makePlan(input: PlanInput): PlanResult {
   const uploads = new Map<string, UploadEntry>();
   for (const row of toUpload) {
     const filed = isFiled(row.timestamp);
-    const key = `${row.file}|${filed}`;
-    const entry = uploads.get(key) ?? { file: row.file, filed, ids: [] };
+    // An L1 wallet's row goes into the account of its protocol: a file of its own per protocol. A row naming neither
+    // (a hand-made one) stays in its file, for the THORChain or the Maya account
+    const protocol = isProtocolRow(row, managedChains) ? rowProtocol(row) : undefined;
+    const file = protocol ? protocolFileName(row.file, protocol) : row.file;
+    const key = `${file}|${filed}`;
+    const entry = uploads.get(key) ?? { file, filed, ids: [] };
     entry.ids.push(row.id);
     uploads.set(key, entry);
   }

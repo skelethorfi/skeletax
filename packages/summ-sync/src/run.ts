@@ -1,6 +1,12 @@
-// A run folder, the desired state: the rows of its period wallet files.
+// A run folder, the desired state: the rows of its period wallet files, one wallet's rows in one period each:
 //
-//   <run dir>/csv/<from>_<to>_<CHAIN>_<wallet>_<name>.csv   one wallet's rows in one period
+//   <run dir>/csv/upload/thorchain/<from>_<to>_THOR_<wallet>_<name>.csv   a THOR wallet's
+//   <run dir>/csv/upload/maya/<from>_<to>_MAYA_<wallet>_<name>.csv        a MAYA wallet's
+//   <run dir>/csv/wallets/<from>_<to>_<CHAIN>_<wallet>_<name>.csv         an L1 wallet's, every row
+//   <run dir>/csv/<from>_<to>_<CHAIN>_<wallet>_<name>.csv                 any wallet's, in a run from before the folders
+//
+// An L1 wallet's upload files (csv/upload/<protocol>/<from>_<to>_<CHAIN>_<protocol>_...) are not read: their rows
+// are in its csv/wallets/ file, and the plan makes its own upload files (docs/specs/summ-sync.md, Inputs).
 //
 // all.csv and all-<from>_<to>.csv are not read: all.csv holds rows outside the run's periods, and
 // neither is uploaded. Each row's on-chain txids are the 64-hex strings in its description.
@@ -9,13 +15,13 @@
 //
 //   <run dir>/unmapped.json   the records the run could not map (unsupported, failed, or no rows with a warning), with their time and txids
 //
-// The chain in a file's name is read in any case. Any other .csv in csv/ is refused: its rows would be missing
-// from the run, and the plan would delete them from Summ.
+// The chain in a file's name is read in any case. Any other .csv in csv/ is refused, and so is a wallet file in the
+// wrong place: its rows would be missing from the run, and the plan would delete them from Summ.
 //
 //   <run dir>/run.json   { "version": 1, "timezone": "<IANA name>" }: the timezone the exporter cut the periods in
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, sep } from "node:path";
 
 export interface Period {
   from: string;
@@ -80,6 +86,64 @@ const PRICE_COLUMNS: Record<string, keyof Row> = {
 const WALLET_FILE = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})_([A-Za-z0-9]+)_.+\.csv$/;
 /** The files of csv/ that are not uploaded: every row, and every row of one period. */
 const ALL_FILE = /^all(-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2})?\.csv$/;
+/** An L1 wallet's upload file of one protocol: the protocol after the chain. An older name's 4th part is the address's
+ * last 5 characters, so it never reads as one. */
+const PROTOCOL_FILE = /^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}_[A-Za-z0-9]+_(thorchain|maya)_.+\.csv$/i;
+
+export type Protocol = "thorchain" | "maya";
+
+/** The protocol an upload file's name gives (an L1 wallet's of the current exporter, or a plan's), or undefined. */
+export function fileProtocol(name: string): Protocol | undefined {
+  return name.match(PROTOCOL_FILE)?.[1].toLowerCase() as Protocol | undefined;
+}
+
+/** The protocol of a row with THORChain or Maya as its counterparty (From or To), whose account it is uploaded into
+ * when it is on an L1 wallet; undefined for a row with neither, e.g. a hand-made one. */
+export function rowProtocol(row: Pick<Row, "from" | "to">): Protocol | undefined {
+  const sides = [row.from, row.to].map((s) => s.toLowerCase());
+  if (sides.includes("thorchain")) return "thorchain";
+  if (sides.includes("mayaprotocol")) return "maya";
+  return undefined;
+}
+
+/** The name of an upload file of an L1 wallet file's rows of one protocol: the protocol after the chain. */
+export function protocolFileName(file: string, protocol: Protocol): string {
+  const m = file.match(WALLET_FILE);
+  if (!m || fileProtocol(file)) return file;
+  return `${m[1]}_${m[2]}_${m[3]}_${protocol}_${file.slice(`${m[1]}_${m[2]}_${m[3]}_`.length)}`;
+}
+
+/** Where a wallet file of each chain sits in a run with the folders: a native chain's in its account's folder. */
+const NATIVE_FOLDERS: Record<string, string> = { THOR: "upload/thorchain", MAYA: "upload/maya" };
+
+/**
+ * The run's wallet files, by their path under csv/: the folders' (csv/upload/, csv/wallets/) or, in a run from before
+ * them, csv/'s own. Throws on any other .csv: a stray file, a wallet file in the wrong folder, or both layouts at once.
+ */
+export function runWalletFiles(runDir: string): string[] {
+  const dir = join(runDir, "csv");
+  const all = (readdirSync(dir, { recursive: true }) as string[])
+    .map((p) => p.split(sep).join("/"))
+    .filter((p) => p.toLowerCase().endsWith(".csv") && !ALL_FILE.test(p));
+  const folders = existsSync(join(dir, "upload")) || existsSync(join(dir, "wallets"));
+  const placed = (p: string): boolean => {
+    const name = basename(p);
+    const folder = p.slice(0, -name.length - 1);
+    const m = name.match(WALLET_FILE);
+    if (!folders) return folder === "" && !!m;
+    if (!m) return false;
+    const native = NATIVE_FOLDERS[m[3].toUpperCase()];
+    if (folder === "wallets") return !native;
+    return native ? folder === native : folder === `upload/${fileProtocol(name)}`;
+  };
+  const others = all.filter((p) => !placed(p));
+  if (others.length)
+    throw new Error(
+      `Not period wallet files in their place (<from>_<to>_<CHAIN>_<wallet>_<name>.csv${folders ? ": THOR in upload/thorchain/, MAYA in upload/maya/, other chains in wallets/" : ""}) in ${dir}: ${others.join(", ")}. Their rows would be missing from the run, and the plan would delete them from Summ: fix the wallet's blockchain or address in the exporter's config and export again, or move the file out of csv/`,
+    );
+  // An L1 wallet's upload files hold rows of its wallets/ file
+  return all.filter((p) => !(folders && p.startsWith("upload/") && fileProtocol(basename(p)))).sort();
+}
 
 /** One CSV line: fields with a comma or a quote are quoted, quotes doubled (RFC 4180); no newline in a field. */
 export function parseCsvLine(line: string): string[] {
@@ -185,13 +249,7 @@ export function readRun(runDir: string, extraDirs: string[] = []): { files: RunF
       rows.push(row);
     }
   };
-  const csvNames = readdirSync(dir).filter((n) => n.toLowerCase().endsWith(".csv") && !ALL_FILE.test(n));
-  const others = csvNames.filter((n) => !WALLET_FILE.test(n));
-  if (others.length)
-    throw new Error(
-      `Not period wallet files (<from>_<to>_<CHAIN>_<wallet>_<name>.csv) in ${dir}: ${others.join(", ")}. Their rows would be missing from the run, and the plan would delete them from Summ: fix the wallet's blockchain or address in the exporter's config and export again, or move the file out of csv/`,
-    );
-  for (const name of csvNames.sort()) add(join(dir, name), name);
+  for (const path of runWalletFiles(runDir)) add(join(dir, path), basename(path));
   if (files.length === 0) throw new Error(`No period wallet files (<from>_<to>_<CHAIN>_...csv) in ${dir}`);
   const periods = new Set(files.map((f) => `${f.period.from}_${f.period.to}`));
   for (const extra of extraDirs) {

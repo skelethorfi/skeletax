@@ -23,7 +23,7 @@ import {
   type UploadedFile,
   type ValueMatch,
 } from "./plan.ts";
-import { checkRunTimezone, parseCsvLine, readRun, readUnmapped, type Row, type RunFile } from "./run.ts";
+import { checkRunTimezone, fileProtocol, parseCsvLine, readRun, readUnmapped, type Row, type RunFile } from "./run.ts";
 import { latestSnapshot, type PullRange, readSnapshot, readSnapshotFile } from "./snapshot.ts";
 import { type AppliedEdit, readAdopted, readApplyLog, readLeftLegs, readOverrides } from "./state.ts";
 
@@ -91,12 +91,16 @@ function fateOf(plan: Plan, l: LegValues): string {
   return l.importType === "assumed-fee" ? "stays; Summ-made, its id does not last" : "stays";
 }
 
-/** Where a file on an unmanaged chain goes: its rows have no tx of that chain (PROTOCOL_TYPES), so not into its wallet. */
+/** Where a file on an unmanaged chain goes: its rows have no tx of that chain (PROTOCOL_TYPES), so not into its wallet,
+ * but into the account of the protocol its name gives; a file without one (rows naming neither THORChain nor Maya as
+ * From or To, e.g. hand-made, or a plan from before) into either. */
 function uploadNote(plan: Plan, file: string): string {
   const chain = file.split("_")[2].toUpperCase();
-  return plan.managedChains.includes(chain)
-    ? ""
-    : ` (into the THORChain or Maya account, not the ${chain} wallet: no ${chain} tx of their own)`;
+  if (plan.managedChains.includes(chain)) return "";
+  const protocol = fileProtocol(file);
+  return protocol
+    ? ` (into the ${protocol === "maya" ? "Maya" : "THORChain"} account, not the ${chain} wallet: no ${chain} tx of their own)`
+    : ` (into the THORChain or Maya account, not the ${chain} wallet: no ${chain} tx of their own; its rows name neither as From or To: set the one they belong to, so the next plan puts them in that account's file)`;
 }
 
 export function renderPlan(
@@ -387,7 +391,8 @@ export function priceLines(
 export function uploadFiles(plan: Plan, files: RunFile[], rows: Row[]): { name: string; text: string }[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
   return plan.upload.map((u) => {
-    const header = (files.find((f) => f.name === u.file) as RunFile).header;
+    // An upload file of one protocol is named after its rows' file, which gives the header
+    const header = (files.find((f) => f.name === (byId.get(u.ids[0]) as Row).file) as RunFile).header;
     const name = u.filed ? u.file.replace(/\.csv$/, "_filed.csv") : u.file;
     return { name, text: [header, ...u.ids.map((id) => (byId.get(id) as Row).line)].join("\n") + "\n" };
   });
