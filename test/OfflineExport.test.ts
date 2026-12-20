@@ -10,7 +10,7 @@ import { MANIFEST_FILE, SnapshotManifest } from "../src/sources/store/SnapshotMa
 import { SUMMARY_FILE } from "../src/cli/RunSummary.ts";
 import { readCaseInput } from "../src/fixtures/GoldenCase.ts";
 import { UPLOAD_TYPES } from "../src/export/summ/files.ts";
-import { rowProtocol } from "../packages/summ-sync/src/run.ts";
+import { readRun, rowProtocol } from "../packages/summ-sync/src/run.ts";
 
 // The whole export, offline: a store made from the golden cases, the CLI run on it, then replayed
 // (docs/specs/fixtures.md, End-to-end export)
@@ -146,6 +146,13 @@ describe("offline export of the golden cases", () => {
     for (const [name, lines] of files) {
       assert.deepEqual(sorted(csvRows(path.join(run, "csv", name))), sorted(lines), name);
     }
+  });
+
+  test("summ-sync reads the run's wallet files: every row of a period once, the L1 upload copies left out", () => {
+    const { rows } = readRun(run);
+    const inPeriods = cases.flatMap((c) => c.expected as any[]).length;
+    assert.equal(rows.length, inPeriods);
+    assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
   });
 
   test("summary.md reports the run", () => {

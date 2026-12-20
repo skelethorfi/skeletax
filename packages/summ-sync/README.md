@@ -105,7 +105,7 @@ the cost bases of later disposals, in later years and the current one.
   Legs of a record the run could not map (its `unmapped.json`: unsupported or failed actions) are held,
   not deleted, until a run maps it. Plan refuses a run whose `csv/` holds another `.csv` than its
   period wallet files (in `upload/thorchain/`, `upload/maya/` and `wallets/`, or in `csv/` itself in a run from
-  before the folders) and `all*.csv`.
+  before the folders) and `all*.csv`, or an L1 upload file whose `wallets/` file is missing.
   With `--only <scope file>`, the plan covers only the rows the file's
   entries match, one per line (a `#` at the start or after a space starts
   a comment): a row ID, a txid (any 64 hex digits), or any other text

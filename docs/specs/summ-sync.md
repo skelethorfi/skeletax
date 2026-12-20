@@ -206,9 +206,10 @@ rows are in its `wallets/` file, and plan makes its own upload files.
 `csv/all.csv` and `csv/all-<from>_<to>.csv` are not read: they are not
 uploaded, and `all.csv` holds rows outside the run's periods. Any other
 `.csv` under `csv/` is refused (e.g. the file the exporter names after an
-address missing from its config, a THOR file among the L1 wallets, or a
-wallet file in `csv/` beside the folders): its rows would be missing from the
-desired state, and plan would delete them from Summ. `row-ids.csv` traces
+address missing from its config, a THOR file among the L1 wallets, a
+wallet file in `csv/` beside the folders, or an L1 upload file whose
+`wallets/` file is missing): its rows would be missing from the desired state,
+and plan would delete them from Summ. `row-ids.csv` traces
 an `ID` back to its action for the user; plan does not need it.
 `unmapped.json` lists the records the run could not map (unsupported,
 failed, or no rows with a warning, `run-summary.md`), each with its times and txids: plan holds back
