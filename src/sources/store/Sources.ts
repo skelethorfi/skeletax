@@ -131,21 +131,6 @@ export interface CacaoPrice {
 
 export const CACAO_PRICE_RULES: RecordRules<CacaoPrice> = RUNE_PRICE_RULES as RecordRules<any>;
 
-// bRUNE's price in RUNE on Rujira FIN's bRUNE/RUNE pair at a 5-minute bucket (its 5-minute candles), keyed
-// '<pair>.<bucket start>' (docs/specs/prices.md, bRUNE). close is the close of the latest candle at or before the
-// bucket, in RUNE per bRUNE; '' before the pair's first trade, when there is none. bin is that candle's start.
-export interface FinCandle {
-  pair: string;
-  // The bucket's start (Unix seconds)
-  startTime: string;
-  bin: string;
-  close: string;
-  // A later candle was there and the bucket had ended 15 minutes before: no trade can still change the close
-  final: boolean;
-}
-
-export const FIN_CANDLE_RULES: RecordRules<FinCandle> = RUNE_PRICE_RULES as RecordRules<any>;
-
 // A pool's USD price over a 5-minute bucket (/v2/history/depths/{pool}), keyed '<pool>.<bucket start>'
 // (docs/specs/prices.md). assetPriceUSD is '' for a pool Midgard does not know, and '0' before the pool existed:
 // both mean no price, and are kept so a replay does not ask again.
@@ -289,7 +274,6 @@ export const SOURCES: { [source: string]: ListSource | { kind: "record"; rules: 
   thornode: { kind: "record", rules: THORNODE_RULES },
   "thornode-cosmos": { kind: "record", rules: COSMOS_TX_RULES },
   "midgard-rune-price": { kind: "record", rules: RUNE_PRICE_RULES },
-  "rujira-fin-candle": { kind: "record", rules: FIN_CANDLE_RULES },
   "midgard-pool-price": { kind: "record", rules: POOL_PRICE_RULES },
   "maya-midgard-pool-price": { kind: "record", rules: POOL_PRICE_RULES },
   "midgard-pool-swaps": { kind: "record", rules: POOL_SWAPS_RULES },

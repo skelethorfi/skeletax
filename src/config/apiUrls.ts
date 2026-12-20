@@ -5,8 +5,6 @@ export const API_URLS = {
   // THORChain v1, for tx statuses up to its last block (ThornodeService)
   thornodeArchive: process.env.THORNODE_API_ARCHIVE_URL || "https://gateway.liquify.com/chain/thorchain_v1_api",
   midgard: process.env.MIDGARD_API_URL || "https://gateway.liquify.com/chain/thorchain_midgard",
-  // Rujira's GraphQL API, for FIN's candles (docs/specs/prices.md, bRUNE)
-  rujira: process.env.RUJIRA_API_URL || "https://api.rujira.network/api",
 };
 
 // JSON-RPC endpoints for EVM receipts (docs/specs/fees.md): ones that still serve receipts from the chain's start

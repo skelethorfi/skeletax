@@ -48,7 +48,7 @@ after the action.
 | A pool asset: an L1 coin or token (`BTC.BTC`, `ETH.USDC-0X…`), `THOR.TCY`, `MAYA.MAYA`   | the protocol's own Midgard `/v2/history/depths/{pool}`, `assetPriceUSD`: the pool's price from its depths at the end of the bucket, in USD by the deepest USD pools. Maya's `assetPriceUSD` is already in USD (the decimals check in `maya.md`) | observed                                                                                                                               |
 | Synth (`BTC/BTC`), trade asset (`BTC~BTC`), secured asset (`BTC-BTC`)                    | the pool price of the L1 asset (`BTC.BTC`)                                                                                                                                                                                                      | assumed: each is a claim on the pool's asset (a synth is priced by its pool; trade and secured assets redeem 1:1), so it has its price |
 | A Rujira denom `x/<name>`                                                                | the pool `THOR.<NAME>` when Midgard has one (`x/ruji` → `THOR.RUJI`); a denom with a path of its own (`x/staking-x/ruji`) is no pool                                                                                                            | observed                                                                                                                               |
-| bRUNE (`x/brune`)                                                                        | its price on Rujira FIN's bRUNE/RUNE pair (the close of the latest 5-minute candle at or before the bucket, Rujira's API) times RUNE's price at the bucket (bRUNE, below)                                                                       | RUNE's: before the pair's first trade (2026-01-30 13:00 UTC), counted in the summary                                                   |
+| bRUNE (`x/brune`)                                                                        | none of its own (Midgard has no `THOR.BRUNE` pool). A bRUNE sell already carries RUNE's price (`rujira.md`), matched to the bRUNE leg only                                                                                                      | assumed 1 RUNE, as before                                                                                                              |
 | Any other asset with no pool (e.g. sRUJI, yBRUNE, BEP2 RUNE `BNB.RUNE-B1A`, `GAIA.KUJI`) | none: blank. Midgard is still asked once per bucket, and its `Unknown pool` answer is stored                                                                                                                                                    | —                                                                                                                                      |
 | A position token (`ThorLP.*`, `ThorSavers.*`, `MayaLP.*`, RUNEPool, merge shares)        | derived per unit, below                                                                                                                                                                                                                         | derived from observed prices                                                                                                           |
 
@@ -153,27 +153,7 @@ takes a while; later runs read the store. The bundle carries them as `usdPrices`
 `MAYA.CACAO`, or the pool, e.g. `BTC.BTC`; value: the USD price); only keys
 that have a price are kept. The interpreter's activity gets them as `prices`
 (`activity.md`), with their source: `midgard:history.rune`,
-`maya-midgard:history.cacao`, `<midgard>:history.depths` or, for bRUNE,
-`rujira:fin.candles+midgard:history.rune`.
-
-### bRUNE
-
-bRUNE has no Midgard pool, and Summ cannot price it (`Rujira.BRUNE`,
-`assets.md`). It trades on Rujira FIN against RUNE, and Rujira's API
-(`api.rujira.network/api`) has that pair's 5-minute candles in RUNE per bRUNE
-from its first trade (2026-01-30 13:00 UTC). FIN's indexer writes a candle for
-every bucket, carrying the last close into one with no trade, so the close of
-the latest candle at or before the bucket is FIN's price then, however long
-ago its trade was. bRUNE's USD price is that times RUNE's (`midgard-rune-price`)
-at the same bucket. Before the pair's first trade there is no candle: bRUNE,
-minted for one RUNE, takes RUNE's price, and the run's summary counts these.
-After it, a bucket with no candle in the day before is a gap in Rujira's data:
-the run stops. A candle is final once a later one is there and the bucket ended
-15 minutes before. Every bRUNE leg gets the price: a send, an account bond, a
-liquid bond (in place of RUNE's) and a FIN sell of bRUNE. With
-`referencePrices = "swaps"` nothing new is fetched and a liquid bond keeps
-RUNE's price; a replay of a run made before this source gives what that run
-gave (no FIN price).
+`maya-midgard:history.cacao` or `<midgard>:history.depths`.
 
 Each price is a store record (`snapshots.md`):
 
@@ -181,7 +161,6 @@ Each price is a store record (`snapshots.md`):
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `midgard-rune-price` (exists)                   | the bucket's start (Unix seconds)                                                                                                      |
 | `maya-midgard-cacao-price`                      | the bucket's start                                                                                                                     |
-| `rujira-fin-candle`                             | `<FIN pair>.<bucket start>`: the latest candle at or before the bucket (its start and close; none before the pair's first trade)       |
 | `midgard-pool-price`, `maya-midgard-pool-price` | `<pool>.<bucket start>`                                                                                                                |
 | `midgard-pool-swaps`, `maya-midgard-pool-swaps` | `<pool>.<bucket start>`: the pool's swaps in the 24 hours before the bucket and after it (fetched again until the day after has ended) |
 

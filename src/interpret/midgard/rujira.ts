@@ -7,7 +7,6 @@ import type { CosmosTx } from "../../sources/thorchain/CosmosTxService.ts";
 import { getActionDate } from "../../sources/thorchain/MidgardUtils.ts";
 import type { Protocol } from "../../domain/Protocol.ts";
 import { getBundleKey, getBundleSourceName, type RawBundle } from "../../sources/RawBundle.ts";
-import { BRUNE_PRICE_KEY, BRUNE_PRICE_SOURCE } from "../../sources/rujira/FinCandles.ts";
 import { FILL_ATTRIBUTES, midgardActionBaseKey } from "../../sources/store/Sources.ts";
 
 // Rujira contract actions (wasm calls on THORChain). See docs/specs/rujira.md.
@@ -279,19 +278,11 @@ class Call {
     );
   }
 
-  // bRUNE has no Midgard pool: its price on FIN times RUNE's when the run fetched it (referencePrices 'all'),
-  // otherwise RUNE's, as it is minted for one RUNE (rujira.md, prices.md)
+  // bRUNE has no market price; it is minted for one RUNE, so it takes RUNE's price at the time (rujira.md)
   bruneUsd(funds: Leg): Price[] {
-    if (funds.asset.notation !== BRUNE) {
-      return [];
-    }
-
-    const fin = this.bundle.usdPrices?.[BRUNE_PRICE_KEY];
-    return fin
-      ? [{ asset: funds.asset, usd: fin, source: BRUNE_PRICE_SOURCE }]
-      : this.bundle.runePriceUsd
-        ? [{ asset: funds.asset, usd: this.bundle.runePriceUsd, source: RUNE_PRICE_SOURCE }]
-        : [];
+    return funds.asset.notation === BRUNE && this.bundle.runePriceUsd
+      ? [{ asset: funds.asset, usd: this.bundle.runePriceUsd, source: RUNE_PRICE_SOURCE }]
+      : [];
   }
 
   result(
