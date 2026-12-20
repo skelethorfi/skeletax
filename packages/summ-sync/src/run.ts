@@ -106,11 +106,14 @@ export function rowProtocol(row: Pick<Row, "from" | "to">): Protocol | undefined
   return undefined;
 }
 
-/** The name of an upload file of an L1 wallet file's rows of one protocol: the protocol after the chain. */
+/** The name of an upload file of an L1 wallet file's rows of one protocol: the protocol after the chain, in place of
+ * one the file's name already has (a hand-made file's). */
 export function protocolFileName(file: string, protocol: Protocol): string {
   const m = file.match(WALLET_FILE);
-  if (!m || fileProtocol(file)) return file;
-  return `${m[1]}_${m[2]}_${m[3]}_${protocol}_${file.slice(`${m[1]}_${m[2]}_${m[3]}_`.length)}`;
+  if (!m) return file;
+  const prefix = `${m[1]}_${m[2]}_${m[3]}_`;
+  const named = fileProtocol(file);
+  return `${prefix}${protocol}_${file.slice(prefix.length + (named ? named.length + 1 : 0))}`;
 }
 
 /** Where a wallet file of each chain sits in a run with the folders: a native chain's in its account's folder. */

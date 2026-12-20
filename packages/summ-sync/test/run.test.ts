@@ -191,6 +191,8 @@ test("an L1 row's protocol is its counterparty's, and names its upload file afte
   // An older name's 4th part is the address's last 5 characters: never a protocol, whatever the wallet's name
   assert.equal(fileProtocol(file), undefined);
   assert.equal(fileProtocol(protocolFileName(file, "maya").replace(".csv", "_filed.csv")), "maya");
+  // A hand-made file named with the other protocol: the row's protocol replaces it
+  assert.equal(protocolFileName(protocolFileName(file, "maya"), "thorchain"), protocolFileName(file, "thorchain"));
 });
 
 test("readUnmapped reads the run's unmapped.json, or null when the run has none", () => {

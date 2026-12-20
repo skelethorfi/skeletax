@@ -30,7 +30,8 @@ plan before you apply it.
    in `managedSources`, once apply lists them. They hold only the rows Summ lacks.
    Apply prints beside each file the link that opens Summ's CSV upload form for that integration (none for a file
    of another managed chain: its own wallet's account); add the file to the existing account that holds its earlier rows.
-   An L1 wallet's rows go into the account of their protocol, named after the chain (`…_BTC_maya_…`): one link each.
+   An L1 wallet's rows go into the account of their protocol, in a file with the protocol after the chain
+   (`…_BTC_maya_…`): one link each.
 6. `pull`, then `verify <state dir> <plan dir>`: whether Summ's legs hold what the plan said, and nothing else moved.
    Then `plan`, `apply` again: it categorises Summ's own legs, now that
    Summ can pair them with the uploaded rows, and ignores the receives Summ

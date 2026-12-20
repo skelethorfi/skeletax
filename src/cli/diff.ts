@@ -293,8 +293,10 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
   );
   const oldFiles = csvFilesOf(oldRun);
   const newFiles = csvFilesOf(newRun);
-  // A run from before the upload/ folder has no L1 upload files: their rows are in its L1 wallet files
-  const l1Uploads = [oldFiles, newFiles].map((files) => [...files.keys()].some(isL1Upload));
+  // A run from before the upload/ and wallets/ folders has no L1 upload files: their rows are in its L1 wallet files
+  const l1Uploads = [oldRun, newRun].map((run) =>
+    ["upload", "wallets"].some((folder) => fs.existsSync(path.join(run, "csv", folder))),
+  );
   const files = [...new Set([...oldFiles.keys(), ...newFiles.keys()])]
     .filter((key) => !isL1Upload(key) || (l1Uploads[0] && l1Uploads[1]))
     .sort();

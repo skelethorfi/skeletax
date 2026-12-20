@@ -188,6 +188,15 @@ describe("diffRuns", () => {
       { "all.csv": [thor, lp], [`upload/thorchain/${thorFile}`]: [thor], [`wallets/${btcFile}`]: [lp], [upload]: [] },
       [],
     );
+    // A run with the folders whose L1 upload files are gone is compared, not taken for a run from before
+    writeRun(
+      path.join(root, "lost"),
+      { "all.csv": [thor, lp], [`upload/thorchain/${thorFile}`]: [thor], [`wallets/${btcFile}`]: [lp] },
+      [],
+    );
+    const lost = diffRuns(path.join(root, "new"), path.join(root, "lost"));
+    assert.equal(lost.differs, true);
+    assert.ok(lost.lines.join("\n").includes(`${upload}: 1 → 0 rows`));
     const later = diffRuns(path.join(root, "new"), path.join(root, "newer"));
     assert.equal(later.differs, true);
     assert.ok(later.lines.join("\n").includes(`${upload}: 1 → 0 rows`));
