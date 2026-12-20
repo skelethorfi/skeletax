@@ -1216,11 +1216,26 @@ function printAfterDeletes(deletes: number, uploads: { file: string; rows: numbe
   for (const u of uploads) console.log(`  ${u.file}: ${u.rows} rows`);
 }
 
+/** The link that opens Summ's CSV upload form for an integration, as get_account_import_url gives it with
+ * importMethod csv (fixed: the tool only fills in the integration). */
+const importUrl = (integration: string) =>
+  `https://app.summ.com/accounts?import=new&importId=${integration}&importMethod=csv`;
+
+/** Where a file is uploaded: its chain's account, or for another chain's file (rows with no tx of that chain) the
+ * THORChain or Maya account. */
+export function uploadLink(file: string): string {
+  const chain = file.split("_")[2]?.toUpperCase();
+  if (chain === "THOR") return importUrl("thorchain");
+  if (chain === "MAYA") return importUrl("mayachain");
+  return `THORChain ${importUrl("thorchain")} or Maya ${importUrl("mayachain")}`;
+}
+
 function printUploads(dir: string, uploads: { file: string; rows: number }[]): void {
   const uploadDir = join(dir, "upload");
   const present = new Set(existsSync(uploadDir) ? readdirSync(uploadDir) : []);
-  console.log(`Upload these files in Summ (${uploadDir}):`);
-  for (const u of uploads) console.log(`  ${u.file}: ${u.rows} rows${present.has(u.file) ? "" : " (missing!)"}`);
+  console.log(`Upload these files in Summ (${uploadDir}), each at the link beside it:`);
+  for (const u of uploads)
+    console.log(`  ${u.file}: ${u.rows} rows${present.has(u.file) ? "" : " (missing!)"}\n    ${uploadLink(u.file)}`);
   console.log("Then pull, plan and apply again.");
 }
 
