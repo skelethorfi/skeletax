@@ -20,6 +20,8 @@ describe("parseMidgardAsset names (docs/specs/assets.md)", () => {
     ["X/SRUJI", "THOR", "Rujira.SRUJI", "SRUJI"],
     // Should THORChain list one as a native asset, as it did x/ruji: the same name
     ["THOR.BRUNE", "THOR", "Rujira.BRUNE", "BRUNE"],
+    // Only THORChain's: a token of that ticker on another chain is not Rujira's
+    ["MAYA.BRUNE", "MAYA", "BRUNE", "BRUNE"],
   ]) {
     test(`${asset}`, () => {
       assert.deepEqual(parseMidgardAsset(asset), { blockchain, currency, displayCurrency });
