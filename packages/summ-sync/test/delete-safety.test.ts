@@ -494,14 +494,19 @@ test("each listed upload file has the link to its account's CSV upload form", as
     /f\.csv: 1 rows.*\n    THORChain https:\/\/app\.summ\.com\/accounts\?import=new&importId=thorchain&importMethod=csv or Maya /,
   );
   assert.match(
-    uploadLink("2030-07-01_2031-06-30_THOR_abcde_Main.csv"),
+    String(uploadLink("2030-07-01_2031-06-30_THOR_abcde_Main.csv", ["THOR", "MAYA"])),
     /^https:.*importId=thorchain&importMethod=csv$/,
   );
   assert.match(
-    uploadLink("2030-07-01_2031-06-30_maya_abcde_Main.csv"),
+    String(uploadLink("2030-07-01_2031-06-30_maya_abcde_Main.csv", ["THOR", "MAYA"])),
     /^https:.*importId=mayachain&importMethod=csv$/,
   );
-  assert.match(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv"), /^THORChain .*thorchain.* or Maya .*mayachain/);
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA"])),
+    /^THORChain .*thorchain.* or Maya .*mayachain/,
+  );
+  // A managed chain of its own: its wallet's account, for which no link is known
+  assert.equal(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA", "BTC"]), null);
 });
 
 test("a stop before the remade row's delete: no upload list, and apply says not to upload", async () => {
