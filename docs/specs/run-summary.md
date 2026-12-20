@@ -122,7 +122,7 @@ found changed.
 The bank balance is `/cosmos/bank/v1beta1/balances/<address>` now, each denom
 named as the rows name its asset (`assets.md`): `rune` is `RUNE`, `btc/btc`
 `ThorSynth.BTC.BTC`, `btc-btc` `BTC` (or `ThorSecured.BTC.BTC`), `x/ruji`
-`RUJI`, `x/staking-x/ruji` `SRUJI`. A denom that is no asset Midgard names
+`RUJI`, `x/staking-x/ruji` `Rujira.SRUJI`. A denom that is no asset Midgard names
 keeps its denom: an IBC denom (`ibc/<hash>`), and a receipt token
 (`x/…-rcpt`) other than the liquid staking ones above, so two receipt tokens
 are never added together. Amounts have 8 decimals, CACAO 10 and MAYA 4.

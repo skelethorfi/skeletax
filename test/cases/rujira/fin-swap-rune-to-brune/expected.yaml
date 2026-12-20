@@ -3,7 +3,7 @@ timestamp: 2026-05-06T08:43:29.080Z
 type: sell
 baseCurrency: RUNE
 baseAmount: "550"
-quoteCurrency: BRUNE
+quoteCurrency: Rujira.BRUNE
 quoteAmount: "549.175"
 feeCurrency: RUNE
 feeAmount: "0.21920891"

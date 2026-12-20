@@ -209,7 +209,9 @@ describe("balance check: bank denoms", () => {
       decimals: 8,
     });
     assert.deepEqual(name("x/ruji"), { currency: "RUJI", decimals: 8 });
-    assert.deepEqual(name("x/staking-x/ruji"), { currency: "SRUJI", decimals: 8 });
+    assert.deepEqual(name("x/staking-x/ruji"), { currency: "Rujira.SRUJI", decimals: 8 });
+    assert.deepEqual(name("x/staking-x/brune"), { currency: "Rujira.YBRUNE", decimals: 8 });
+    assert.deepEqual(name("x/brune"), { currency: "Rujira.BRUNE", decimals: 8 });
     assert.deepEqual(name("ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2"), {
       currency: "ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2",
       decimals: 8,

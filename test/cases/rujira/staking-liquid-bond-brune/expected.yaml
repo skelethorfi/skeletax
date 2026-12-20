@@ -1,9 +1,9 @@
 wallet: thor183cdad9tju0943nffu00ctnf2zrxmep5tzrq7p
 timestamp: 2026-05-09T01:01:07.819Z
 type: sell
-baseCurrency: BRUNE
+baseCurrency: Rujira.BRUNE
 baseAmount: "21.20049376"
-quoteCurrency: YBRUNE
+quoteCurrency: Rujira.YBRUNE
 quoteAmount: "20.90723337"
 referencePricePerUnit: "0.5998751190022197"
 referencePriceCurrency: USD
