@@ -1234,6 +1234,7 @@ function printUploads(dir: string, uploads: { file: string; rows: number }[]): v
   const uploadDir = join(dir, "upload");
   const present = new Set(existsSync(uploadDir) ? readdirSync(uploadDir) : []);
   console.log(`Upload these files in Summ (${uploadDir}), each at the link beside it:`);
+  console.log("  (it opens the CSV upload form; add each file to your existing account, as named in managedSources)");
   for (const u of uploads)
     console.log(`  ${u.file}: ${u.rows} rows${present.has(u.file) ? "" : " (missing!)"}\n    ${uploadLink(u.file)}`);
   console.log("Then pull, plan and apply again.");
