@@ -1,9 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkRunTimezone, parseCsvLine, parseWalletFile, readRun, readUnmapped, txidsOf } from "../src/run.ts";
+import {
+  checkRunTimezone,
+  fileProtocol,
+  parseCsvLine,
+  parseWalletFile,
+  protocolFileName,
+  readRun,
+  readUnmapped,
+  rowProtocol,
+  txidsOf,
+} from "../src/run.ts";
 import { inPeriod, before, startOfDay } from "../src/dates.ts";
 
 const HEADER =
@@ -132,6 +142,68 @@ test("readRun takes the chain in any case, and refuses any other CSV file in csv
   // A wallet the exporter's config lacks gets a file named after its address: its rows would be missing
   writeFileSync(join(run, "csv", "2023-07-01_2024-06-30_thor1wallet.csv"), `${HEADER}\n${LINE}`);
   assert.throws(() => readRun(run), /Not period wallet files .*: 2023-07-01_2024-06-30_thor1wallet\.csv/);
+});
+
+test("readRun reads the upload/ and wallets/ folders, not an L1 wallet's upload copies, and refuses a file out of place", () => {
+  const run = mkdtempSync(join(tmpdir(), "summ-sync-run-"));
+  const put = (path: string, line: string) => {
+    mkdirSync(join(run, "csv", path, ".."), { recursive: true });
+    writeFileSync(join(run, "csv", path), `${HEADER}\n${line}`);
+  };
+  const lp = LINE.replace(".out.aaaaaaaaaaaa", ".in.bbbbbbbbbbbb");
+  put("all.csv", LINE);
+  put("upload/thorchain/2030-01-01_2030-12-31_THOR_abcde_Main.csv", LINE);
+  put("wallets/2030-01-01_2030-12-31_BTC_fghij_Btc.csv", lp);
+  // The same row again, in the L1 wallet's upload file: not read
+  put("upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_fghij_Btc.csv", lp);
+  const { files, rows } = readRun(run);
+  assert.deepEqual(
+    files.map((f) => [f.name, f.chain]),
+    [
+      ["2030-01-01_2030-12-31_THOR_abcde_Main.csv", "THOR"],
+      ["2030-01-01_2030-12-31_BTC_fghij_Btc.csv", "BTC"],
+    ],
+  );
+  assert.equal(rows.length, 2);
+  // A THOR file among the L1 wallets, a wallet file left in csv/, a protocol file in the other account's folder
+  for (const [from, to] of [
+    ["upload/thorchain/2030-01-01_2030-12-31_THOR_abcde_Main.csv", "wallets/2030-01-01_2030-12-31_THOR_abcde_Main.csv"],
+    ["upload/thorchain/2030-01-01_2030-12-31_THOR_abcde_Main.csv", "2030-01-01_2030-12-31_THOR_abcde_Main.csv"],
+    [
+      "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_fghij_Btc.csv",
+      "upload/maya/2030-01-01_2030-12-31_BTC_thorchain_fghij_Btc.csv",
+    ],
+  ]) {
+    mkdirSync(join(run, "csv", to, ".."), { recursive: true });
+    renameSync(join(run, "csv", from), join(run, "csv", to));
+    assert.throws(() => readRun(run), /Not period wallet files in their place/, to);
+    renameSync(join(run, "csv", to), join(run, "csv", from));
+  }
+  // An L1 upload file whose wallets/ file is gone, of either protocol
+  put("upload/maya/2030-01-01_2030-12-31_BTC_maya_fghij_Btc.csv", lp);
+  renameSync(join(run, "csv", "wallets/2030-01-01_2030-12-31_BTC_fghij_Btc.csv"), join(run, "moved.csv"));
+  renameSync(
+    join(run, "csv", "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_fghij_Btc.csv"),
+    join(run, "moved-thorchain.csv"),
+  );
+  assert.throws(
+    () => readRun(run),
+    /L1 upload files without their wallet's file in .*: upload\/maya\/2030-01-01_2030-12-31_BTC_maya_fghij_Btc\.csv\./,
+  );
+});
+
+test("an L1 row's protocol is its counterparty's, and names its upload file after the chain", () => {
+  assert.equal(rowProtocol({ from: "THORChain", to: "bc1q-wallet" }), "thorchain");
+  assert.equal(rowProtocol({ from: "bc1q-wallet", to: "mayaprotocol" }), "maya");
+  assert.equal(rowProtocol({ from: "bc1q-wallet", to: "" }), undefined);
+  const file = "2030-01-01_2030-12-31_BTC_fghij_My_maya_wallet.csv";
+  assert.equal(protocolFileName(file, "maya"), "2030-01-01_2030-12-31_BTC_maya_fghij_My_maya_wallet.csv");
+  assert.equal(fileProtocol(protocolFileName(file, "thorchain")), "thorchain");
+  // An older name's 4th part is the address's last 5 characters: never a protocol, whatever the wallet's name
+  assert.equal(fileProtocol(file), undefined);
+  assert.equal(fileProtocol(protocolFileName(file, "maya").replace(".csv", "_filed.csv")), "maya");
+  // A hand-made file named with the other protocol: the row's protocol replaces it
+  assert.equal(protocolFileName(protocolFileName(file, "maya"), "thorchain"), protocolFileName(file, "thorchain"));
 });
 
 test("readUnmapped reads the run's unmapped.json, or null when the run has none", () => {

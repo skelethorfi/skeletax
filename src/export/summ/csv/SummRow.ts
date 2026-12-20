@@ -1,3 +1,4 @@
+import type { ProtocolId } from "../../../domain/Protocol.ts";
 import { SummRowType } from "./SummRowType.ts";
 
 export interface SummRow {
@@ -140,4 +141,7 @@ export interface RowTrace {
   asset?: string;
   // A sell's or buy's quote asset as the source names it, e.g. 'ETH~ETH': for the balance check, never in the row ID
   quoteAsset?: string;
+  // The protocol of the action: which Summ account an L1 wallet's row is uploaded into (docs/specs/periods.md); never
+  // in the row ID
+  protocol?: ProtocolId;
 }

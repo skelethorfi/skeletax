@@ -45,7 +45,7 @@ import {
   VIEWBLOCK_SENDS_BEFORE,
 } from "../sources/RawBundle.ts";
 import { type BundleResult, collectRows, runBundle } from "../pipeline/run.ts";
-import { csvFiles } from "../export/summ/files.ts";
+import { csvFiles, uploadNotes } from "../export/summ/files.ts";
 import type { Action } from "@xchainjs/xchain-midgard";
 import { midgardActionKey } from "../sources/store/Sources.ts";
 import { PriceSource } from "../sources/Prices.ts";
@@ -568,6 +568,7 @@ export class Exporter {
     // Next to csv/, so it is not uploaded: it names wallets and records
     fs.outputFileSync(path.join(path.dirname(outputPath), ROW_IDS_FILE), renderRowIds(files[0].rows));
     this.report.info(`Total exported: ${exported}`);
+    uploadNotes(files.map((file) => file.name)).forEach((note) => this.report.info(note));
 
     if (outside > 0) {
       this.report.info(`${outside} rows outside the periods (all.csv only)`);

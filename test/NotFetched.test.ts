@@ -119,7 +119,7 @@ describe("a wallet a source fails for", () => {
         },
       ],
     });
-    const files = fs.readdirSync(path.join(output, "csv")).filter((name) => name.startsWith("2026"));
+    const files = fs.readdirSync(path.join(output, "csv", "upload", "thorchain"));
     assert.deepEqual(files, ["2026-01-01_2026-12-31_THOR_g0e7k_Main.csv"]);
   });
 

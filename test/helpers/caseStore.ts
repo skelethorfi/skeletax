@@ -285,7 +285,8 @@ export function caseWallets(cases: Case[]): { name: string; address: string; blo
 
 function chainOf(address: string): string {
   const prefixes: [RegExp, string][] = [
-    [/^thor/, "THOR"],
+    [/^thor1/i, "THOR"],
+    [/^maya1/i, "MAYA"],
     [/^0x/i, "ETH"],
     [/^(bc1|[13])/, "BTC"],
     [/^ltc1/, "LTC"],

@@ -36,8 +36,9 @@ which values are observed on-chain and which are assumed.
   [maya.md](docs/specs/maya.md)
 - **Rujira**: staking (bond), FIN market swaps, merge deposit and withdraw:
   [rujira.md](docs/specs/rujira.md)
-- **Periods and row IDs**: one CSV per wallet per period, in your time zone,
-  with stable row IDs: [periods.md](docs/specs/periods.md)
+- **Periods and row IDs**: CSVs per wallet and period, in your time zone, the
+  ones to upload in `csv/upload/<account>/`, with stable row IDs:
+  [periods.md](docs/specs/periods.md)
 - **Actions that are not final** (pending, stuck refunds):
   [pending.md](docs/specs/pending.md)
 - **Run summaries**, with a balance check of THORChain and Maya wallets

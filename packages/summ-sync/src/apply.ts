@@ -27,6 +27,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { configSha } from "./config.ts";
 import { figuresNote } from "./figures.ts";
+import { fileProtocol } from "./run.ts";
 import { type ActionDetail, FormatChanged, isLegAbsent, parseActions, parseDetail, parsePage } from "./parse.ts";
 import {
   type Change,
@@ -1222,13 +1223,15 @@ const importUrl = (integration: string) =>
   `https://app.summ.com/accounts?import=new&importId=${integration}&importMethod=csv`;
 
 /** Where a file is uploaded: its chain's account; for a file of another managed chain, its own wallet's account (no
- * link known); for an unmanaged chain's file (rows with no tx of that chain, as plan.md says) the THORChain or Maya
- * account. */
+ * link known); for an unmanaged chain's file (rows with no tx of that chain, as plan.md says) the account of the
+ * protocol its name gives, or with none (a plan from before, or rows naming neither) the THORChain or Maya account. */
 export function uploadLink(file: string, managedChains: string[]): string | null {
   const chain = file.split("_")[2]?.toUpperCase();
   if (chain === "THOR") return importUrl("thorchain");
   if (chain === "MAYA") return importUrl("mayachain");
   if (managedChains.includes(chain)) return null;
+  const protocol = fileProtocol(file);
+  if (protocol) return importUrl(protocol === "maya" ? "mayachain" : "thorchain");
   return `THORChain ${importUrl("thorchain")} or Maya ${importUrl("mayachain")}`;
 }
 

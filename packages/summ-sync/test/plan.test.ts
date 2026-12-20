@@ -709,6 +709,45 @@ function btcRow(over: Partial<Row> = {}): Row {
   });
 }
 
+test("an L1 wallet's rows to upload go into a file per protocol, by their counterparty", () => {
+  const lp = btcRow({
+    id: "2030-03-01T10:00:00.000Z.in.111111111111",
+    type: "receive-lp-token",
+    baseCurrency: "ThorLP.BTC.BTC",
+    baseAmount: "2",
+    from: "thorchain",
+    feeCurrency: "",
+    feeAmount: "",
+  });
+  const maya = btcRow({
+    id: "2030-03-02T10:00:00.000Z.in.222222222222",
+    type: "receive-lp-token",
+    baseCurrency: "MayaLP.BTC.BTC",
+    baseAmount: "3",
+    from: "mayaprotocol",
+    feeCurrency: "",
+    feeAmount: "",
+  });
+  const thorFile = BTC_FILE.replace("_BTC_", "_BTC_thorchain_");
+  const mayaFile = BTC_FILE.replace("_BTC_", "_BTC_maya_");
+  const { plan: p } = plan({ rows: [lp, maya] });
+  assert.deepEqual(
+    p.upload.map((u) => [u.file, u.ids]),
+    [
+      [thorFile, [lp.id]],
+      [mayaFile, [maya.id]],
+    ],
+  );
+  const md = renderPlan(p, "snap", "run");
+  assert.match(md, new RegExp(`${thorFile}: 1 rows \\(into the THORChain account, not the BTC wallet`));
+  assert.match(md, new RegExp(`${mayaFile}: 1 rows \\(into the Maya account, not the BTC wallet`));
+  // Each upload file has the header of the rows' wallet file
+  assert.deepEqual(
+    uploadFiles(p, FILES, [lp, maya]).map((f) => f.text.split("\n")[0]),
+    ["HEADER", "HEADER"],
+  );
+});
+
 function ownLeg(over: Partial<Leg> = {}): Leg {
   return {
     legId: legId(),

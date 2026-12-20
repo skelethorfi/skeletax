@@ -37,7 +37,10 @@ second, and later runs read them from the store. Set `referencePrices = "swaps"`
 with `--offline`. See [reference prices](specs/prices.md).
 
 The `blockchain` property for each wallet names its CSV files, e.g. "THOR", "BTC", "ETH". It is written
-in upper case, letters and digits only (`bnb-chain` names files `BNBCHAIN`). summ-sync reads it from the file names to tell the chains you upload from the ones Summ imports.
+in upper case, letters and digits only (`bnb-chain` names files `BNBCHAIN`). It also decides which folder they go in:
+`csv/upload/thorchain/` for THOR, `csv/upload/maya/` for MAYA, `csv/wallets/` for any other chain. A `thor1` address
+is on `THOR` and a `maya1` address on `MAYA`, and only those: the run stops on a config that says otherwise.
+summ-sync reads the chain from the file names to tell the chains you upload from the ones Summ imports.
 
 The config is checked before anything is fetched, and a mistake (a misspelled `frequency`, a date not on the
 calendar, two wallets with one address) stops the run with a message naming it ([periods](specs/periods.md)).
@@ -48,7 +51,10 @@ calendar, two wallets with one address) stops the run with a message naming it (
 
 This gets all the transactions for the wallets and writes the CSV files to
 `output/{current_datetime}/csv` next to your config (relative `outputPath` and
-`storePath` values are relative to the config file's folder).
+`storePath` values are relative to the config file's folder): the files to
+upload in `csv/upload/thorchain/` and `csv/upload/maya/`, one folder per Summ
+account, and every row of your other wallets (BTC, ETH, ...) in `csv/wallets/`,
+to categorise Summ's own import of them ([periods](specs/periods.md#files)).
 
 See [Using the CSVs in Summ](summ.md) for importing them into Summ (Crypto Tax Calculator).
 

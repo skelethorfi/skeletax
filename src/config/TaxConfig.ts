@@ -145,6 +145,24 @@ export class TaxConfig {
             `Config: wallet ${wallet.name}: blockchain must hold letters or digits, e.g. "THOR" (got ${JSON.stringify(wallet.blockchain)})`,
           );
         }
+        // The chain decides where a wallet's files go (csv/upload/<account>/ for THOR and MAYA, docs/specs/periods.md):
+        // a THORChain or Maya address under another name would have its rows left out of the upload folders
+        const native = Object.values(PROTOCOLS).find((p) =>
+          String(wallet.address ?? "")
+            .toLowerCase()
+            .startsWith(p.nativeAddressPrefix),
+        );
+        if (native && blockchain !== native.nativeChain) {
+          throw new InputError(
+            `Config: wallet ${wallet.name}: a ${native.nativeAddressPrefix} address is on blockchain "${native.nativeChain}" (got ${JSON.stringify(wallet.blockchain)})`,
+          );
+        }
+        const claimed = Object.values(PROTOCOLS).find((p) => p.nativeChain === blockchain);
+        if (claimed && !native) {
+          throw new InputError(
+            `Config: wallet ${wallet.name}: blockchain "${blockchain}" is for ${claimed.nativeAddressPrefix} addresses; name the address's own chain, e.g. "BTC"`,
+          );
+        }
         return { ...wallet, blockchain };
       }),
     };

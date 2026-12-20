@@ -505,6 +505,15 @@ test("each listed upload file has the link to its account's CSV upload form", as
     String(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA"])),
     /^THORChain .*thorchain.* or Maya .*mayachain/,
   );
+  // An L1 file of one protocol (the protocol after the chain): that account's link only
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_BTC_maya_abcde_Main_filed.csv", ["THOR", "MAYA"])),
+    /^https:.*importId=mayachain&importMethod=csv$/,
+  );
+  assert.match(
+    String(uploadLink("2030-07-01_2031-06-30_BTC_thorchain_abcde_Main.csv", ["THOR", "MAYA"])),
+    /^https:.*importId=thorchain&importMethod=csv$/,
+  );
   // A managed chain of its own: its wallet's account, for which no link is known
   assert.equal(uploadLink("2030-07-01_2031-06-30_BTC_abcde_Main.csv", ["THOR", "MAYA", "BTC"]), null);
 });

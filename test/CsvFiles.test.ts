@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { csvFiles, isInRange } from "../src/export/summ/files.ts";
+import { csvFiles, isInRange, UPLOAD_TYPES, uploadNotes } from "../src/export/summ/files.ts";
+import { PROTOCOL_TYPES } from "../packages/summ-sync/src/plan.ts";
 
 const wallets = [{ name: "Main", address: "thor1-user-wallet-11111", blockchain: "THOR" }];
 let rowCount = 0;
@@ -48,7 +49,11 @@ describe("CSV file layout", () => {
     const { files } = csvFiles([row("2025-06-30T19:30:00.000Z")], fys, wallets, "Asia/Tokyo");
     assert.deepEqual(
       names(files).filter((name) => !name.endsWith("(0)")),
-      ["all.csv (1)", "all-2025-07-01_2026-06-30.csv (1)", "2025-07-01_2026-06-30_THOR_11111_Main.csv (1)"],
+      [
+        "all.csv (1)",
+        "all-2025-07-01_2026-06-30.csv (1)",
+        "upload/thorchain/2025-07-01_2026-06-30_THOR_11111_Main.csv (1)",
+      ],
     );
   });
 
@@ -58,9 +63,9 @@ describe("CSV file layout", () => {
     assert.deepEqual(names(files), [
       "all.csv (2)",
       "all-2025-07-01_2025-07-31.csv (1)",
-      "2025-07-01_2025-07-31_THOR_11111_Main.csv (1)",
+      "upload/thorchain/2025-07-01_2025-07-31_THOR_11111_Main.csv (1)",
       "all-2025-08-01_2025-08-31.csv (1)",
-      "2025-08-01_2025-08-31_THOR_11111_Main.csv (1)",
+      "upload/thorchain/2025-08-01_2025-08-31_THOR_11111_Main.csv (1)",
     ]);
     assert.equal(exported, 2);
     assert.equal(outside, 0);
@@ -75,22 +80,15 @@ describe("CSV file layout", () => {
     assert.deepEqual(names(files), [
       "all.csv (2)",
       "all-2025-07-01_2025-07-31.csv (1)",
-      "2025-07-01_2025-07-31_THOR_11111_Main.csv (1)",
+      "upload/thorchain/2025-07-01_2025-07-31_THOR_11111_Main.csv (1)",
     ]);
     assert.equal(exported, 1);
     assert.equal(outside, 1);
   });
 
-  test("thorchain rows go to the swaps file; an unknown wallet is named by its address, with a warning", () => {
-    const rows = [
-      row("2025-07-02T00:00:00.000Z", "thorchain", { from: "thorchain" }),
-      row("2025-07-03T00:00:00.000Z", "thor1-other"),
-    ];
-    const { files, warnings } = csvFiles(rows, [july], wallets);
-    assert.deepEqual(names(files).slice(2), [
-      "2025-07-01_2025-07-31_THOR_thorchain_swaps.csv (1)",
-      "2025-07-01_2025-07-31_thor1-other.csv (1)",
-    ]);
+  test("an unknown wallet is named by its address, with a warning", () => {
+    const { files, warnings } = csvFiles([row("2025-07-03T00:00:00.000Z", "thor1-other")], [july], wallets);
+    assert.deepEqual(names(files).slice(2), ["2025-07-01_2025-07-31_thor1-other.csv (1)"]);
     assert.deepEqual(warnings, ["wallet not found in config: thor1-other"]);
   });
 
@@ -101,12 +99,73 @@ describe("CSV file layout", () => {
       row("2025-07-03T00:00:00.000Z", "0x5A0b54D5dc17e0AadC383d2db43B0a0D3E029c4c"),
     ];
     const { files, exported } = csvFiles(rows, [july], evm);
-    assert.deepEqual(names(files).slice(2), ["2025-07-01_2025-07-31_ETH_29c4c_Evm.csv (2)"]);
+    assert.deepEqual(names(files).slice(2), ["wallets/2025-07-01_2025-07-31_ETH_29c4c_Evm.csv (2)"]);
     assert.equal(exported, 2);
   });
 
-  test("a thorchain row neither from nor to thorchain is an error", () => {
-    assert.throws(() => csvFiles([row("2025-07-02T00:00:00.000Z", "thorchain")], [july], wallets), /bad txs/);
+  describe("an L1 wallet", () => {
+    const l1 = [
+      { name: "Btc", address: "bc1q-user-wallet-22222", blockchain: "BTC" },
+      { name: "Cacao", address: "maya1-user-wallet-33333", blockchain: "MAYA" },
+    ];
+    const year = { from: "2030-01-01", to: "2030-12-31" };
+    const btc = (time: string, type: string, protocol: string | undefined, more: object = {}) =>
+      ({
+        ...row(time, "bc1q-user-wallet-22222"),
+        type,
+        baseCurrency: "BTC",
+        trace: { role: type, ...(protocol ? { protocol } : {}) },
+        ...more,
+      }) as any;
+
+    test("has a file of every row, and per protocol an upload file of the rows no import of its chain holds", () => {
+      const rows = [
+        btc("2030-01-02T00:00:00.000Z", "bridge-trade-out", "thorchain"),
+        btc("2030-01-02T00:00:20.000Z", "receive-lp-token", "thorchain"),
+        btc("2030-01-02T00:00:20.000Z", "spam", "thorchain"),
+        btc("2030-01-03T00:00:00.000Z", "add-liquidity", "maya"),
+        btc("2030-01-03T00:00:20.000Z", "receive-lp-token", "maya"),
+        btc("2030-01-04T00:00:00.000Z", "return-lp-token", "maya", { feeCurrency: "BTC", feeAmount: "0.0001" }),
+        { ...row("2030-01-05T00:00:00.000Z", "maya1-user-wallet-33333"), trace: { role: "in", protocol: "thorchain" } },
+      ];
+      const { files, exported } = csvFiles(rows, [year], l1);
+      assert.deepEqual(names(files).slice(2), [
+        "wallets/2030-01-01_2030-12-31_BTC_22222_Btc.csv (6)",
+        "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_22222_Btc.csv (2)",
+        "upload/maya/2030-01-01_2030-12-31_BTC_maya_22222_Btc.csv (2)",
+        // A MAYA wallet's file goes into the Maya account whatever protocol a row is of
+        "upload/maya/2030-01-01_2030-12-31_MAYA_33333_Cacao.csv (1)",
+      ]);
+      assert.equal(exported, 7);
+      // The upload copy is without the request's L1 gas, which Summ's import of the chain holds; the wallet file keeps it
+      const returned = (name: string) =>
+        files.find((file) => file.name.startsWith(name))!.rows.find((r) => r.type === "return-lp-token");
+      assert.equal(returned("upload/maya/")!.feeAmount, undefined);
+      assert.equal(returned("wallets/")!.feeAmount, "0.0001");
+      assert.equal(returned("upload/maya/")!.id, returned("wallets/")!.id);
+    });
+
+    test("a row to upload with no protocol, or paying a native fee, is an error", () => {
+      assert.throws(
+        () => csvFiles([btc("2030-01-02T00:00:00.000Z", "spam", undefined)], [year], l1),
+        /row has no protocol/,
+      );
+      const rune = btc("2030-01-02T00:00:00.000Z", "fee", "thorchain", { feeCurrency: "RUNE", feeAmount: "0.02" });
+      assert.throws(() => csvFiles([rune], [year], l1), /pays its fee in RUNE/);
+    });
+
+    test("the summary says which folder goes into which account", () => {
+      const rows = [btc("2030-01-02T00:00:20.000Z", "receive-lp-token", "thorchain")];
+      assert.deepEqual(uploadNotes(csvFiles(rows, [year], l1).files.map((file) => file.name)), [
+        "Upload every file in csv/upload/thorchain/ (1) into Summ's THORChain account",
+        "csv/wallets/ (1): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. " +
+          "Its LP token, price helper, fee and lost rows are already in csv/upload/",
+      ]);
+    });
+  });
+
+  test("the exporter uploads the row types summ-sync manages on an L1 file, and no others", () => {
+    assert.deepEqual([...UPLOAD_TYPES].sort(), [...PROTOCOL_TYPES].sort());
   });
 
   test("a row in a period with no wallet is an error", () => {

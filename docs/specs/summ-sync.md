@@ -42,9 +42,12 @@ has the row's txid in the fee's currency, the request is missing from
 Summ and the gas would count nowhere: the row is listed in the `fee`
 report (`not-in-snapshot` when Summ lists the txid but the snapshot lacks
 its detail). On THORChain and Maya these types are on chain, so a
-user who leaves those chains to Summ's import leaves these rows to it too. The user uploads them into the THORChain or Maya
-account, in a file named after their wallet file (plan.md says so beside the
-file). Summ keeps such a row's blockchain and resolves its L1 address to the
+user who leaves those chains to Summ's import leaves these rows to it too. The user uploads them into the account of
+the row's protocol, read from its counterparty (`thorchain` or `mayaprotocol` in From or To): one upload file per
+protocol, named after the wallet file with the protocol after the chain
+(`<from>_<to>_<CHAIN>_<protocol>_…`, as the exporter's own, `periods.md`), and plan.md names the account beside it. A
+row naming neither (e.g. made by hand) stays in a file named as its own, for the THORChain or the Maya account, and
+plan.md says to set its counterparty. Summ keeps such a row's blockchain and resolves its L1 address to the
 user's wallet of that chain, so a `lost` or `fee` comes out of that wallet's
 balance; it stores the address in lower case (compared without case). Which source a chain's rows come from is
 the user's choice, by what gives the better rows: Summ may support a chain's
@@ -193,13 +196,20 @@ with a `pre` line, and so what that snapshot lists. A plan with `pre` lines whos
 ## Inputs
 
 **Run folder** (written by the exporter): the desired state is its period
-wallet files, `csv/<from>_<to>_<CHAIN>_<wallet>_<name>.csv` (`periods.md`),
-the files the user uploads. The chain in the name is read in any case.
+wallet files (`periods.md`, Files): a THOR wallet's in `csv/upload/thorchain/`,
+a MAYA wallet's in `csv/upload/maya/`, an L1 wallet's file of every row in
+`csv/wallets/`, each named `<from>_<to>_<CHAIN>_<wallet>_<name>.csv`; in a run
+from before these folders, every wallet's file in `csv/` itself. The chain in
+the name is read in any case. An L1 wallet's upload files
+(`csv/upload/<protocol>/<from>_<to>_<CHAIN>_<protocol>_…`) are not read: their
+rows are in its `wallets/` file, and plan makes its own upload files.
 `csv/all.csv` and `csv/all-<from>_<to>.csv` are not read: they are not
 uploaded, and `all.csv` holds rows outside the run's periods. Any other
-`.csv` in `csv/` is refused (e.g. the file the exporter names after an
-address missing from its config): its rows would be missing from the
-desired state, and plan would delete them from Summ. `row-ids.csv` traces
+`.csv` under `csv/` is refused (e.g. the file the exporter names after an
+address missing from its config, a THOR file among the L1 wallets, a
+wallet file in `csv/` beside the folders, or an L1 upload file whose
+`wallets/` file is missing): its rows would be missing from the desired state,
+and plan would delete them from Summ. `row-ids.csv` traces
 an `ID` back to its action for the user; plan does not need it.
 `unmapped.json` lists the records the run could not map (unsupported,
 failed, or no rows with a warning, `run-summary.md`), each with its times and txids: plan holds back
@@ -839,8 +849,9 @@ since it may have been made before the error):
    (idempotent), log `apply-stop` with `reason: complete`, and print the upload files,
    unless a row in them waits on a delete (Uploads below). Beside each file goes the link that opens Summ's CSV
    upload form for its account: a THOR file's `thorchain`, a MAYA file's `mayachain`, for a file of a chain not in
-   `managedChains` (rows with no tx of that chain) both, and for another managed chain's file none (its own wallet's
-   account). The form is Summ's new-import view: the file goes into the existing account that holds its earlier rows. It is the link `get_account_import_url` gives with `importMethod: csv`,
+   `managedChains` (rows with no tx of that chain) its protocol's (`thorchain`, or `mayachain` for `maya`), or both when
+   its name has none (a plan from before, or rows naming neither), and for another managed chain's file none (its own
+   wallet's account). The form is Summ's new-import view: the file goes into the existing account that holds its earlier rows. It is the link `get_account_import_url` gives with `importMethod: csv`,
    built from the integration name with no call.
    A finished plan run again reports that it is complete and does nothing.
 6. Write the journal as it goes (below): each call, its result and its undo

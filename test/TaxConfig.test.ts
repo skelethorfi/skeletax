@@ -31,14 +31,14 @@ describe("TaxConfig", () => {
 
   test("a wallet's blockchain is written in upper case, letters and digits only; one with neither is an error", () => {
     let n = 0;
-    const wallet = (blockchain: unknown) => ({ name: "Example", address: `thor1example${n++}`, blockchain }) as any;
+    const wallet = (blockchain: unknown) => ({ name: "Example", address: `0xexample${n++}`, blockchain }) as any;
     const result = TaxConfig.applyDefaults(
-      { ...base, wallets: [wallet("thor"), wallet("Eth2"), wallet("BNB-Chain"), wallet("Terra Classic")] },
+      { ...base, wallets: [wallet("btc"), wallet("Eth2"), wallet("BNB-Chain"), wallet("Terra Classic")] },
       new Date(),
     );
     assert.deepEqual(
       result.wallets.map((w) => w.blockchain),
-      ["THOR", "ETH2", "BNBCHAIN", "TERRACLASSIC"],
+      ["BTC", "ETH2", "BNBCHAIN", "TERRACLASSIC"],
     );
     for (const bad of ["", "-_", undefined]) {
       assert.throws(
@@ -46,6 +46,26 @@ describe("TaxConfig", () => {
         /wallet Example: blockchain must hold letters or digits/,
       );
     }
+  });
+
+  test("a THORChain or Maya address is on its own blockchain: the chain decides which upload folder holds its rows", () => {
+    const wallet = (address: string, blockchain: string) => ({ name: "Example", address, blockchain }) as any;
+    assert.equal(
+      TaxConfig.applyDefaults({ ...base, wallets: [wallet("THOR1example", "thor")] }, new Date()).wallets[0].blockchain,
+      "THOR",
+    );
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, wallets: [wallet("thor1example", "THORChain")] }, new Date()),
+      /wallet Example: a thor1 address is on blockchain "THOR" \(got "THORChain"\)/,
+    );
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, wallets: [wallet("maya1example", "CACAO")] }, new Date()),
+      /a maya1 address is on blockchain "MAYA"/,
+    );
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, wallets: [wallet("bc1qexample", "THOR")] }, new Date()),
+      /blockchain "THOR" is for thor1 addresses/,
+    );
   });
 
   test("an unknown timezone is an error", () => {

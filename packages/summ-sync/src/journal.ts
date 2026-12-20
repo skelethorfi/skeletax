@@ -20,9 +20,9 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import type { ActionDetail } from "./parse.ts";
-import { parseWalletFile } from "./run.ts";
+import { parseWalletFile, runWalletFiles } from "./run.ts";
 
 /** How files reach the disk. Only a test that runs thousands of applies replaces it. */
 export const durability = { sync: fsyncSync };
@@ -220,11 +220,11 @@ export const logPath = (stateDir: string, file: string): string => relative(stat
  */
 export function rowLines(runDir: string, planDir: string): Map<string, RowLine> {
   const lines = new Map<string, RowLine>();
-  const add = (dir: string, source: string) => {
-    if (!existsSync(dir)) return;
-    for (const name of readdirSync(dir).sort()) {
+  const add = (dir: string, paths: string[], source: string) => {
+    for (const path of paths) {
+      const name = basename(path);
       try {
-        const { file, rows } = parseWalletFile(name, readFileSync(join(dir, name), "utf8"));
+        const { file, rows } = parseWalletFile(name, readFileSync(join(dir, path), "utf8"));
         for (const row of rows)
           if (!lines.has(row.id))
             lines.set(row.id, { line: row.line, lineHeader: file.header, lineSource: `${source}:${name}` });
@@ -233,7 +233,14 @@ export function rowLines(runDir: string, planDir: string): Map<string, RowLine> 
       }
     }
   };
-  add(join(runDir, "csv"), "run");
-  add(join(planDir, "upload"), "upload");
+  let runFiles: string[] = [];
+  try {
+    runFiles = runWalletFiles(runDir);
+  } catch {
+    // A run that has moved, or one the plan would refuse: no line from it
+  }
+  add(join(runDir, "csv"), runFiles, "run");
+  const uploadDir = join(planDir, "upload");
+  add(uploadDir, existsSync(uploadDir) ? readdirSync(uploadDir).sort() : [], "upload");
   return lines;
 }

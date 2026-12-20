@@ -47,6 +47,13 @@ lists the file's differing rows that `all.csv` has unchanged, so a row that
 moves between period or wallet files (e.g. a timezone change) shows where it
 left and where it landed, and every other change is listed once.
 
+Files are listed through `csv/`'s folders (`periods.md`, Files). A wallet file
+is compared by its name wherever it sits, so a run from before the `upload/`
+and `wallets/` folders lines up with a later one. An L1 wallet's upload files
+(the protocol after the chain) are compared only when both runs have them;
+when one has none, the report says so in one line and they count as no
+difference: their rows are in that run's L1 wallet files.
+
 ## Result
 
 The command prints a summary (rows removed, added and changed; records that
