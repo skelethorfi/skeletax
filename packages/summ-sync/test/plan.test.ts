@@ -150,6 +150,22 @@ test("a trade compares its quote leg; amounts within 1e-8 of the amount or at th
   );
 });
 
+test("a row whose currency was renamed (BRUNE to Rujira.BRUNE) is deleted and uploaded again, not edited", () => {
+  const r = row({ type: "sell", baseAmount: "400", quoteCurrency: "Rujira.BRUNE", quoteAmount: "399.4" });
+  const legs = legsOf(r);
+  legs[1].currency = "BRUNE";
+  const { plan: p } = plan({ rows: [r], legs });
+  assert.deepEqual(
+    p.delete.map((d) => [d.id, d.reason]),
+    [[r.id, "currency changed"]],
+  );
+  assert.deepEqual(
+    p.upload.flatMap((u) => u.ids),
+    [r.id],
+  );
+  assert.deepEqual(p.edit, []);
+});
+
 test("a sell paying its fee in the asset sold matches Summ's amount with the fee added; another amount is an edit", () => {
   const r = row({
     type: "sell",

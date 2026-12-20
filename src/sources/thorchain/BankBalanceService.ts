@@ -43,7 +43,7 @@ export class BankBalanceService {
 }
 
 // A bank denom as the CSV names its currency (docs/specs/assets.md), and the decimals of its amounts: rune → RUNE,
-// btc/btc → ThorSynth.BTC.BTC, btc-btc → BTC (or ThorSecured.BTC.BTC), x/ruji → RUJI, x/staking-x/ruji → SRUJI. A
+// btc/btc → ThorSynth.BTC.BTC, btc-btc → BTC (or ThorSecured.BTC.BTC), x/ruji → RUJI, x/staking-x/ruji → Rujira.SRUJI. A
 // denom that is no asset Midgard names keeps the denom as its name: an IBC denom (ibc/<hash>, which Midgard's parser
 // would read as a synth), a receipt token with no entry in RECEIPT_TOKENS (x/...-rcpt, which would be named by its
 // first symbol alone, so two of them would be added together), or one that does not parse.

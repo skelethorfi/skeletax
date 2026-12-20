@@ -11,7 +11,8 @@ the asset lives:
 | `BTC~BTC`                 | trade asset                                                                                | THORChain               | `BTC` (the L1 asset's name)         | `THORChain`       |
 | `BTC-BTC`, `ETH-USDC-0X…` | secured asset                                                                              | THORChain               | `BTC`, `USDC` (the L1 asset's name) | `THORChain`       |
 | `X/RUJI`                  | Cosmos denom on THORChain (`x/ruji`), not a synth                                          | THORChain               | `RUJI`                              | `THORChain`       |
-| `X/SRUJI`, `X/YBRUNE`     | Rujira liquid staking receipt token (`x/staking-x/ruji`, `x/staking-x/brune`; `rujira.md`) | THORChain               | `SRUJI`, `YBRUNE`                   | `THORChain`       |
+| `X/BRUNE`                 | Rujira's bonded RUNE (`x/brune`; `rujira.md`)                                              | THORChain               | `Rujira.BRUNE`                      | `THORChain`       |
+| `X/SRUJI`, `X/YBRUNE`     | Rujira liquid staking receipt token (`x/staking-x/ruji`, `x/staking-x/brune`; `rujira.md`) | THORChain               | `Rujira.SRUJI`, `Rujira.YBRUNE`     | `THORChain`       |
 
 On Maya Protocol the synth prefix is `Maya` (`MayaSynth.BTC.BTC`) and the
 blockchain is Maya Protocol's (`maya.md`).
@@ -46,6 +47,14 @@ Why:
 - Native THORChain tokens use their ticker, as Summ prices them: `RUNE`,
   `TCY`, `RUJI`. `x/ruji` in contract actions is the same token as
   `THOR.RUJI`.
+- Rujira's tokens that Summ's catalogue lacks are `Rujira.<SYMBOL>`: bRUNE,
+  ybRUNE and sRUJI. Summ matches a CSV currency to its catalogue by symbol,
+  and its `BRUNE` is an unrelated token (BitRunes), whose market price it
+  would use wherever a row gives none (a send, a balance at the end of a
+  year). A symbol it does not know stays its own currency, valued only by the
+  rows' prices, as `ThorLP.*` and `ThorSynth.*` are; the prefix keeps it so
+  if Summ ever lists another token under that symbol. RUJI keeps its ticker:
+  Summ lists the real token.
 - Descriptions keep Midgard's notation (`BTC/BTC`, `BTC~BTC`, `ETH-USDC`).
 
 ## Config
@@ -76,6 +85,9 @@ reference price columns: every row Midgard prices carries one (`prices.md`).
   (`THOR`, `MAYA`) for a protocol-native asset, so Summ gave them no chain.
   Maya Protocol's other rows had `MayaProtocol`; all now have `Mayachain`
   (`maya.md`).
+
+- Before December 2026 bRUNE, ybRUNE and sRUJI were exported as `BRUNE`,
+  `YBRUNE` and `SRUJI`.
 
 A holding open when its name changes splits into two balances in Summ (the
 old name goes negative). Check positions open across a re-export.

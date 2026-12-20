@@ -3,7 +3,7 @@ timestamp: 2025-07-23T22:26:38.775Z
 type: sell
 baseCurrency: RUJI
 baseAmount: "2269.0107783"
-quoteCurrency: SRUJI
+quoteCurrency: Rujira.SRUJI
 quoteAmount: "2252.15635519"
 feeCurrency: RUNE
 feeAmount: "0.00003255"

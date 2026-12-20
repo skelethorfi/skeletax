@@ -94,6 +94,11 @@ const ASSET_KINDS: { [type: number]: { separator: string; name: string; prefixed
 // Cosmos denoms on THORChain such as x/ruji parse as a synth of chain X, but are native tokens
 const NATIVE_DENOM_CHAIN = "X";
 
+// Rujira's tokens that Summ's catalogue lacks, or lists under an unrelated token (BRUNE is BitRunes there): exported
+// as Rujira.<ticker>, so Summ never prices them as another token. RUJI keeps its ticker: Summ lists the real token
+// (docs/specs/assets.md)
+const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI"]);
+
 // currency is what the CSV exports; displayCurrency is for descriptions, in Midgard's notation.
 // See docs/specs/assets.md.
 export function parseMidgardAsset(
@@ -116,7 +121,8 @@ export function parseMidgardAsset(
   const ticker = tickerRename(asset.ticker);
 
   if (asset.type === AssetType.SYNTH && asset.chain.toUpperCase() === NATIVE_DENOM_CHAIN) {
-    return { blockchain: protocol.nativeChain, currency: ticker, displayCurrency: ticker };
+    const currency = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : ticker;
+    return { blockchain: protocol.nativeChain, currency, displayCurrency: ticker };
   }
 
   const kind = ASSET_KINDS[asset.type];
