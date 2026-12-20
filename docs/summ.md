@@ -11,7 +11,8 @@ prices the rows and computes the gains; the CSVs give the transactions.
    with the year's dates and your wallets).
 2. Run the export (`node src/full-export.ts <config>`, see the
    [NodeJS instructions](nodejs-instructions.md)).
-3. Upload your THORChain (and Maya) wallet CSV files ([Import](#import)).
+3. Upload the files in the run's `csv/upload/thorchain/` and
+   `csv/upload/maya/` folders ([Import](#import)).
 4. Categorise the related transactions of your other chains (BTC, ETH, ...) by
    hand ([Categorising transactions](#categorising-transactions)), and add the
    [missing market prices](#missing-market-prices).
@@ -29,20 +30,47 @@ The steps of a year's sync are in its README; the design is
 
 ## Import
 
+The run's `csv/upload/` folder holds every file to upload, one folder per
+Summ account ([periods.md](specs/periods.md#files)):
+
+- `csv/upload/thorchain/`: into your THORChain account.
+- `csv/upload/maya/`: into your Maya account (integration `mayachain`).
+
+For each folder:
+
 1. Log in to Summ and go to **Integrations**.
-2. Click **Add integrations**, search for **THORChain** and click it.
-3. Click **Upload** and select the files.
-4. Click **Import THORChain CSV**.
+2. Click **Add integrations**, search for **THORChain** (or **Maya**) and click it.
+3. Click **Upload** and select every file in the folder.
+4. Click **Import THORChain CSV** (or Maya).
 5. Once you have also categorised the related transactions, recalculate
    before you read gains or reports (see the steps by hand above).
 
-Import only your THORChain wallet CSV files
-(`YYYY-MM-DD_YYYY-MM-DD_THOR_xxxxx_Sample.csv`), not the files of your other
-wallets: those wallets are added to Summ through their own integrations.
+This imports every transaction of your THORChain and Maya wallets: sends and
+receives, swaps, liquidity, savers and lending. It also imports, for your
+other wallets (BTC, ETH, ...), the rows Summ's import of their chain cannot
+hold: the LP and savers tokens received and returned, the price helper rows,
+and what a refund kept. Those files are named with the protocol after the
+chain (`…_BTC_thorchain_…`). They have no fee: the gas of the wallet's own
+transaction is in Summ's import of that chain.
 
-This imports every transaction of your THORChain wallets: sends and receives,
-swaps, liquidity, savers and lending. Upload Maya wallet files the same way,
-under Summ's Maya integration (`mayachain`).
+Don't upload `csv/wallets/` (below) or the `all*.csv` files. The one
+exception: a chain Summ does not import for you. Then upload that wallet's
+`csv/wallets/` file into its own account instead of its files in
+`csv/upload/`, never both.
+
+A refund still pending is written as `lost`. When a later run finds it paid,
+that row is gone: delete it in Summ by hand (summ-sync does this for you).
+
+### Periods uploaded before the folders
+
+Runs before December 2026 put each wallet's file in `csv/` and the
+instructions were to upload only the THORChain and Maya files, so the LP
+tokens, price helpers and kept refunds of your other wallets never reached
+Summ. To add them for an earlier period, export that period again and
+upload only the files with a protocol after the chain
+(`csv/upload/*/…_<CHAIN>_thorchain_…` and `…_<CHAIN>_maya_…`). Their
+THORChain and Maya wallet files are already in Summ: upload those again only
+if a row changed.
 
 ## Categorising transactions
 
@@ -53,10 +81,12 @@ from BTC to ETH may not appear in any THORChain wallet at all.
 
 Summ imports those other chains (BTC, ETH, ...) itself once you add their
 wallet addresses under **Integrations**. Its imports don't know about
-THORChain, so you categorise their transactions. The exporter writes a CSV
-file for each of your other wallets too, and `all.csv`, with a description on
-each transaction, e.g. `1/2 - Swap 1 BTC to 20 ETH; tx12345`: use them to find
-what each transaction was.
+THORChain, so you categorise their transactions. The exporter writes a file
+of every row of each of your other wallets in `csv/wallets/`, and `all.csv`,
+with a description on each transaction, e.g. `1/2 - Swap 1 BTC to 20 ETH; tx12345`: use them to find
+what each transaction was. A `wallets/` file also lists the rows you uploaded
+from `csv/upload/` (LP tokens, price helpers, kept refunds): they are already
+in Summ, so don't add them by hand.
 
 Swaps are categorised in Summ as **Cross Chain Sell** (from your wallet to
 THORChain) and **Cross Chain Buy** (from THORChain into your wallet). The CSV

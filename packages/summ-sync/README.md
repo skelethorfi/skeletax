@@ -30,6 +30,7 @@ plan before you apply it.
    in `managedSources`, once apply lists them. They hold only the rows Summ lacks.
    Apply prints beside each file the link that opens Summ's CSV upload form for that integration (none for a file
    of another managed chain: its own wallet's account); add the file to the existing account that holds its earlier rows.
+   An L1 wallet's rows go into the account of their protocol, named after the chain (`…_BTC_maya_…`): one link each.
 6. `pull`, then `verify <state dir> <plan dir>`: whether Summ's legs hold what the plan said, and nothing else moved.
    Then `plan`, `apply` again: it categorises Summ's own legs, now that
    Summ can pair them with the uploaded rows, and ignores the receives Summ
@@ -102,7 +103,8 @@ the cost bases of later disposals, in later years and the current one.
   `summ-sync.json` (leg, currency, quantity, reason) to have the plan delete it, which Summ cannot undo.
   Legs of a record the run could not map (its `unmapped.json`: unsupported or failed actions) are held,
   not deleted, until a run maps it. Plan refuses a run whose `csv/` holds another `.csv` than its
-  period wallet files and `all*.csv`.
+  period wallet files (in `upload/thorchain/`, `upload/maya/` and `wallets/`, or in `csv/` itself in a run from
+  before the folders) and `all*.csv`.
   With `--only <scope file>`, the plan covers only the rows the file's
   entries match, one per line (a `#` at the start or after a space starts
   a comment): a row ID, a txid (any 64 hex digits), or any other text

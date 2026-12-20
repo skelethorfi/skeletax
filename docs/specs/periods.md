@@ -1,9 +1,42 @@
 # Periods and CSV files
 
 A run splits its rows into periods (`fromDate`, `toDate`, `frequency`) and
-writes, for each period, one CSV per wallet for Summ to import, plus
+writes, for each period, the wallets' CSV files, plus
 `all-<from>_<to>.csv`. `all.csv` holds every row, whatever its date. The
 layout is `csvFiles` in `src/export/summ/files.ts`.
+
+## Files
+
+Under the run's `csv/` folder, for each period:
+
+```
+all.csv, all-<from>_<to>.csv                              every row; every row of the period
+upload/thorchain/<from>_<to>_THOR_<last 5>_<name>.csv     a THOR wallet's rows
+upload/maya/<from>_<to>_MAYA_<last 5>_<name>.csv          a MAYA wallet's rows
+upload/<protocol>/<from>_<to>_<CHAIN>_<protocol>_<last 5>_<name>.csv
+                                                          an L1 wallet's rows of one protocol that no import of
+                                                          its chain holds, without the L1 gas
+wallets/<from>_<to>_<CHAIN>_<last 5>_<name>.csv           every row of an L1 wallet
+<from>_<to>_<address>.csv                                 a wallet not in the config (with a warning)
+```
+
+- `upload/` holds everything to upload: each folder's files go into that
+  Summ account (THORChain, or Maya, whose integration is `mayachain`). The
+  run's summary says so.
+- A THOR or MAYA wallet's file goes into that chain's account, whichever
+  protocol a row is of (a `thor1` wallet can start a Maya swap).
+- An L1 wallet (BTC, ETH, ...) is imported by Summ itself. Its `wallets/`
+  file holds every row, to categorise that import by; it is not uploaded.
+  Its rows no L1 import can hold (`receive-lp-token`, `return-lp-token`, the
+  `spam` price helpers, a refund's `fee` and `lost`) are also written to an
+  upload file per protocol (`thorchain` or `maya`, the action's), named with
+  the protocol after the chain. Their copy there has no fee: the fee of such
+  a row is the gas of the wallet's request tx, which Summ's import of the
+  chain holds.
+- When Summ does not import a chain, upload that wallet's `wallets/` file
+  into its account instead of its `upload/` files, never both (the two
+  copies of a row with a fee differ, so Summ would keep both).
+- A row's file never changes its ID.
 
 ## Required behaviour
 
@@ -109,3 +142,7 @@ one only after the old one is deleted (`summ-sync.md`).
   Viewblock source, an unknown `frequency` was read as yearly, and
   `"2023-02-30"` made a period that ended before it started.
 - November 2026: runs write `run.json`; a run folder from before has none.
+- Until December 2026 every wallet's file was in `csv/` itself, an L1
+  wallet's holding the rows to upload and the rows to categorise together,
+  and rows of the `thorchain` wallet had a `<from>_<to>_THOR_thorchain_swaps.csv`
+  file (no mapper made one any more).
