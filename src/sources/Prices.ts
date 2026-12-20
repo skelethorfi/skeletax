@@ -10,6 +10,8 @@ import { bucketStart, type MidgardService } from "./thorchain/MidgardService.ts"
 
 const RUNE = THORCHAIN.nativeAsset;
 const CACAO = MAYA.nativeAsset;
+// Rujira's bRUNE (x/brune) has no Midgard pool: it is minted for one RUNE, so it takes RUNE's price (prices.md)
+const BRUNE = "THOR.BRUNE";
 
 // What an asset is priced as: RUNE, CACAO, or a pool (synths, trade and secured assets as their L1 asset's pool;
 // a Rujira denom x/<name> as THOR.<NAME>). None for a position, whose price is derived from its assets.
@@ -36,7 +38,7 @@ export function priceKey(asset: Asset): string | undefined {
 
 // Where a price key's price comes from, as an activity's price source
 function sourceOf(key: string, protocolSource: string): string {
-  return key === RUNE
+  return key === RUNE || key === BRUNE
     ? "midgard:history.rune"
     : key === CACAO
       ? "maya-midgard:history.cacao"
@@ -65,9 +67,12 @@ export function withBundlePrices(activities: Activity[], bundle: RawBundle): Act
     for (const leg of activity.legs) {
       const key = priceKey(leg.asset);
       const usd = key ? usdPrices[key] : undefined;
+      const source = key ? sourceOf(key, protocolSource) : "";
+      const has = (price: Price) => price.asset.notation === leg.asset.notation;
 
-      if (usd && !prices.some((price) => price.asset.notation === leg.asset.notation)) {
-        prices.push({ asset: leg.asset, usd, source: sourceOf(key!, protocolSource) });
+      // Once per asset; and not again when the interpreter gave it from the same source (a bRUNE liquid bond)
+      if (usd && !prices.some(has) && !activity.prices.some((price) => has(price) && price.source === source)) {
+        prices.push({ asset: leg.asset, usd, source });
       }
     }
 
@@ -113,6 +118,7 @@ export class PriceSource {
 
   // A USD price, or none: '0' (no pool yet), '' (unknown pool) or no Midgard for the protocol
   private async price(key: string, protocol: string, time: Date): Promise<string | undefined> {
+    key = key === BRUNE ? RUNE : key;
     const midgard = this.midgards.get(key === RUNE ? THORCHAIN.id : key === CACAO ? MAYA.id : protocol);
     let usd: string | undefined;
 

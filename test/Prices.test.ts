@@ -107,6 +107,35 @@ describe("reference prices (docs/specs/prices.md)", () => {
     get.mock.restore();
   });
 
+  test("bRUNE, which has no pool, takes RUNE's price: once per leg, with no lookup of a THOR.BRUNE pool", async () => {
+    const get = mock.method(http, "get", async (url: string) => {
+      const [startTime, endTime] = [/from=(\d+)/.exec(url)![1], /to=(\d+)/.exec(url)![1]];
+      return { data: { intervals: [{ startTime, endTime, runePriceUSD: "2.02" }] } } as any;
+    });
+    for (const name of ["rujira/fin-swap-rune-to-brune", "rujira/staking-liquid-bond-brune"]) {
+      const { usdPrices: _, ...input } = readCaseInput(`test/cases/${name}`);
+      const midgard = new MidgardService(new RecordStore(tempDir()), "midgard", "https://midgard");
+      const bundle = await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(input));
+      assert.equal(bundle.usdPrices?.["THOR.BRUNE"], "2.02", name);
+      assert.ok(
+        get.mock.calls.every((call) => !String(call.arguments[0]).includes("THOR.BRUNE")),
+        name,
+      );
+      // One price: the same source and bucket as the liquid bond's own, or the bundle's alone (referencePrices 'all')
+      for (const runePriceUsd of ["2.02", undefined]) {
+        const rows = runCase({
+          ...input,
+          runePriceUsd,
+          usdPrices: bundle.usdPrices,
+          treatment: { referencePrices: "all" },
+        }) as any[];
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].referencePricePerUnit, "2.02", `${name} ${runePriceUsd}`);
+      }
+    }
+    get.mock.restore();
+  });
+
   test("a position token has no price when one of its assets has none; the price helper never has one", () => {
     const input = readCaseInput("test/cases/prices/lp-add-symmetric");
     const rows = runCase({ ...input, usdPrices: { "BTC.BTC": input.usdPrices!["BTC.BTC"] } }) as any[];

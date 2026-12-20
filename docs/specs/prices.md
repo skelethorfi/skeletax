@@ -48,7 +48,7 @@ after the action.
 | A pool asset: an L1 coin or token (`BTC.BTC`, `ETH.USDC-0X…`), `THOR.TCY`, `MAYA.MAYA`   | the protocol's own Midgard `/v2/history/depths/{pool}`, `assetPriceUSD`: the pool's price from its depths at the end of the bucket, in USD by the deepest USD pools. Maya's `assetPriceUSD` is already in USD (the decimals check in `maya.md`) | observed                                                                                                                               |
 | Synth (`BTC/BTC`), trade asset (`BTC~BTC`), secured asset (`BTC-BTC`)                    | the pool price of the L1 asset (`BTC.BTC`)                                                                                                                                                                                                      | assumed: each is a claim on the pool's asset (a synth is priced by its pool; trade and secured assets redeem 1:1), so it has its price |
 | A Rujira denom `x/<name>`                                                                | the pool `THOR.<NAME>` when Midgard has one (`x/ruji` → `THOR.RUJI`); a denom with a path of its own (`x/staking-x/ruji`) is no pool                                                                                                            | observed                                                                                                                               |
-| bRUNE (`x/brune`)                                                                        | none of its own (Midgard has no `THOR.BRUNE` pool). A bRUNE sell already carries RUNE's price (`rujira.md`), matched to the bRUNE leg only                                                                                                      | assumed 1 RUNE, as before                                                                                                              |
+| bRUNE (`x/brune`)                                                                        | RUNE's price at the bucket (`midgard-rune-price`): bRUNE is minted for one RUNE (bRUNE, below). Midgard has no `THOR.BRUNE` pool, so none is asked                                                                                              | none                                                                                                                                   |
 | Any other asset with no pool (e.g. sRUJI, yBRUNE, BEP2 RUNE `BNB.RUNE-B1A`, `GAIA.KUJI`) | none: blank. Midgard is still asked once per bucket, and its `Unknown pool` answer is stored                                                                                                                                                    | —                                                                                                                                      |
 | A position token (`ThorLP.*`, `ThorSavers.*`, `MayaLP.*`, RUNEPool, merge shares)        | derived per unit, below                                                                                                                                                                                                                         | derived from observed prices                                                                                                           |
 
@@ -123,6 +123,22 @@ either, since their time is not the bucket of the auction's action. The
 auction's own rows at its end (the income of what the auction supplied, and
 its add-liquidity rows) are priced like any other row: CACAO income at
 CACAO's price.
+
+### bRUNE
+
+Summ cannot price `Rujira.BRUNE` (`assets.md`) and Midgard has no pool for it,
+so a bRUNE row without a price would be valued at nothing. The `rujira-brune`
+contract mints bRUNE for one RUNE, so under `"all"` every bRUNE leg takes
+RUNE's USD price at its bucket: a liquid bond (as before), an account bond, a
+send and a FIN sell of bRUNE. A FIN buy of bRUNE with RUNE is valued from the
+RUNE side. `"swaps"` is as before: only a liquid bond carries it.
+
+This is an approximation, and FIN's price is not used for it. Rujira's API has
+the bRUNE/RUNE pair's 5-minute candles, but they are not a market value: on a
+thin book the last trade stands until the next one, and was 10000 RUNE for
+about 18 hours in February 2026, 1.05 to 1.09 for weeks, and absent for 21
+days from late August (only daily candles exist then). Outside those, FIN's
+closes were within a few percent of 1, so RUNE's price is the stand-in.
 
 ### Rows without a price
 
