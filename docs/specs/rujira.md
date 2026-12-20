@@ -23,8 +23,9 @@ fee and events. The `transfer` events give what the wallet received, and
 and a golden case carries it as `cosmosTxs`.
 
 Rujira's own GraphQL API (`api.rujira.network/api`) has the current staking
-and merge positions and per-account FIN history. It is useful for checking a
-run, but it is not a source of rows. The Rujira SDKs (`rujira.js`,
+and merge positions, per-account FIN history and FIN's candles. It is useful
+for checking a run, but it is not a source of rows; its FIN candles price
+bRUNE (`prices.md`, bRUNE). The Rujira SDKs (`rujira.js`,
 `@vultisig/rujira`) build txs and fetch quotes. They give no history.
 
 ## Fee
@@ -109,16 +110,18 @@ bRUNE `Rujira.BRUNE` (`assets.md`: Summ's catalogue has none of them, and its
 `BRUNE` is an unrelated token). Summ prices a trade from whichever side it
 knows: RUJI has a market price, so `RUJI` → `Rujira.SRUJI` is valued at the
 RUJI. Summ has no price for `Rujira.BRUNE` or `Rujira.YBRUNE`, so
-a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
-for RUNE (the `rujira-brune` contract asks 1 RUNE per bRUNE), so its price is
-taken as RUNE's USD price at the time. This is a deliberate approximation: the
-price bRUNE trades at on FIN can sit a little under 1 RUNE (bids follow the
-contract's liquid reserves). RUNE's price comes from Midgard's
-`/v2/history/rune` (5-minute buckets, any past time). The exporter fetches it
-for each liquid bond of bRUNE and stores it as a `midgard-rune-price` record
-keyed by the bucket's start; a bucket still open when fetched is fetched again
-on the next run. A golden case carries the price as `runePriceUsd`. Rujira's
-API has only current prices, and FIN's candles are priced in RUNE.
+a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE's
+price on FIN's bRUNE/RUNE pair times RUNE's USD price, from Rujira's API and
+Midgard (`prices.md`, bRUNE), when the run fetches reference prices
+(`referencePrices = "all"`). Otherwise, and before the pair's first trade, it
+is RUNE's price: bRUNE is minted 1:1 for RUNE (the `rujira-brune` contract
+asks 1 RUNE per bRUNE), though on FIN it can trade a little above or below 1
+RUNE. RUNE's price comes from Midgard's `/v2/history/rune` (5-minute buckets,
+any past time). The exporter fetches it for each liquid bond of bRUNE and
+stores it as a `midgard-rune-price` record keyed by the bucket's start; a
+bucket still open when fetched is fetched again on the next run. A golden case
+carries it as `runePriceUsd`, and the FIN price within `usdPrices`
+(`THOR.BRUNE`).
 
 Before October 2026 a liquid bond was exported as a `staking-deposit` of the
 bonded asset, then briefly as a `bridge-trade-out`/`bridge-trade-in` pair, as a

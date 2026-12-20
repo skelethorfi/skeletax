@@ -4,12 +4,15 @@ import type { Asset } from "../domain/Asset.ts";
 import { getProtocol, MAYA, THORCHAIN } from "../domain/Protocol.ts";
 import { interpret } from "../interpret/registry.ts";
 import { getBundleDate, type RawBundle } from "./RawBundle.ts";
+import { BRUNE_PRICE_KEY, BRUNE_PRICE_SOURCE, type FinCandles } from "./rujira/FinCandles.ts";
 import { bucketStart, type MidgardService } from "./thorchain/MidgardService.ts";
 
 // Reference prices (docs/specs/prices.md): each asset's USD price at the 5-minute Midgard bucket of its action
 
 const RUNE = THORCHAIN.nativeAsset;
 const CACAO = MAYA.nativeAsset;
+// Rujira's bRUNE (x/brune): no Midgard pool; FIN's price in RUNE times RUNE's (docs/specs/prices.md, bRUNE)
+const BRUNE = BRUNE_PRICE_KEY;
 
 // What an asset is priced as: RUNE, CACAO, or a pool (synths, trade and secured assets as their L1 asset's pool;
 // a Rujira denom x/<name> as THOR.<NAME>). None for a position, whose price is derived from its assets.
@@ -38,9 +41,11 @@ export function priceKey(asset: Asset): string | undefined {
 function sourceOf(key: string, protocolSource: string): string {
   return key === RUNE
     ? "midgard:history.rune"
-    : key === CACAO
-      ? "maya-midgard:history.cacao"
-      : `${protocolSource}:history.depths`;
+    : key === BRUNE
+      ? BRUNE_PRICE_SOURCE
+      : key === CACAO
+        ? "maya-midgard:history.cacao"
+        : `${protocolSource}:history.depths`;
 }
 
 // The prices a bundle carries (usdPrices), as each activity's prices for the legs they price. Only an activity at
@@ -66,8 +71,11 @@ export function withBundlePrices(activities: Activity[], bundle: RawBundle): Act
       const key = priceKey(leg.asset);
       const usd = key ? usdPrices[key] : undefined;
 
-      if (usd && !prices.some((price) => price.asset.notation === leg.asset.notation)) {
-        prices.push({ asset: leg.asset, usd, source: sourceOf(key!, protocolSource) });
+      const source = key && sourceOf(key, protocolSource);
+      const has = (price: Price) => price.asset.notation === leg.asset.notation;
+      // Once per asset; and not again when the interpreter gave it from the same source (a bRUNE liquid bond)
+      if (usd && !prices.some(has) && !activity.prices.some((price) => has(price) && price.source === source)) {
+        prices.push({ asset: leg.asset, usd, source: source! });
       }
     }
 
@@ -76,11 +84,23 @@ export function withBundlePrices(activities: Activity[], bundle: RawBundle): Act
 }
 
 // Fetches the prices of each bundle's legs into the bundle (usdPrices). midgards: each protocol's Midgard; RUNE is
-// always THORChain's, CACAO always Maya's.
+// always THORChain's, CACAO always Maya's. finCandles: bRUNE's price in RUNE; without it, or replaying a run made
+// before it, bRUNE gets no price, as before.
 export class PriceSource {
   private midgards: Map<string, MidgardService>;
-  constructor(midgards: Map<string, MidgardService>) {
+  private finCandles?: FinCandles;
+  // bRUNE priced at 1 RUNE: before FIN's bRUNE/RUNE pair traded
+  private bruneAtRune = 0;
+  constructor(midgards: Map<string, MidgardService>, finCandles?: FinCandles) {
     this.midgards = midgards;
+    this.finCandles = finCandles;
+  }
+
+  // What the run should say: how many bRUNE prices had no FIN price and took RUNE's
+  warnings(): string[] {
+    return this.bruneAtRune
+      ? [`${this.bruneAtRune} bRUNE prices are RUNE's: before FIN's bRUNE/RUNE pair had traded (docs/specs/prices.md)`]
+      : [];
   }
 
   async add(bundle: RawBundle): Promise<RawBundle> {
@@ -113,6 +133,10 @@ export class PriceSource {
 
   // A USD price, or none: '0' (no pool yet), '' (unknown pool) or no Midgard for the protocol
   private async price(key: string, protocol: string, time: Date): Promise<string | undefined> {
+    if (key === BRUNE) {
+      return this.brunePrice(time);
+    }
+
     const midgard = this.midgards.get(key === RUNE ? THORCHAIN.id : key === CACAO ? MAYA.id : protocol);
     let usd: string | undefined;
 
@@ -134,5 +158,22 @@ export class PriceSource {
     }
 
     return usd && Number(usd) > 0 ? usd : undefined;
+  }
+
+  // bRUNE: FIN's price in RUNE times RUNE's USD price at the bucket; RUNE's before the pair traded
+  private async brunePrice(time: Date): Promise<string | undefined> {
+    const inRune = await this.finCandles?.bruneRunePrice(time);
+    const rune = inRune === undefined ? undefined : await this.price(RUNE, THORCHAIN.id, time);
+
+    if (inRune === undefined || !rune) {
+      return undefined;
+    }
+
+    if (!inRune) {
+      this.bruneAtRune++;
+      return rune;
+    }
+
+    return String(Number(rune) * Number(inRune));
   }
 }

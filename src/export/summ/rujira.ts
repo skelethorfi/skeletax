@@ -4,6 +4,7 @@ import { type SummRow, SummRowType } from "./csv/index.ts";
 import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
 import { formatBlockchain, type Protocol } from "../../domain/Protocol.ts";
 import { findLeg, leg, legTrace, plusSeconds, referencePrice } from "./common.ts";
+import { BRUNE_PRICE_SOURCE } from "../../sources/rujira/FinCandles.ts";
 
 // Rujira rows (docs/specs/rujira.md): an account bond is a staking deposit; liquid bonds, FIN swaps and merges are trades
 
@@ -87,7 +88,9 @@ export function rujiraTradeRows(activity: Activity, protocol: Protocol): SummRow
         quoteAmount: output.amount,
         ...feeIfPaid(activity, protocol),
         // e.g. bRUNE, which Summ has no price for
-        ...referencePrice(activity, "midgard:history.rune", sent.asset.notation),
+        ...(referencePrice(activity, BRUNE_PRICE_SOURCE, sent.asset.notation).referencePricePerUnit
+          ? referencePrice(activity, BRUNE_PRICE_SOURCE, sent.asset.notation)
+          : referencePrice(activity, "midgard:history.rune", sent.asset.notation)),
         from: sent.wallet,
         to: sent.wallet,
         blockchain,

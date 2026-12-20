@@ -49,6 +49,7 @@ import { csvFiles, uploadNotes } from "../export/summ/files.ts";
 import type { Action } from "@xchainjs/xchain-midgard";
 import { midgardActionKey } from "../sources/store/Sources.ts";
 import { PriceSource } from "../sources/Prices.ts";
+import { FinCandles } from "../sources/rujira/FinCandles.ts";
 import type { IWallet } from "../config/IWallet.ts";
 import { addressKey } from "../utils/Address.ts";
 import { InputError } from "../utils/InputError.ts";
@@ -103,6 +104,8 @@ export class Exporter {
   report = new RunSummary();
   // Warnings for the end of the run, set by getRows
   endWarnings: string[] = [];
+  // What pricing the bundles had to say (withPrices), for the end of the run
+  private priceWarnings: string[] = [];
   // Midgard actions whose status is not 'success', filled by the Midgard sources
   notFinal: NotFinal[] = [];
   // Wallets skipped because a source failed for them, filled by collectBundles
@@ -294,6 +297,7 @@ export class Exporter {
         [THORCHAIN.id, this.midgard],
         ...this.otherMidgards.map(({ protocol, midgard }) => [protocol.id, midgard] as [string, MidgardService]),
       ]),
+      new FinCandles(this.store),
     );
     const day = 24 * 60 * 60 * 1000;
     const from = new Date(this.config.fromDate).getTime() - day;
@@ -306,9 +310,11 @@ export class Exporter {
     );
     try {
       // A few at a time, so a slow answer does not hold up the next request (BUNDLE_CONCURRENCY)
-      return await mapConcurrent(bundles, BUNDLE_CONCURRENCY, async (bundle) =>
+      const priced = await mapConcurrent(bundles, BUNDLE_CONCURRENCY, async (bundle) =>
         exported.has(bundle) ? prices.add(bundle) : bundle,
       );
+      this.priceWarnings = prices.warnings();
+      return priced;
     } catch (error) {
       // A store, or a replayed run, from before reference prices has no price record (docs/specs/prices.md, The
       // option)
@@ -364,9 +370,10 @@ export class Exporter {
     const actionMemos = results
       .flatMap((result) => result.issues)
       .filter((issue) => issue.message.startsWith(ACTION_MEMO_WARNING)).length;
-    this.endWarnings = [actionMemoSummary(actionMemos, this.config.protocols ?? ["thorchain"])].filter(
-      (line): line is string => !!line,
-    );
+    this.endWarnings = [
+      ...this.priceWarnings,
+      actionMemoSummary(actionMemos, this.config.protocols ?? ["thorchain"]),
+    ].filter((line): line is string => !!line);
 
     // A skipped wallet gets no rows, even from another wallet's action, so no file of it is written
     const skipped = new Set(this.notFetched.map(({ wallet }) => addressKey(wallet.address)));
