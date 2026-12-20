@@ -150,9 +150,8 @@ describe("offline export of the golden cases", () => {
 
   test("summ-sync reads the run's wallet files: every row of a period once, the L1 upload copies left out", () => {
     const { rows } = readRun(run);
-    const inPeriods = cases.flatMap((c) => c.expected as any[]).length;
-    assert.equal(rows.length, inPeriods);
-    assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
+    const expected = cases.flatMap((c) => (c.expected as any[]).map((r) => r.id as string));
+    assert.deepEqual(rows.map((r) => r.id).sort(), expected.sort());
   });
 
   test("summary.md reports the run", () => {

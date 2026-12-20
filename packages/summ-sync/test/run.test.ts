@@ -182,7 +182,14 @@ test("readRun reads the upload/ and wallets/ folders, not an L1 wallet's upload 
   // An L1 upload file whose wallets/ file is gone, of either protocol
   put("upload/maya/2030-01-01_2030-12-31_BTC_maya_fghij_Btc.csv", lp);
   renameSync(join(run, "csv", "wallets/2030-01-01_2030-12-31_BTC_fghij_Btc.csv"), join(run, "moved.csv"));
-  assert.throws(() => readRun(run), /L1 upload files without their wallet's file/);
+  renameSync(
+    join(run, "csv", "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_fghij_Btc.csv"),
+    join(run, "moved-thorchain.csv"),
+  );
+  assert.throws(
+    () => readRun(run),
+    /L1 upload files without their wallet's file in .*: upload\/maya\/2030-01-01_2030-12-31_BTC_maya_fghij_Btc\.csv\./,
+  );
 });
 
 test("an L1 row's protocol is its counterparty's, and names its upload file after the chain", () => {
