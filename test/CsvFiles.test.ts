@@ -157,8 +157,8 @@ describe("CSV file layout", () => {
     test("the summary says which folder goes into which account", () => {
       const rows = [btc("2030-01-02T00:00:20.000Z", "receive-lp-token", "thorchain")];
       assert.deepEqual(uploadNotes(csvFiles(rows, [year], l1).files.map((file) => file.name)), [
-        "Upload the 1 files in csv/upload/thorchain/ into Summ's THORChain account",
-        "csv/wallets/ (1 files): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. " +
+        "Upload every file in csv/upload/thorchain/ (1) into Summ's THORChain account",
+        "csv/wallets/ (1): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. " +
           "Its LP token, price helper, fee and lost rows are already in csv/upload/",
       ]);
     });

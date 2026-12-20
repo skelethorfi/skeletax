@@ -89,6 +89,8 @@ const ALL_FILE = /^all(-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2})?\.csv$/;
 /** An L1 wallet's upload file of one protocol: the protocol after the chain. An older name's 4th part is the address's
  * last 5 characters, so it never reads as one. */
 const PROTOCOL_FILE = /^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}_[A-Za-z0-9]+_(thorchain|maya)_.+\.csv$/i;
+/** The protocol after the chain in such a name, with the underscores around it. */
+const PROTOCOL_SEGMENT = /(?<=^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}_[A-Za-z0-9]+)_(?:thorchain|maya)_/i;
 
 export type Protocol = "thorchain" | "maya";
 
@@ -144,8 +146,15 @@ export function runWalletFiles(runDir: string): string[] {
     throw new Error(
       `Not period wallet files in their place (<from>_<to>_<CHAIN>_<wallet>_<name>.csv${folders ? ": THOR in upload/thorchain/, MAYA in upload/maya/, other chains in wallets/" : ""}) in ${dir}: ${others.join(", ")}. Their rows would be missing from the run, and the plan would delete them from Summ: fix the wallet's blockchain or address in the exporter's config and export again, or move the file out of csv/`,
     );
-  // An L1 wallet's upload files hold rows of its wallets/ file
-  return all.filter((p) => !(folders && p.startsWith("upload/") && fileProtocol(basename(p)))).sort();
+  // An L1 wallet's upload files hold rows of its wallets/ file, which must be there: without it its rows would be
+  // missing from the run, and the plan would delete them from Summ
+  const copies = all.filter((p) => folders && p.startsWith("upload/") && fileProtocol(basename(p)));
+  const orphans = copies.filter((p) => !all.includes(`wallets/${basename(p).replace(PROTOCOL_SEGMENT, "_")}`));
+  if (orphans.length)
+    throw new Error(
+      `L1 upload files without their wallet's file in ${join(dir, "wallets")}: ${orphans.join(", ")}. The wallet's rows would be missing from the run, and the plan would delete them from Summ: export again, or put its wallets/ file back`,
+    );
+  return all.filter((p) => !copies.includes(p)).sort();
 }
 
 /** One CSV line: fields with a comma or a quote are quoted, quotes doubled (RFC 4180); no newline in a field. */

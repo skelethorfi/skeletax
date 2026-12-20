@@ -179,6 +179,9 @@ test("readRun reads the upload/ and wallets/ folders, not an L1 wallet's upload 
     assert.throws(() => readRun(run), /Not period wallet files in their place/, to);
     renameSync(join(run, "csv", to), join(run, "csv", from));
   }
+  // An L1 upload file whose wallets/ file is gone
+  renameSync(join(run, "csv", "wallets/2030-01-01_2030-12-31_BTC_fghij_Btc.csv"), join(run, "moved.csv"));
+  assert.throws(() => readRun(run), /L1 upload files without their wallet's file/);
 });
 
 test("an L1 row's protocol is its counterparty's, and names its upload file after the chain", () => {

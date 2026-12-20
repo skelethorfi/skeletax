@@ -64,7 +64,9 @@ wallets/<from>_<to>_<CHAIN>_<last 5>_<name>.csv           every row of an L1 wal
     `address` no other wallet has (in any letter case) and a `blockchain`
     holding a letter or digit, written in upper case with anything else
     dropped (`thor` gives `THOR`), the form summ-sync reads back from the
-    file names.
+    file names. A `thor1` address is on `THOR` and a `maya1` address on
+    `MAYA`, and no other address is on either: the chain decides the folder
+    of a wallet's files (Files).
   - `protocols`, when set, lists `"thorchain"` and `"maya"`, each at most once.
 - File names keep the period's dates (`2025-07-01_2026-06-30_…`); the
   timezone does not appear in them.

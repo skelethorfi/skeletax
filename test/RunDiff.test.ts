@@ -181,7 +181,13 @@ describe("diffRuns", () => {
     const { lines, differs } = diffRuns(path.join(root, "old"), path.join(root, "new"));
 
     assert.equal(differs, false);
-    assert.ok(lines.join("\n").includes("L1 wallets' upload files: not compared, the old run has none"));
+    assert.ok(
+      lines
+        .join("\n")
+        .includes(
+          "L1 wallets' upload files: not compared, the old run is from before the upload/ and wallets/ folders",
+        ),
+    );
     // Between two runs that both have them, they are compared
     writeRun(
       path.join(root, "newer"),

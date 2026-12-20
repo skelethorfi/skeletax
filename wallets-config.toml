@@ -70,10 +70,11 @@ name = "Sample"
 # wallet address
 address = "thor1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
-# 'blockchain' names the wallet's CSV files, e.g. "THOR", "BTC", "ETH" (written in upper case, letters and digits only).
-# summ-sync reads it from the file names to tell the chains you upload from the ones Summ imports.
-# Only THORChain wallets need to be imported into Crypto Tax Calculator.
-# Other blockchain wallet CSV files can be used for reference when categorising transactions in CTC.
+# 'blockchain' names the wallet's CSV files, e.g. "THOR", "BTC", "ETH" (written in upper case, letters and digits only),
+# and decides where they go: a THOR wallet's in csv/upload/thorchain/, a MAYA wallet's in csv/upload/maya/, any other
+# chain's in csv/wallets/. A thor1 address is on "THOR" and a maya1 address on "MAYA", and only those.
+# Upload every file in csv/upload/<account>/ into that Summ account (docs/summ.md); csv/wallets/ is for categorising
+# Summ's own import of your other wallets.
 blockchain = "THOR"
 
 # Wallet 2 (remove if not required)

@@ -33,12 +33,12 @@ describe("TaxConfig", () => {
     let n = 0;
     const wallet = (blockchain: unknown) => ({ name: "Example", address: `0xexample${n++}`, blockchain }) as any;
     const result = TaxConfig.applyDefaults(
-      { ...base, wallets: [wallet("thor"), wallet("Eth2"), wallet("BNB-Chain"), wallet("Terra Classic")] },
+      { ...base, wallets: [wallet("btc"), wallet("Eth2"), wallet("BNB-Chain"), wallet("Terra Classic")] },
       new Date(),
     );
     assert.deepEqual(
       result.wallets.map((w) => w.blockchain),
-      ["THOR", "ETH2", "BNBCHAIN", "TERRACLASSIC"],
+      ["BTC", "ETH2", "BNBCHAIN", "TERRACLASSIC"],
     );
     for (const bad of ["", "-_", undefined]) {
       assert.throws(
@@ -61,6 +61,10 @@ describe("TaxConfig", () => {
     assert.throws(
       () => TaxConfig.applyDefaults({ ...base, wallets: [wallet("maya1example", "CACAO")] }, new Date()),
       /a maya1 address is on blockchain "MAYA"/,
+    );
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, wallets: [wallet("bc1qexample", "THOR")] }, new Date()),
+      /blockchain "THOR" is for thor1 addresses/,
     );
   });
 

@@ -157,6 +157,12 @@ export class TaxConfig {
             `Config: wallet ${wallet.name}: a ${native.nativeAddressPrefix} address is on blockchain "${native.nativeChain}" (got ${JSON.stringify(wallet.blockchain)})`,
           );
         }
+        const claimed = Object.values(PROTOCOLS).find((p) => p.nativeChain === blockchain);
+        if (claimed && !native) {
+          throw new InputError(
+            `Config: wallet ${wallet.name}: blockchain "${blockchain}" is for ${claimed.nativeAddressPrefix} addresses; name the address's own chain, e.g. "BTC"`,
+          );
+        }
         return { ...wallet, blockchain };
       }),
     };

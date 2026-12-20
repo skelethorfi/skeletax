@@ -86,13 +86,13 @@ export function uploadNotes(names: string[]): string[] {
   ];
   const notes = accounts.flatMap(([protocol, account]) => {
     const count = names.filter((name) => name.startsWith(`upload/${protocol}/`)).length;
-    return count ? [`Upload the ${count} files in csv/upload/${protocol}/ into Summ's ${account} account`] : [];
+    return count ? [`Upload every file in csv/upload/${protocol}/ (${count}) into Summ's ${account} account`] : [];
   });
   const l1 = names.filter((name) => name.startsWith("wallets/")).length;
   return l1
     ? [
         ...notes,
-        `csv/wallets/ (${l1} files): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. ` +
+        `csv/wallets/ (${l1}): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. ` +
           "Its LP token, price helper, fee and lost rows are already in csv/upload/",
       ]
     : notes;

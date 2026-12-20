@@ -320,7 +320,7 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
   if (l1Uploads[0] !== l1Uploads[1]) {
     lines.push(
       "",
-      `L1 wallets' upload files: not compared, the ${l1Uploads[0] ? "new" : "old"} run has none (their rows are in its L1 wallet files)`,
+      `L1 wallets' upload files: not compared, the ${l1Uploads[0] ? "new" : "old"} run is from before the upload/ and wallets/ folders (its L1 wallet files hold their rows)`,
     );
   }
 
