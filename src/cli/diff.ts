@@ -205,10 +205,30 @@ function readRecords(run: string): RecordEntry[] | undefined {
   return fs.existsSync(file) ? (fs.readJSONSync(file).records ?? []) : undefined;
 }
 
-function csvNames(run: string): string[] {
+// A run's CSV files under csv/, by the key they are compared under, each with its path under csv/. A wallet file is
+// keyed by its name wherever it sits, so a run from before the upload/ and wallets/ folders lines up with a later one
+// (docs/specs/run-diff.md); an L1 wallet's upload file (its protocol after the chain) by its path
+function csvFilesOf(run: string): Map<string, string> {
   const dir = path.join(run, "csv");
-  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".csv")) : [];
+  const files = new Map<string, string>();
+
+  if (!fs.existsSync(dir)) {
+    return files;
+  }
+
+  for (const entry of fs.readdirSync(dir, { recursive: true }) as string[]) {
+    const relative = entry.split(path.sep).join("/");
+
+    if (relative.endsWith(".csv")) {
+      files.set(isL1Upload(relative) ? relative : path.basename(relative), relative);
+    }
+  }
+
+  return files;
 }
+
+const isL1Upload = (relative: string) =>
+  /^upload\/[^/]+\/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}_[^_/]+_(thorchain|maya)_[^/]+\.csv$/i.test(relative);
 
 // The report's lines, and whether any file's rows differ
 export function diffRuns(oldRun: string, newRun: string): { lines: string[]; differs: boolean } {
@@ -271,10 +291,16 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
       rowKey(row, columns),
     ),
   );
-  const files = [...new Set([...csvNames(oldRun), ...csvNames(newRun)])].sort();
+  const oldFiles = csvFilesOf(oldRun);
+  const newFiles = csvFilesOf(newRun);
+  // A run from before the upload/ folder has no L1 upload files: their rows are in its L1 wallet files
+  const l1Uploads = [oldFiles, newFiles].map((files) => [...files.keys()].some(isL1Upload));
+  const files = [...new Set([...oldFiles.keys(), ...newFiles.keys()])]
+    .filter((key) => !isL1Upload(key) || (l1Uploads[0] && l1Uploads[1]))
+    .sort();
   const fileLines = files.flatMap((name) => {
-    const olds = readRows(path.join(oldRun, "csv", name));
-    const news = readRows(path.join(newRun, "csv", name));
+    const olds = readRows(path.join(oldRun, "csv", oldFiles.get(name) ?? name));
+    const news = readRows(path.join(newRun, "csv", newFiles.get(name) ?? name));
     const { removed, added } = rowsOnlyIn(olds, news);
     const unlisted = (row: Row) => !listed.has(rowKey(row, columns));
     const moved = [
@@ -288,6 +314,13 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
         ]
       : [];
   });
+
+  if (l1Uploads[0] !== l1Uploads[1]) {
+    lines.push(
+      "",
+      `L1 wallets' upload files: not compared, the ${l1Uploads[0] ? "new" : "old"} run has none (their rows are in its L1 wallet files)`,
+    );
+  }
 
   if (fileLines.length) {
     lines.push("", "Files whose rows differ:", ...fileLines);

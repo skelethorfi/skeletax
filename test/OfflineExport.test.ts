@@ -9,6 +9,7 @@ import { ROW_IDS_FILE, txToCsv } from "../src/export/summ/csv/index.ts";
 import { MANIFEST_FILE, SnapshotManifest } from "../src/sources/store/SnapshotManifest.ts";
 import { SUMMARY_FILE } from "../src/cli/RunSummary.ts";
 import { readCaseInput } from "../src/fixtures/GoldenCase.ts";
+import { UPLOAD_TYPES } from "../src/export/summ/files.ts";
 
 // The whole export, offline: a store made from the golden cases, the CLI run on it, then replayed
 // (docs/specs/fixtures.md, End-to-end export)
@@ -32,6 +33,14 @@ function csvRows(file: string): string[] {
 }
 
 // The rows a case's expected.yaml holds, as CSV lines
+// A run's CSV files, by their path under csv/
+function csvTree(run: string): string[] {
+  return (fs.readdirSync(path.join(run, "csv"), { recursive: true }) as string[])
+    .map((name) => name.split(path.sep).join("/"))
+    .filter((name) => name.endsWith(".csv"))
+    .sort();
+}
+
 function expectedLines(cases: Case[]): string[] {
   return cases.flatMap((c) => c.expected.map((row: any) => txToCsv({ ...row, timestamp: new Date(row.timestamp) })));
 }
@@ -90,26 +99,46 @@ describe("offline export of the golden cases", () => {
     assert.deepEqual(sorted(csvRows(path.join(run, "csv", "all.csv"))), sorted(expectedLines(cases)));
   });
 
-  test("each period's rows are in its all-<period> file and in their wallet's file", () => {
-    const rows = cases.flatMap((c) => c.expected) as any[];
+  test("each period's rows are in its all-<period> file and in their wallet's files", () => {
     const files = new Map<string, string[]>();
     const add = (name: string, row: any) =>
       files.set(name, [...(files.get(name) ?? []), txToCsv({ ...row, timestamp: new Date(row.timestamp) })]);
 
-    for (const row of rows) {
-      const year = row.timestamp.slice(0, 4);
-      const period = `${year}-01-01_${year}-12-31`;
-      const wallet = wallets.find((w) => w.address.toLowerCase() === row.wallet.toLowerCase());
-      add(`all-${period}.csv`, row);
-      add(
-        row.wallet === "thorchain"
-          ? `${period}_THOR_thorchain_swaps.csv`
-          : `${period}_${wallet!.blockchain}_${wallet!.address.slice(-5)}_${wallet!.name}.csv`,
-        row,
-      );
+    for (const c of cases) {
+      const protocol = c.input.protocol ?? "thorchain";
+
+      for (const row of c.expected as any[]) {
+        const year = row.timestamp.slice(0, 4);
+        const period = `${year}-01-01_${year}-12-31`;
+        const wallet = wallets.find((w) => w.address.toLowerCase() === row.wallet.toLowerCase())!;
+        const name = (...protocolSegment: string[]) =>
+          [period, wallet.blockchain, ...protocolSegment, wallet.address.slice(-5), wallet.name].join("_") + ".csv";
+        const native = { THOR: "thorchain", MAYA: "maya" }[wallet.blockchain as string];
+        add(`all-${period}.csv`, row);
+
+        if (native) {
+          add(`upload/${native}/${name()}`, row);
+          continue;
+        }
+
+        add(`wallets/${name()}`, row);
+
+        if (UPLOAD_TYPES.has(row.type)) {
+          const { feeAmount: _amount, feeCurrency: _currency, ...upload } = row;
+          add(`upload/${protocol}/${name(protocol)}`, upload);
+        }
+      }
     }
 
-    assert.deepEqual(fs.readdirSync(path.join(run, "csv")).sort(), ["all.csv", ...files.keys()].sort());
+    assert.deepEqual(csvTree(run), ["all.csv", ...files.keys()].sort());
+    // The cases include an L1 wallet's LP token rows, one of them with the request's L1 gas
+    const l1Uploads = [...files.keys()].filter((name) => /^upload\/thorchain\/.*_thorchain_/.test(name));
+    assert.ok(l1Uploads.length > 0);
+    assert.ok(
+      cases.some((c) =>
+        (c.expected as any[]).some((r) => r.type === "return-lp-token" && r.feeAmount && r.feeCurrency !== "RUNE"),
+      ),
+    );
 
     for (const [name, lines] of files) {
       assert.deepEqual(sorted(csvRows(path.join(run, "csv", name))), sorted(lines), name);
@@ -161,9 +190,9 @@ describe("offline export of the golden cases", () => {
     const result = exportCli(dir, "replay.json", "--replay", run);
     assert.ok(result.ok, result.output);
     const [replayed] = runFolders(path.join(dir, "replayed"));
-    const names = fs.readdirSync(path.join(run, "csv")).sort();
+    const names = csvTree(run);
 
-    assert.deepEqual(fs.readdirSync(path.join(replayed, "csv")).sort(), names);
+    assert.deepEqual(csvTree(replayed), names);
 
     for (const name of [...names.map((name) => path.join("csv", name)), ROW_IDS_FILE, MANIFEST_FILE]) {
       assert.equal(fs.readFileSync(path.join(replayed, name), "utf8"), fs.readFileSync(path.join(run, name), "utf8"));

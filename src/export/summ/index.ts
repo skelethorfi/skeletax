@@ -41,7 +41,7 @@ function withId(row: SummRow, activity: Activity): SummRow {
     throw new Error(`${activity.id}: a ${row.type} row has no role`);
   }
 
-  const trace = { ...row.trace, record: activity.id };
+  const trace = { ...row.trace, record: activity.id, protocol: activity.protocol };
   return { ...row, trace, id: rowId(activity.time, row.wallet ?? "", trace) };
 }
 

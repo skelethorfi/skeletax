@@ -162,6 +162,37 @@ describe("diffRuns", () => {
     assert.equal(text.match(/1\.5 RUNE/g)!.length, 1);
   });
 
+  test("a run from before the upload/ and wallets/ folders lines up with a later one", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-diff-"));
+    const thor = tx("2030-01-02T00:00:00Z", "1", TX_A);
+    const lp = tx("2030-01-03T00:00:00Z", "2", TX_B, { type: "receive-lp-token" as any });
+    const [thorFile, btcFile] = [
+      "2030-01-01_2030-12-31_THOR_11111_Main.csv",
+      "2030-01-01_2030-12-31_BTC_22222_Btc.csv",
+    ];
+    const upload = "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_22222_Btc.csv";
+    writeRun(path.join(root, "old"), { "all.csv": [thor, lp], [thorFile]: [thor], [btcFile]: [lp] }, []);
+    writeRun(
+      path.join(root, "new"),
+      { "all.csv": [thor, lp], [`upload/thorchain/${thorFile}`]: [thor], [`wallets/${btcFile}`]: [lp], [upload]: [lp] },
+      [],
+    );
+
+    const { lines, differs } = diffRuns(path.join(root, "old"), path.join(root, "new"));
+
+    assert.equal(differs, false);
+    assert.ok(lines.join("\n").includes("L1 wallets' upload files: not compared, the old run has none"));
+    // Between two runs that both have them, they are compared
+    writeRun(
+      path.join(root, "newer"),
+      { "all.csv": [thor, lp], [`upload/thorchain/${thorFile}`]: [thor], [`wallets/${btcFile}`]: [lp], [upload]: [] },
+      [],
+    );
+    const later = diffRuns(path.join(root, "new"), path.join(root, "newer"));
+    assert.equal(later.differs, true);
+    assert.ok(later.lines.join("\n").includes(`${upload}: 1 → 0 rows`));
+  });
+
   test("a folder without csv/all.csv is refused", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-diff-"));
 
