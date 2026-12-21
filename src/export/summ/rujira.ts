@@ -4,6 +4,7 @@ import { type SummRow, SummRowType } from "./csv/index.ts";
 import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
 import { formatBlockchain, type Protocol } from "../../domain/Protocol.ts";
 import { findLeg, leg, legTrace, plusSeconds, referencePrice } from "./common.ts";
+import { formatPrice } from "./prices.ts";
 
 // Rujira rows (docs/specs/rujira.md): an account bond is a staking deposit; liquid bonds, FIN swaps and merges are trades
 
@@ -60,6 +61,26 @@ const TRADES: { [kind: string]: { label: string; sell: boolean } } = {
   "rujira.merge.withdraw": { label: "Merge withdraw", sell: false },
 };
 
+const BRUNE = "X/BRUNE";
+
+// bRUNE sold for an asset with a price (RUNE on FIN): the value of what came in per bRUNE sent. The trade's own rate,
+// so proceeds and the cost base of what came in are one value, not bRUNE at 1 RUNE against RUNE at its price
+// (prices.md, bRUNE). Not when what came in has no price (a liquid bond's receipt token): the bRUNE price then.
+function valueOfWhatCameIn(
+  activity: Activity,
+  sent: Leg,
+  received: Leg,
+  sentAmount: string,
+  receivedAmount: string,
+): Pick<SummRow, "referencePricePerUnit" | "referencePriceCurrency"> | undefined {
+  const usd = activity.prices.find((price) => price.asset.notation === received.asset.notation)?.usd;
+  const value = Number(receivedAmount) * Number(usd);
+
+  return sent.asset.notation === BRUNE && usd && value > 0 && Number(sentAmount) > 0
+    ? { referencePricePerUnit: formatPrice(value / Number(sentAmount)), referencePriceCurrency: "USD" }
+    : undefined;
+}
+
 // A sell row, or a trade-out carrying the fee and the trade-in 10 s later; an amount returned unfilled is netted off
 export function rujiraTradeRows(activity: Activity, protocol: Protocol): SummRow[] {
   const { label, sell } = TRADES[activity.kind];
@@ -87,7 +108,8 @@ export function rujiraTradeRows(activity: Activity, protocol: Protocol): SummRow
         quoteAmount: output.amount,
         ...feeIfPaid(activity, protocol),
         // e.g. bRUNE, which Summ has no price for
-        ...referencePrice(activity, "midgard:history.rune", sent.asset.notation),
+        ...(valueOfWhatCameIn(activity, sent, received, input.amount, output.amount) ??
+          referencePrice(activity, "midgard:history.rune", sent.asset.notation)),
         from: sent.wallet,
         to: sent.wallet,
         blockchain,

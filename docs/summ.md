@@ -118,7 +118,7 @@ has no price for or a pool that was frozen, an action that is not `success`,
 or a row of `all.csv` more than a day outside the run's periods) takes the
 price helper's fiat value, and an unknown token outside a swap takes the
 value of what it was exchanged for. With `referencePrices = "swaps"` in the
-config only swaps (and bRUNE sells and TCY distributions) carry one, as before
+config only swaps (and liquid bonds of bRUNE and TCY distributions) carry one, as before
 October 2026, and every LP token needs the helper's value
 ([specs/prices.md](specs/prices.md)). The old CoinMarketCap price lookup and the `addReferencePrices`
 wallet setting were removed; a config that still sets it gets a warning.

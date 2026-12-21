@@ -54,9 +54,9 @@ Why:
   year). A symbol it does not know stays its own currency, valued only by the
   rows' prices, as `ThorLP.*` and `ThorSynth.*` are; the prefix keeps it so
   if Summ ever lists another token under that symbol. RUJI keeps its ticker:
-  Summ lists the real token. Should THORChain list one of them as a native
-  asset (`THOR.BRUNE`, as `x/ruji` became `THOR.RUJI`), it keeps the same
-  name, so a holding never splits.
+  Summ lists the real token. Should THORChain one day list one of them as a native
+  asset (Midgard's `THOR.BRUNE`, as `x/ruji` became `THOR.RUJI`), it keeps the
+  same name, so a holding never splits. (Today Midgard has no such asset.)
 - Descriptions keep Midgard's notation (`BTC/BTC`, `BTC~BTC`, `ETH-USDC`).
 
 ## Config

@@ -120,8 +120,8 @@ export function parseMidgardAsset(
   // Update ticker if it has been renamed
   const ticker = tickerRename(asset.ticker);
 
-  // A Rujira token, as a denom (X/BRUNE) or as a native asset should THORChain list it so (THOR.BRUNE, as x/ruji
-  // became THOR.RUJI): one name either way, so a holding never splits
+  // A Rujira token, as a denom (X/BRUNE) or, should THORChain ever list it as a native asset (THOR.BRUNE, as x/ruji
+  // became THOR.RUJI; none today): one name either way, so a holding never splits
   const rujira = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : undefined;
 
   if (asset.type === AssetType.SYNTH && asset.chain.toUpperCase() === NATIVE_DENOM_CHAIN) {

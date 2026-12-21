@@ -111,14 +111,18 @@ knows: RUJI has a market price, so `RUJI` → `Rujira.SRUJI` is valued at the
 RUJI. Summ has no price for `Rujira.BRUNE` or `Rujira.YBRUNE`, so
 a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
 for RUNE (the `rujira-brune` contract asks 1 RUNE per bRUNE), so its price is
-taken as RUNE's USD price at the time. This is a deliberate approximation: the
-price bRUNE trades at on FIN can sit a little under 1 RUNE (bids follow the
-contract's liquid reserves). RUNE's price comes from Midgard's
-`/v2/history/rune` (5-minute buckets, any past time). The exporter fetches it
-for each liquid bond of bRUNE and stores it as a `midgard-rune-price` record
-keyed by the bucket's start; a bucket still open when fetched is fetched again
-on the next run. A golden case carries the price as `runePriceUsd`. Rujira's
-API has only current prices, and FIN's candles are priced in RUNE.
+taken as RUNE's USD price at the time, as is every other bRUNE leg's, except a
+FIN sale of bRUNE for RUNE, which takes the trade's own rate (`prices.md`,
+bRUNE). This is a deliberate approximation: the price bRUNE
+trades at on FIN can sit a little under or over 1 RUNE (bids follow the
+contract's liquid reserves), and FIN's candles are too thin to use. RUNE's
+price comes from Midgard's `/v2/history/rune` (5-minute buckets, any past
+time). The exporter fetches it for each bucket holding a bRUNE leg and stores it as
+a `midgard-rune-price` record keyed by the bucket's start; a bucket still open
+when fetched is fetched again on the next run. A golden case carries the price
+as `runePriceUsd`, and with `referencePrices = "all"` also in `usdPrices`
+under the key `THOR.BRUNE`, a label for the price (Midgard has no pool of that
+name, and the CSV's currency is `Rujira.BRUNE`).
 
 Before October 2026 a liquid bond was exported as a `staking-deposit` of the
 bonded asset, then briefly as a `bridge-trade-out`/`bridge-trade-in` pair, as a
