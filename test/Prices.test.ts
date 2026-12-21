@@ -9,7 +9,9 @@ import { MidgardService } from "../src/sources/thorchain/MidgardService.ts";
 import { priceKey, PriceSource } from "../src/sources/Prices.ts";
 import { toAsset, toPositionAsset } from "../src/domain/Asset.ts";
 import { readCaseExpected, readCaseInput, runCase, toBundle } from "../src/fixtures/GoldenCase.ts";
-import { formatPrice } from "../src/export/summ/prices.ts";
+import { formatPrice, withReferencePrice } from "../src/export/summ/prices.ts";
+import { rujiraStakeRows, rujiraTradeRows } from "../src/export/summ/rujira.ts";
+import { THORCHAIN } from "../src/domain/Protocol.ts";
 import { TaxConfig } from "../src/config/TaxConfig.ts";
 import { Exporter } from "../src/cli/Exporter.ts";
 
@@ -134,6 +136,53 @@ describe("reference prices (docs/specs/prices.md)", () => {
       }
     }
     get.mock.restore();
+  });
+
+  test("a bRUNE sale for RUNE is priced by the trade's own rate; a send and an account bond by RUNE's", () => {
+    const wallet = "thor1-user-wallet-11111";
+    const asset = (notation: string) => ({ notation, kind: "native" }) as any;
+    const leg = (direction: string, notation: string, base: bigint) => ({
+      direction,
+      wallet,
+      asset: asset(notation),
+      amount: { base, decimals: 8 },
+      role: "principal",
+      basis: "observed",
+    });
+    const activity = (kind: string, legs: any[], prices: [string, string][]) =>
+      ({
+        id: "midgard/contract.T",
+        protocol: "thorchain",
+        kind,
+        status: "success",
+        time: new Date("2030-01-01T00:00:00Z"),
+        legs,
+        prices: prices.map(([notation, usd]) => ({ asset: asset(notation), usd, source: "midgard:history.rune" })),
+        details: {},
+      }) as any;
+
+    // 100 bRUNE sold for 92 RUNE at 2: 1.84 per bRUNE, not RUNE's 2
+    const sale = activity(
+      "rujira.fin.trade",
+      [leg("out", "X/BRUNE", 100_00000000n), leg("in", "THOR.RUNE", 92_00000000n)],
+      [
+        ["X/BRUNE", "2"],
+        ["THOR.RUNE", "2"],
+      ],
+    );
+    assert.equal(rujiraTradeRows(sale, THORCHAIN)[0].referencePricePerUnit, "1.84");
+    // Without a price for RUNE (referencePrices 'swaps') or for what came in (a liquid bond): bRUNE's own
+    const unpriced = { ...sale, prices: [sale.prices[0]] };
+    assert.equal(rujiraTradeRows(unpriced, THORCHAIN)[0].referencePricePerUnit, "2");
+    const bond = activity(
+      "rujira.liquid.bond",
+      [leg("out", "X/BRUNE", 100_00000000n), leg("in", "X/YBRUNE", 99_00000000n)],
+      [["X/BRUNE", "2"]],
+    );
+    assert.equal(rujiraTradeRows(bond, THORCHAIN)[0].referencePricePerUnit, "2");
+    // An account bond is no trade: RUNE's price through the generic rule
+    const stake = activity("rujira.stake", [leg("out", "X/BRUNE", 100_00000000n)], [["X/BRUNE", "2"]]);
+    assert.equal(withReferencePrice(rujiraStakeRows(stake, THORCHAIN)[0], stake).referencePricePerUnit, "2");
   });
 
   test("a position token has no price when one of its assets has none; the price helper never has one", () => {

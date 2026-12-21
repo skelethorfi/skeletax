@@ -116,7 +116,7 @@ taken as RUNE's USD price at the time, as is every other bRUNE leg's
 trades at on FIN can sit a little under or over 1 RUNE (bids follow the
 contract's liquid reserves), and FIN's candles are too thin to use. RUNE's
 price comes from Midgard's `/v2/history/rune` (5-minute buckets, any past
-time). The exporter fetches it for each liquid bond of bRUNE and stores it as
+time). The exporter fetches it for each bucket holding a bRUNE leg and stores it as
 a `midgard-rune-price` record keyed by the bucket's start; a bucket still open
 when fetched is fetched again on the next run. A golden case carries the price
 as `runePriceUsd`, and with `referencePrices = "all"` also as `usdPrices`

@@ -17,10 +17,10 @@ The exporter never guesses a price.
 
 `referencePrices` in the config:
 
-| Value             | Rows that carry a reference price                                                                                                                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `"all"` (default) | every row whose asset has a price below, and position tokens. A run fetches the prices it needs                                                                                                                    |
-| `"swaps"`         | as before October 2026: swaps (each side at Midgard's `inPriceUSD` / `outPriceUSD`), a bRUNE sell (RUNE's price, `rujira.md`) and a TCY distribution (the RUNE price the TCY API gives). No other price is fetched |
+| Value             | Rows that carry a reference price                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"all"` (default) | every row whose asset has a price below, and position tokens. A run fetches the prices it needs                                                                                                                              |
+| `"swaps"`         | as before October 2026: swaps (each side at Midgard's `inPriceUSD` / `outPriceUSD`), a liquid bond of bRUNE (RUNE's price, `rujira.md`) and a TCY distribution (the RUNE price the TCY API gives). No other price is fetched |
 
 `"all"` is the default because it is the more accurate: each row is valued
 at Midgard's price for the action's own 5 minutes, every leg of an action from
@@ -48,7 +48,7 @@ after the action.
 | A pool asset: an L1 coin or token (`BTC.BTC`, `ETH.USDC-0X…`), `THOR.TCY`, `MAYA.MAYA`   | the protocol's own Midgard `/v2/history/depths/{pool}`, `assetPriceUSD`: the pool's price from its depths at the end of the bucket, in USD by the deepest USD pools. Maya's `assetPriceUSD` is already in USD (the decimals check in `maya.md`) | observed                                                                                                                               |
 | Synth (`BTC/BTC`), trade asset (`BTC~BTC`), secured asset (`BTC-BTC`)                    | the pool price of the L1 asset (`BTC.BTC`)                                                                                                                                                                                                      | assumed: each is a claim on the pool's asset (a synth is priced by its pool; trade and secured assets redeem 1:1), so it has its price |
 | A Rujira denom `x/<name>`                                                                | the pool `THOR.<NAME>` when Midgard has one (`x/ruji` → `THOR.RUJI`); a denom with a path of its own (`x/staking-x/ruji`) is no pool                                                                                                            | observed                                                                                                                               |
-| bRUNE (`x/brune`)                                                                        | RUNE's price at the bucket (`midgard-rune-price`): bRUNE is minted for one RUNE (bRUNE, below). Midgard has no `THOR.BRUNE` pool, so none is asked                                                                                              | none                                                                                                                                   |
+| bRUNE (`x/brune`)                                                                        | RUNE's price at the bucket (`midgard-rune-price`): bRUNE is minted for one RUNE (bRUNE, below). Midgard has no `THOR.BRUNE` pool, so none is asked                                                                                              | assumed 1 RUNE                                                                                                                         |
 | Any other asset with no pool (e.g. sRUJI, yBRUNE, BEP2 RUNE `BNB.RUNE-B1A`, `GAIA.KUJI`) | none: blank. Midgard is still asked once per bucket, and its `Unknown pool` answer is stored                                                                                                                                                    | —                                                                                                                                      |
 | A position token (`ThorLP.*`, `ThorSavers.*`, `MayaLP.*`, RUNEPool, merge shares)        | derived per unit, below                                                                                                                                                                                                                         | derived from observed prices                                                                                                           |
 
@@ -129,9 +129,15 @@ CACAO's price.
 Summ cannot price `Rujira.BRUNE` (`assets.md`) and Midgard has no pool for it,
 so a bRUNE row without a price would be valued at nothing. The `rujira-brune`
 contract mints bRUNE for one RUNE, so under `"all"` every bRUNE leg takes
-RUNE's USD price at its bucket: a liquid bond (as before), an account bond, a
-send and a FIN sell of bRUNE. A FIN buy of bRUNE with RUNE is valued from the
-RUNE side. `"swaps"` is as before: only a liquid bond carries it.
+RUNE's USD price at its bucket: a liquid bond (as before), an account bond and
+a send.
+
+A FIN sale of bRUNE for an asset with a price (RUNE) takes the trade's own
+rate instead: what came in, valued, per bRUNE sent. Valuing bRUNE at 1 RUNE
+against the RUNE received at its price would part proceeds from the cost base
+by FIN's spread. A FIN buy of bRUNE with RUNE is valued from the RUNE side.
+
+`"swaps"` is as before: only a liquid bond carries a price.
 
 This is an approximation, and FIN's price is not used for it. Rujira's API has
 the bRUNE/RUNE pair's 5-minute candles, but they are not a market value: on a

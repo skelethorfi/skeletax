@@ -33,7 +33,7 @@ Set `timezone` (e.g. "Europe/London") so the periods follow your tax year in loc
 Every row gets a USD reference price from Midgard where one exists, including the LP and savers position tokens
 Summ cannot price (`referencePrices = "all"`, the default). The first run fetches those prices, at one request a
 second, and later runs read them from the store. Set `referencePrices = "swaps"` to keep the rows as before October
-2026 (only swaps, bRUNE sells and TCY distributions carry one, and no price is fetched), e.g. to replay an earlier run
+2026 (only swaps, liquid bonds of bRUNE and TCY distributions carry one, and no price is fetched), e.g. to replay an earlier run
 with `--offline`. See [reference prices](specs/prices.md).
 
 The `blockchain` property for each wallet names its CSV files, e.g. "THOR", "BTC", "ETH". It is written
