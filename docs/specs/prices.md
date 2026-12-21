@@ -130,7 +130,9 @@ Summ cannot price `Rujira.BRUNE` (`assets.md`) and Midgard has no pool for it,
 so a bRUNE row without a price would be valued at nothing. The `rujira-brune`
 contract mints bRUNE for one RUNE, so under `"all"` every bRUNE leg takes
 RUNE's USD price at its bucket: a liquid bond (as before), an account bond and
-a send.
+a send. The price is kept in a bundle's `usdPrices` under the key `THOR.BRUNE`,
+which `x/<name>` denoms get (`x/ruji` is `THOR.RUJI`); as Midgard has no such
+pool it is only a label, not a currency (the CSV's is `Rujira.BRUNE`).
 
 A FIN sale of bRUNE for an asset with a price (RUNE) takes the trade's own
 rate instead: what came in, valued, per bRUNE sent. Valuing bRUNE at 1 RUNE

@@ -10,7 +10,9 @@ import { bucketStart, type MidgardService } from "./thorchain/MidgardService.ts"
 
 const RUNE = THORCHAIN.nativeAsset;
 const CACAO = MAYA.nativeAsset;
-// Rujira's bRUNE (x/brune) has no Midgard pool: it is minted for one RUNE, so it takes RUNE's price (prices.md)
+// The key bRUNE's price is kept under in usdPrices. priceKey names an x/<name> denom as the pool THOR.<NAME>, which
+// RUJI has; Midgard has no pool THOR.BRUNE, so here the key is only a label for the price, and the price is RUNE's:
+// bRUNE is minted for one RUNE (prices.md, bRUNE). It is not a currency: the CSV's is Rujira.BRUNE (assets.md).
 const BRUNE = "THOR.BRUNE";
 
 // What an asset is priced as: RUNE, CACAO, or a pool (synths, trade and secured assets as their L1 asset's pool;

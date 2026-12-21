@@ -120,8 +120,9 @@ price comes from Midgard's `/v2/history/rune` (5-minute buckets, any past
 time). The exporter fetches it for each bucket holding a bRUNE leg and stores it as
 a `midgard-rune-price` record keyed by the bucket's start; a bucket still open
 when fetched is fetched again on the next run. A golden case carries the price
-as `runePriceUsd`, and with `referencePrices = "all"` also as `usdPrices`
-(`THOR.BRUNE`).
+as `runePriceUsd`, and with `referencePrices = "all"` also in `usdPrices`
+under the key `THOR.BRUNE`, a label for the price (Midgard has no pool of that
+name, and the CSV's currency is `Rujira.BRUNE`).
 
 Before October 2026 a liquid bond was exported as a `staking-deposit` of the
 bonded asset, then briefly as a `bridge-trade-out`/`bridge-trade-in` pair, as a
