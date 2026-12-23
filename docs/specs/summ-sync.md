@@ -1254,6 +1254,13 @@ id (`sellUid`), and its rows sum to the report's totals.
   symbol to `zeroCostBuysTop` (when none are hidden);
 - unless the years sum to the whole range's gains and income, within rounding.
 
+After those checks it reads Summ's data-issues summary (`get_data_issues`, no type) and keeps a line per issue type in
+`issues`: the count, whether Summ lists only some rows, how many rows change gains or income and by how much together,
+the minor rows and their total, and the rows with no tax effect yet. Summ computes these at its last report refresh,
+which can lag the computation, so this is no check: a call that fails, or a summary this version cannot read (an
+unknown part of a line, or no line), prints a warning and leaves `issues` out of the file. Files written before this have
+none.
+
 Rows are read once over the whole range, from the tax year holding 2009-01-01 to the end of the current one. A summary
 is read for every year in that range, from local midnight on its first day to one millisecond before the next year's
 (the report includes both ends), and the file keeps those with anything in them. A year is named by the calendar year
@@ -1272,6 +1279,9 @@ by disposal leg. It reports:
 4. Kept disposals whose gain (by a cent), quantity, long-term quantity, type or year moved, by currency, largest
    first. The holding period can change a disposal's tax with no change in its gain.
 5. Acquisitions (`buyUid`) used before and not after, and the reverse: a hint at the cause.
+6. Data issues: a row per issue type with its count, effect and minor total before and after, and the types whose count
+   or effect grew, so an apply that adds a missing price or a negative balance is seen. It says so when either file has
+   no issues recorded, and compares nothing then.
 
 `figures` runs before a pull and plan, and again after the last recalculation. apply prints the latest figures' time and the log lines
 since, and gates nothing on it.
@@ -1280,7 +1290,7 @@ Limits:
 
 - Past applies have no figures from before them, so they cannot be compared.
 - An acquisition lost on an asset not yet sold moves no disposal: nothing shows until it is sold.
-- Only zero-cost warnings are by leg. Missing prices and negative balances are not covered. Income and expenses are by year.
+- Only zero-cost warnings are by leg. Data issues are counts and totals per type, not rows: which row went wrong comes from `get_data_issues` with a type. Income and expenses are by year.
 - Status after an upload or a write in Summ's app is not known to change, so those are not refused: a figures file
   read before the recalculation that follows them reads as current.
 - `timezone` defaults to UTC, which passes every check while a leg near a year's edge lands in the wrong year; figures prints the one it used.

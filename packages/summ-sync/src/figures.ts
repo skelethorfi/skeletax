@@ -50,6 +50,22 @@ export interface FigureYear {
   expenses: number;
 }
 
+/** One line of Summ's data-issues summary: what is wrong, how many rows, and what they change in gains or income. */
+export interface DataIssue {
+  type: string;
+  count: number;
+  /** Summ lists only some of the rows when it says more are available. */
+  moreAvailable: boolean;
+  /** Rows that change gains or income, and by how much together. */
+  effectCount: number;
+  effect: number;
+  /** Rows too small to show by default, and their total. */
+  minorCount: number;
+  minorTotal: number;
+  /** Rows with no tax effect yet. */
+  noEffectCount: number;
+}
+
 export interface Figures {
   version: 1;
   takenAt: string;
@@ -59,6 +75,8 @@ export interface Figures {
   timezone: string;
   years: FigureYear[];
   rows: FigureRow[];
+  /** Absent from files written before this was read, or when Summ's summary could not be read. */
+  issues?: DataIssue[];
 }
 
 /** Each tax year from the one holding FIRST_DAY to the one holding `now`: named by the calendar year it ends in. */
@@ -78,6 +96,41 @@ export function taxYears(start: string, timeZone: string, now: number): { year: 
 export function parseComputation(text: string): { status: string; updatedAt: string } {
   const field = (name: string) => text.match(new RegExp(`\\*\\*${name}\\*\\*: (.+)`))?.[1].trim() ?? "";
   return { status: field("Status"), updatedAt: field("Updated at") };
+}
+
+/**
+ * Summ's data-issues summary: a line per issue type, such as
+ * `- **Negative Balance**: 20 issues (more available) — 4 change gains or income by 500.00; 10 minor (30.00 together, effect ≤ 5.00 each)`.
+ * A part this cannot read is an error, so a change in Summ's wording is seen, not read as no issues.
+ */
+export function parseDataIssues(text: string): DataIssue[] {
+  const issues: DataIssue[] = [];
+  for (const line of text.split("\n")) {
+    const head = line.match(/^- \*\*(.+?)\*\*: (\d+) issues?( \(more available\))?(?: — (.*))?$/);
+    if (!head) continue;
+    const issue: DataIssue = {
+      type: head[1],
+      count: Number(head[2]),
+      moreAvailable: Boolean(head[3]),
+      effectCount: 0,
+      effect: 0,
+      minorCount: 0,
+      minorTotal: 0,
+      noEffectCount: 0,
+    };
+    for (const part of head[4] ? head[4].split("; ") : []) {
+      const effect = part.match(/^(\d+) change gains or income by (-?[\d.]+)$/);
+      const minor = part.match(/^(\d+) minor \((-?[\d.]+) together/);
+      const none = part.match(/^(\d+) with no tax effect yet$/);
+      if (effect) [issue.effectCount, issue.effect] = [Number(effect[1]), Number(effect[2])];
+      else if (minor) [issue.minorCount, issue.minorTotal] = [Number(minor[1]), Number(minor[2])];
+      else if (none) issue.noEffectCount = Number(none[1]);
+      else throw new Error(`figures: a data-issues line is not what this version reads: ${line.slice(0, 200)}`);
+    }
+    issues.push(issue);
+  }
+  if (!issues.length) throw new Error(`figures: no issue lines in Summ's data-issues summary: ${text.slice(0, 200)}`);
+  return issues;
 }
 
 function reportJson(text: string): Record<string, unknown> {
@@ -251,6 +304,14 @@ export async function figures(
     );
   }
 
+  // Summ computes these at its last report refresh, which can lag the computation: a warning, not a check
+  let issues: DataIssue[] | undefined;
+  try {
+    issues = parseDataIssues(await client.callTool("get_data_issues", {}));
+  } catch (error) {
+    console.warn(`Data issues not saved: ${(error as Error).message}`);
+  }
+
   const finishedAt = new Date().toISOString();
   const file = figuresFile(stateDir, finishedAt);
   writeFigures(file, {
@@ -262,6 +323,7 @@ export async function figures(
     timezone: config.timezone,
     years: kept,
     rows,
+    ...(issues ? { issues } : {}),
   });
   const marked = new Set(rows.filter((r) => r.error === ZERO_COST).map((r) => r.sellUid)).size;
   console.log(
@@ -296,7 +358,7 @@ function figuresFile(stateDir: string, time: string): string {
 
 /** Written whole and last, so a figures file means every check passed. */
 function writeFigures(file: string, data: Figures): void {
-  const { rows, years, ...head } = data;
+  const { rows, years, issues, ...head } = data;
   const list = (items: object[]) => items.map((i) => `    ${JSON.stringify(i)}`).join(",\n");
   const text = [
     "{",
@@ -306,7 +368,8 @@ function writeFigures(file: string, data: Figures): void {
     "  ],",
     '  "rows": [',
     list(rows),
-    "  ]",
+    issues ? "  ]," : "  ]",
+    ...(issues ? ['  "issues": [', list(issues), "  ]"] : []),
     "}",
     "",
   ].join("\n");
@@ -453,6 +516,10 @@ export interface Comparison {
     /** The change the parts leave unexplained: rounding, unless the files disagree with their own totals. */
     unexplained: number;
   }[];
+  /** Issue types in either file; empty unless both files have issues. */
+  issues: { type: string; before: DataIssue | null; after: DataIssue | null }[];
+  /** Which files have no issues recorded. */
+  issuesMissing: ("before" | "after")[];
   zeroCost: { leg: DisposalLeg; before: number; after: number; gainBefore: number; gainAfter: number }[];
   gone: DisposalLeg[];
   added: DisposalLeg[];
@@ -570,8 +637,15 @@ export function compareFigures(before: Figures, after: Figures): Comparison {
     x: { before: DisposalLeg; after: DisposalLeg },
     y: { before: DisposalLeg; after: DisposalLeg },
   ) => Math.abs(y.after.gain - y.before.gain) - Math.abs(x.after.gain - x.before.gain);
+  const issueOf = (data: Figures, type: string) => data.issues?.find((i) => i.type === type) ?? null;
+  const issueTypes = [...new Set([...(before.issues ?? []), ...(after.issues ?? [])].map((i) => i.type))];
   return {
     sameComputation: before.computation.updatedAt === after.computation.updatedAt,
+    issues:
+      before.issues && after.issues
+        ? issueTypes.map((t) => ({ type: t, before: issueOf(before, t), after: issueOf(after, t) }))
+        : [],
+    issuesMissing: [...(before.issues ? [] : (["before"] as const)), ...(after.issues ? [] : (["after"] as const))],
     years,
     zeroCost,
     gone: unpaired,
@@ -624,6 +698,34 @@ export function compareMarkdown(c: Comparison, beforeName: string, afterName: st
       out.push(`- **${y.year}: ${signed(y.unexplained)} of the change is on no leg.**`);
   }
   if (moved.length) out.push("");
+
+  out.push("## Data issues", "");
+  if (c.issuesMissing.length) {
+    out.push(`Not recorded in the ${c.issuesMissing.join(" and ")} file: nothing to compare.`, "");
+  } else {
+    out.push(
+      "Summ's counts at its last report refresh, which can lag a recalculation. Effect is the change in gains or income the rows carry.",
+      "",
+      "| Issue | Count before | after | Effect before | after | Minor before | after |",
+      "|---|---|---|---|---|---|---|",
+    );
+    for (const { type, before: b, after: a } of c.issues) {
+      out.push(
+        `| ${type}${a?.moreAvailable || b?.moreAvailable ? " (more available)" : ""} | ${b?.count ?? 0} | ${a?.count ?? 0} | ${money(b?.effect ?? 0)} | ${money(a?.effect ?? 0)} | ${money(b?.minorTotal ?? 0)} | ${money(a?.minorTotal ?? 0)} |`,
+      );
+    }
+    const grew = c.issues.filter(
+      ({ before: b, after: a }) =>
+        (a?.count ?? 0) > (b?.count ?? 0) || Math.abs(a?.effect ?? 0) > Math.abs(b?.effect ?? 0) + CENT,
+    );
+    out.push(
+      "",
+      ...(grew.length
+        ? grew.map((g) => `- **${g.type}** grew: check the rows the apply touched.`)
+        : ["No issue type grew."]),
+      "",
+    );
+  }
 
   const section = (title: string, lines: string[]) => {
     out.push(`## ${title}`, "", ...(lines.length ? lines : ["None."]), "");
