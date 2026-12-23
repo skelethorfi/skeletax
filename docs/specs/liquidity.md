@@ -30,8 +30,8 @@ pending and then withdrawn made no position: it is exported as a refund
 
 Summ has no market price for an LP token. With `referencePrices = "all"`
 (the default) the `ReceiveLpToken` and `ReturnLpToken` rows carry a reference
-price: the USD value of what went in or came out at Midgard's pool prices, per
-unit (`prices.md`).
+price: the USD value of what went in or came out at Midgard's pool prices (a
+frozen pool's coin at its market price), per unit (`prices.md`).
 
 The `Spam` row holds the value of the same assets in an asset Summ does price:
 the first asset's amount times the number of assets (twice the first asset

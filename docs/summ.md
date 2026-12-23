@@ -113,8 +113,8 @@ reference price on those it manages, listed apart in its plan
 ([specs/summ-sync.md](specs/summ-sync.md#prices)).
 
 Copy a value by hand only where a row has no reference price: a token row
-left blank (a Maya liquidity-auction position, one holding an asset Midgard
-has no price for or a token whose pool was frozen, an action that is not `success`,
+left blank (a Maya liquidity-auction position, one holding an asset with no
+price or one whose pool was frozen with no market price found, an action that is not `success`,
 or a row of `all.csv` more than a day outside the run's periods) takes the
 price helper's fiat value, and an unknown token outside a swap takes the
 value of what it was exchanged for. With `referencePrices = "swaps"` in the

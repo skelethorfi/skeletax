@@ -8,7 +8,7 @@ import { RecordStore, type StoreOptions } from "../src/sources/store/RecordStore
 import { SnapshotManifest } from "../src/sources/store/SnapshotManifest.ts";
 import { MidgardService } from "../src/sources/thorchain/MidgardService.ts";
 import { priceKey, PriceSource } from "../src/sources/Prices.ts";
-import { DefiLlamaService } from "../src/sources/defillama/DefiLlamaService.ts";
+import { COINS, DefiLlamaService } from "../src/sources/defillama/DefiLlamaService.ts";
 import { toAsset, toPositionAsset } from "../src/domain/Asset.ts";
 import { readCaseExpected, readCaseInput, runCase, runCaseLayers, toBundle } from "../src/fixtures/GoldenCase.ts";
 import { formatPrice } from "../src/domain/Amount.ts";
@@ -398,6 +398,8 @@ describe("reference prices (docs/specs/prices.md)", () => {
       const rows = runCase({ ...input, ...(await priced(5, 0, marketPrice)) }) as any[];
       return rows.find((row) => row.type === "receive-lp-token");
     };
+    // A plain decimal, however small
+    assert.equal((await priced(5, 0, 0.00000012)).usdPrices!["BTC.BTC"], "0.00000012");
     // (0.00027 BTC at 50000 + 13.5713431 RUNE at 2) / 9.04731548 units
     assert.equal(Number((await token(50000)).referencePricePerUnit).toFixed(6), "4.492237");
     assert.equal((await token()).referencePricePerUnit, undefined);
@@ -422,12 +424,40 @@ describe("reference prices (docs/specs/prices.md)", () => {
     get.mock.restore();
   });
 
+  // A wrong id would price a pool as another coin: each was checked against DefiLlama's answer. Terra's are the
+  // original chain's, not terra-luna-2 (LUNA since May 2022).
+  test("the coin of each pool", () => {
+    assert.deepEqual(COINS, {
+      "ADA.ADA": "cardano",
+      "ARB.ETH": "ethereum",
+      "AVAX.AVAX": "avalanche-2",
+      "BASE.ETH": "ethereum",
+      "BCH.BCH": "bitcoin-cash",
+      "BNB.BNB": "binancecoin",
+      "BSC.BNB": "binancecoin",
+      "BTC.BTC": "bitcoin",
+      "DASH.DASH": "dash",
+      "DOGE.DOGE": "dogecoin",
+      "ETH.ETH": "ethereum",
+      "GAIA.ATOM": "cosmos",
+      "KUJI.KUJI": "kujira",
+      "LTC.LTC": "litecoin",
+      "SOL.SOL": "solana",
+      "TERRA.LUNA": "terra-luna",
+      "TERRA.UST": "terrausd",
+      "TRON.TRX": "tron",
+      "XRD.XRD": "radix",
+      "XRP.XRP": "ripple",
+      "ZEC.ZEC": "zcash",
+    });
+  });
+
   test("a coin's dated price is a store record: none is stored too, and fetched again until its window has passed", async () => {
     const dir = tempDir();
     const service = (options: StoreOptions = {}) =>
       new DefiLlamaService(new RecordStore(dir, options), "https://defillama");
     const get = mock.method(http, "get", async (url: string) =>
-      coinGet(url, url.includes("terra-luna") ? 0.0000001234 : undefined),
+      coinGet(url, url.includes(":terra-luna?") ? 0.0000001234 : undefined),
     );
     const past = 1893456000 - 10 * 365 * 86400;
 

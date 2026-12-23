@@ -219,7 +219,7 @@ to one file (`src/export/summ/files.ts`).
 Each fetch is retried after a transient error (HTTP 5xx or 429, a connection
 reset, a timeout, a DNS failure), waiting 5 s, 20 s and then 60 s
 (`src/sources/Retry.ts`). Every request (Midgard, THORNode, Maya,
-Viewblock, the EVM RPCs, the TCY API) goes through one client
+Viewblock, the EVM RPCs, the TCY API, DefiLlama) goes through one client
 (`src/sources/http.ts`): at most one a second to each host, each host on its
 own budget (Liquify serves THORChain's Midgard and THORNode from one host, so
 they share one; Viewblock, whose quota is small, gets one every 2 s), and one that hangs fails after 60 s. The wait for a slot is

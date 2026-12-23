@@ -24,20 +24,22 @@ The exporter never guesses a price.
 
 `"all"` is the default because it is the more accurate: each row is valued
 at Midgard's price for the action's own 5 minutes, every leg of an action from
-the same source, so an LP or savers add or withdrawal creates no gain or loss
+the same source (but a frozen pool's coin, below), so an LP or savers add or withdrawal creates no gain or loss
 from pricing alone; Summ's own prices are hourly or coarser. It became the
 default in October 2026 (until then `"swaps"`). A store made before then has no
 price records, so an `--offline` or `--replay` run of an earlier run stops on
 the first missing price, with a message saying what to do: set
 `referencePrices = "swaps"` to reproduce such a run's rows, or (offline) run
-online once to fetch the prices. Row IDs are the same under either value
+online once to fetch the prices. The same message stops an `--offline` run on
+a store from before a frozen pool's coin had a price (Frozen pools): run online
+once, or `--replay` the earlier run. Row IDs are the same under either value
 (`periods.md`): the price is not part of the ID.
 
 ## Prices by asset
 
 Every price is USD at the 5-minute Midgard bucket holding the activity's time:
 the value Midgard records for the end of that bucket, so at most five minutes
-after the action.
+after the action. A frozen pool's coin is the one exception (Frozen pools).
 
 | Asset                                                                                    | Price                                                                                                                                                                                                                                                                                                                     | Basis                                                                                                                                  |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +80,9 @@ prices come from the deepest USD pools and are not checked.
 by the coin's CoinGecko id) for the coin, at the end of the bucket like
 the pool's price, taken from the nearest price within 4 hours either side. It
 is observed, but on other markets than the pool. It values every row of the
-pool's asset, and so the position tokens: a withdrawal from a halted pool
+pool's asset, on THORChain and Maya: a send, a fee, what a refund kept, and
+its synths, trade and secured assets, assumed to be worth the coin as they are
+for any pool. So it also values the position tokens: a withdrawal from a halted pool
 gives up its LP token for the RUNE at RUNE's price plus the other asset at its
 market price. Without it the token's disposal would have no proceeds, and
 its whole cost base would be a loss.

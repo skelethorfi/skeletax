@@ -18,7 +18,7 @@ import { Exporter } from "../../src/cli/Exporter.ts";
 import { Viewblock } from "../../src/sources/viewblock/index.ts";
 import { ThornodeV1 } from "../../src/sources/thorchain/ThornodeV1.ts";
 import { MidgardService } from "../../src/sources/thorchain/MidgardService.ts";
-import { DefiLlamaService, getPoolCoin } from "../../src/sources/defillama/DefiLlamaService.ts";
+import { COINS, DefiLlamaService } from "../../src/sources/defillama/DefiLlamaService.ts";
 import { ThornodeService } from "../../src/sources/thorchain/ThornodeService.ts";
 import { CosmosTxService } from "../../src/sources/thorchain/CosmosTxService.ts";
 import { EvmReceipts } from "../../src/sources/evm/EvmReceipts.ts";
@@ -176,7 +176,7 @@ function recordsOf(input: GoldenCaseInput): Map<string, any> {
       });
 
       if (frozen) {
-        const coin = getPoolCoin(key)!;
+        const coin = COINS[key];
         const time = start + 300;
         add("defillama-price", `${coin}.${time}`, {
           coin,
