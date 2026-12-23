@@ -18,6 +18,7 @@ import { Exporter } from "../../src/cli/Exporter.ts";
 import { Viewblock } from "../../src/sources/viewblock/index.ts";
 import { ThornodeV1 } from "../../src/sources/thorchain/ThornodeV1.ts";
 import { MidgardService } from "../../src/sources/thorchain/MidgardService.ts";
+import { DefiLlamaService, getPoolCoin } from "../../src/sources/defillama/DefiLlamaService.ts";
 import { ThornodeService } from "../../src/sources/thorchain/ThornodeService.ts";
 import { CosmosTxService } from "../../src/sources/thorchain/CosmosTxService.ts";
 import { EvmReceipts } from "../../src/sources/evm/EvmReceipts.ts";
@@ -158,18 +159,33 @@ function recordsOf(input: GoldenCaseInput): Map<string, any> {
   const prices = { ...(input.runePriceUsd ? { "THOR.RUNE": input.runePriceUsd } : {}), ...input.usdPrices };
 
   for (const [key, usd] of Object.entries(prices)) {
+    const frozen = input.frozenPools?.includes(key);
+
     if (key === "THOR.RUNE") {
       add("midgard-rune-price", String(start), { ...bucket, runePriceUSD: usd });
     } else {
-      add("midgard-pool-price", `${key}.${start}`, { pool: key, ...bucket, assetPriceUSD: usd });
-      // Swapped on both sides of the bucket, so the price is not frozen
+      // A frozen pool's own price is not in the case, and is not used: any will do
+      add("midgard-pool-price", `${key}.${start}`, { pool: key, ...bucket, assetPriceUSD: frozen ? "1" : usd });
+      // Swapped on both sides of the bucket, unless the case says the pool was frozen
       add("midgard-pool-swaps", `${key}.${start}`, {
         pool: key,
         startTime: String(start),
-        before: "1",
-        after: "1",
+        before: frozen ? "0" : "1",
+        after: frozen ? "0" : "1",
         final: true,
       });
+
+      if (frozen) {
+        const coin = getPoolCoin(key)!;
+        const time = start + 300;
+        add("defillama-price", `${coin}.${time}`, {
+          coin,
+          startTime: String(time),
+          priceUSD: Number(usd),
+          pricedAt: time,
+          final: true,
+        });
+      }
     }
   }
 
@@ -305,6 +321,7 @@ export async function fillStore(configFile: string, cases: Case[], today: Date):
   const store = new CaseStore(exporter.config.storePath, new CaseRecords(cases));
   exporter.viewblock = new Viewblock(store);
   exporter.midgard = new MidgardService(store);
+  exporter.defillama = new DefiLlamaService(store);
   exporter.thornode = new ThornodeService(store);
   exporter.cosmosTxs = new CosmosTxService(store);
   exporter.evmReceipts = new EvmReceipts(store);

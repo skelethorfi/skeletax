@@ -1,0 +1,60 @@
+id: midgard/withdraw.4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+protocol: thorchain
+kind: lp.withdraw
+status: success
+time: 2022-05-20T16:14:31.686Z
+memo: -:TERRA.UST:10000
+legs:
+  - direction: in
+    wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: principal
+    basis: observed
+    amount: "315.85370183"
+    decimals: 8
+  - direction: in
+    wallet: terra18vzl685skfxg8rvnxc4654q3tmneresydggny7
+    asset:
+      notation: TERRA.UST
+      kind: native
+    role: principal
+    basis: observed
+    txid: C6D9DAB5E3A80218A6EE54C6EA9546D92FE19A620D15F9A6E7983F1AD6E61A9C
+    amount: "1380.969405"
+    decimals: 8
+  - direction: out
+    wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+    asset:
+      notation: TERRA.UST
+      kind: position
+      position: lp
+    role: principal
+    basis: observed
+    txid: 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+    amount: "201.37403513"
+    decimals: 8
+  - direction: out
+    wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: gas
+    basis: default
+    txid: 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+    amount: "0.02"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "2.8023684232920028"
+    source: midgard:history.rune
+  - asset:
+      notation: TERRA.UST
+      kind: native
+    usd: "0.0638750245506055"
+    source: defillama:prices.historical
+details:
+  pool: TERRA.UST

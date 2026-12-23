@@ -1,0 +1,71 @@
+{
+  "description": "withdraw success: [] -> [TERRA.LUNA, THOR.RUNE]",
+  "source": "midgard",
+  "wallet": "thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl",
+  "data": {
+    "date": "1653063199849983910",
+    "height": "5644128",
+    "in": [
+      {
+        "address": "thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl",
+        "coins": [],
+        "txID": "E9B9A0B567DA0117145D2E225090E0E9CAA1261D0CBC7A6F7D01F1D50652230F"
+      }
+    ],
+    "metadata": {
+      "withdraw": {
+        "asymmetry": "0",
+        "basisPoints": "10000",
+        "impermanentLossProtection": "246654837",
+        "liquidityUnits": "-12502576944",
+        "memo": "-:TERRA.LUNA:10000",
+        "networkFees": [
+          {
+            "amount": "409651500",
+            "asset": "TERRA.LUNA"
+          },
+          {
+            "amount": "2000000",
+            "asset": "THOR.RUNE"
+          }
+        ]
+      }
+    },
+    "out": [
+      {
+        "address": "thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl",
+        "coins": [
+          {
+            "amount": "10532332103",
+            "asset": "THOR.RUNE"
+          }
+        ],
+        "height": "5644147",
+        "txID": ""
+      },
+      {
+        "address": "terra1sw24545wt5rlz9dxs9wng57rxdt3tdty8j4uv8",
+        "coins": [
+          {
+            "amount": "1653938600",
+            "asset": "TERRA.LUNA"
+          }
+        ],
+        "height": "5644147",
+        "txID": "8C7B452CBAECE49C3CF825B63513BBDB14559AC7D0BF432BFC02451A751A51E6"
+      }
+    ],
+    "pools": [
+      "TERRA.LUNA"
+    ],
+    "status": "success",
+    "type": "withdraw"
+  },
+  "usdPrices": {
+    "TERRA.LUNA": "0.000130756519074793",
+    "THOR.RUNE": "2.8023684232920028"
+  },
+  "frozenPools": [
+    "TERRA.LUNA"
+  ]
+}

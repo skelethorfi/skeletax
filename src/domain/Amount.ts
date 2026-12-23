@@ -35,3 +35,12 @@ export function parseDecimal(text: string): Amount {
   const [, sign, whole, fraction = ""] = match;
   return { base: BigInt(sign + whole + fraction), decimals: fraction.length };
 }
+
+// A price as a plain decimal (no exponent), to 15 significant digits
+export function formatPrice(value: number): string {
+  const digits = Math.min(20, Math.max(0, 14 - Math.floor(Math.log10(Math.abs(value)))));
+  return value
+    .toFixed(digits)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+}

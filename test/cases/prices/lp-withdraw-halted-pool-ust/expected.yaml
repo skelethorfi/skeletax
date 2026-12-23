@@ -1,0 +1,54 @@
+wallet: terra18vzl685skfxg8rvnxc4654q3tmneresydggny7
+timestamp: 2022-05-20T16:14:51.686Z
+type: remove-liquidity
+baseCurrency: USTC
+baseAmount: "1380.969405"
+feeCurrency: ""
+feeAmount: ""
+from: thorchain
+to: terra18vzl685skfxg8rvnxc4654q3tmneresydggny7
+blockchain: TERRA
+description: 3/4 - Remove liquidity USTC from ThorLP.TERRA.USTC (symmetric); 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498; paid out in C6D9DAB5E3A80218A6EE54C6EA9546D92FE19A620D15F9A6E7983F1AD6E61A9C
+referencePricePerUnit: "0.0638750245506055"
+referencePriceCurrency: USD
+id: 2022-05-20T16:14:31.686Z.in.ca27d2f82add
+---
+wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+timestamp: 2022-05-20T16:14:51.686Z
+type: remove-liquidity
+baseCurrency: RUNE
+baseAmount: "315.85370183"
+feeCurrency: ""
+feeAmount: ""
+from: thorchain
+to: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+blockchain: THORChain
+description: 4/4 - Remove liquidity RUNE from ThorLP.TERRA.USTC (symmetric); 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+referencePricePerUnit: "2.8023684232920028"
+referencePriceCurrency: USD
+id: 2022-05-20T16:14:31.686Z.in.4c64b204de04
+---
+wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+timestamp: 2022-05-20T16:14:41.686Z
+type: spam
+baseCurrency: RUNE
+baseAmount: "631.70740366"
+from: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+to: thorchain
+description: 2/4 - Dummy transaction to get market price to then manually apply to the return LP token transaction ThorLP.TERRA.USTC (symmetric); 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+id: 2022-05-20T16:14:31.686Z.price-helper.bd5c7fabd886
+---
+wallet: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+timestamp: 2022-05-20T16:14:31.686Z
+type: return-lp-token
+baseCurrency: ThorLP.TERRA.USTC
+baseAmount: "201.37403513"
+feeCurrency: RUNE
+feeAmount: "0.02"
+from: thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue
+to: thorchain
+blockchain: THORChain
+description: 1/4 - Return LP token to ThorLP.TERRA.USTC (symmetric); 4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498
+referencePricePerUnit: "4.83353225954841"
+referencePriceCurrency: USD
+id: 2022-05-20T16:14:31.686Z.out.f484c8262868

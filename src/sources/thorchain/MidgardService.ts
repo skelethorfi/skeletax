@@ -48,6 +48,11 @@ export function bucketStart(date: Date): number {
   return Math.floor(date.getTime() / 1000 / RUNE_PRICE_INTERVAL) * RUNE_PRICE_INTERVAL;
 }
 
+// The end (Unix seconds) of that bucket: the time of the price Midgard gives for it
+export function bucketEnd(date: Date): number {
+  return bucketStart(date) + RUNE_PRICE_INTERVAL;
+}
+
 function findBucket(intervals: any[], start: number, what: string): any {
   const bucket = intervals.find((item) => Number(item.startTime) === start);
 

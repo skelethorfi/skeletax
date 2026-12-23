@@ -31,7 +31,8 @@ Set `fromDate`, `toDate`, and `frequency` ("monthly", "yearly", "none") for how 
 Set `timezone` (e.g. "Europe/London") so the periods follow your tax year in local time; the default is UTC ([periods](specs/periods.md)).
 
 Every row gets a USD reference price from Midgard where one exists, including the LP and savers position tokens
-Summ cannot price (`referencePrices = "all"`, the default). The first run fetches those prices, at one request a
+Summ cannot price (`referencePrices = "all"`, the default). While a coin's pool is frozen (its chain halted), the price
+is the coin's market price at that time from DefiLlama, which is sent only the coin and the time. The first run fetches those prices, at one request a
 second, and later runs read them from the store. Set `referencePrices = "swaps"` to keep the rows as before October
 2026 (only swaps, liquid bonds of bRUNE and TCY distributions carry one, and no price is fetched), e.g. to replay an earlier run
 with `--offline`. See [reference prices](specs/prices.md).
@@ -66,6 +67,7 @@ environment variables before running:
 - `THORNODE_API_URL`
 - `THORNODE_API_ARCHIVE_URL` (THORChain v1: tx statuses up to its last block, 2024-09-04)
 - `MIDGARD_API_URL`
+- `DEFILLAMA_API_URL` (a coin's market price while its pool is frozen)
 
 ### What a run writes
 

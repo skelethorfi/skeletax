@@ -1,0 +1,54 @@
+wallet: terra1sw24545wt5rlz9dxs9wng57rxdt3tdty8j4uv8
+timestamp: 2022-05-20T16:13:39.849Z
+type: remove-liquidity
+baseCurrency: LUNC
+baseAmount: "16.539386"
+feeCurrency: ""
+feeAmount: ""
+from: thorchain
+to: terra1sw24545wt5rlz9dxs9wng57rxdt3tdty8j4uv8
+blockchain: TERRA
+description: 3/4 - Remove liquidity LUNC from ThorLP.TERRA.LUNC (symmetric); E9B9A0B567DA0117145D2E225090E0E9CAA1261D0CBC7A6F7D01F1D50652230F; paid out in 8C7B452CBAECE49C3CF825B63513BBDB14559AC7D0BF432BFC02451A751A51E6
+referencePricePerUnit: "0.000130756519074793"
+referencePriceCurrency: USD
+id: 2022-05-20T16:13:19.849Z.in.a337cf9cfb6e
+---
+wallet: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+timestamp: 2022-05-20T16:13:39.849Z
+type: remove-liquidity
+baseCurrency: RUNE
+baseAmount: "105.32332103"
+feeCurrency: ""
+feeAmount: ""
+from: thorchain
+to: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+blockchain: THORChain
+description: 4/4 - Remove liquidity RUNE from ThorLP.TERRA.LUNC (symmetric); E9B9A0B567DA0117145D2E225090E0E9CAA1261D0CBC7A6F7D01F1D50652230F
+referencePricePerUnit: "2.8023684232920028"
+referencePriceCurrency: USD
+id: 2022-05-20T16:13:19.849Z.in.0380b7292871
+---
+wallet: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+timestamp: 2022-05-20T16:13:29.849Z
+type: spam
+baseCurrency: RUNE
+baseAmount: "210.64664206"
+from: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+to: thorchain
+description: 2/4 - Dummy transaction to get market price to then manually apply to the return LP token transaction ThorLP.TERRA.LUNC (symmetric); E9B9A0B567DA0117145D2E225090E0E9CAA1261D0CBC7A6F7D01F1D50652230F
+id: 2022-05-20T16:13:19.849Z.price-helper.568863ae77c9
+---
+wallet: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+timestamp: 2022-05-20T16:13:19.849Z
+type: return-lp-token
+baseCurrency: ThorLP.TERRA.LUNC
+baseAmount: "125.02576944"
+feeCurrency: RUNE
+feeAmount: "0.02"
+from: thor1qm2q94gt9k53aw2c9wrj7k6jeppchzeefkqfrl
+to: thorchain
+blockchain: THORChain
+description: 1/4 - Return LP token to ThorLP.TERRA.LUNC (symmetric); E9B9A0B567DA0117145D2E225090E0E9CAA1261D0CBC7A6F7D01F1D50652230F
+referencePricePerUnit: "2.36076860830603"
+referencePriceCurrency: USD
+id: 2022-05-20T16:13:19.849Z.out.24f8869cec03

@@ -125,7 +125,8 @@ describe("a swap paid through an aggregator", () => {
       getRunePrice: async () => ({ runePriceUSD: "1" }),
       getPoolPrice: async (key: string) => (asked.push(key), { assetPriceUSD: "" }),
     } as any;
-    await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(CASE));
+    const defillama = { getPoolCoinPrice: async (pool: string) => void asked.push(pool) } as any;
+    await new PriceSource(new Map([["thorchain", midgard]]), defillama).add(toBundle(CASE));
     assert.deepEqual(asked, []);
   });
 

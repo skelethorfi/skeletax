@@ -54,6 +54,8 @@ export interface GoldenCaseInput {
   runePriceUsd?: string;
   // USD prices at the action's time, by THOR.RUNE, MAYA.CACAO or pool (docs/specs/prices.md)
   usdPrices?: Record<string, string>;
+  // Those of them that are a frozen pool's dated market price
+  frozenPools?: string[];
   // What a TCY claim was for (docs/specs/thorfi-collapse.md)
   tcyClaim?: TcyClaimData;
   // The pending add a Viewblock withdrawal pays back (docs/specs/fees.md, Pending adds that are withdrawn)
@@ -173,6 +175,7 @@ export function toBundle(input: GoldenCaseInput): RawBundle {
     ...(input.nativeFee ? { nativeFee: input.nativeFee } : {}),
     ...(input.runePriceUsd ? { runePriceUsd: input.runePriceUsd } : {}),
     ...(input.usdPrices ? { usdPrices: input.usdPrices } : {}),
+    ...(input.frozenPools ? { frozenPools: input.frozenPools } : {}),
     ...(input.tcyClaim ? { tcyClaim: input.tcyClaim } : {}),
     ...(input.pendingAdd ? { pendingAdd: input.pendingAdd } : {}),
   };
@@ -195,6 +198,7 @@ export function toCaseInput(bundle: RawBundle, description: string): GoldenCaseI
     ...(bundle.nativeFee ? { nativeFee: bundle.nativeFee } : {}),
     ...(bundle.runePriceUsd ? { runePriceUsd: bundle.runePriceUsd } : {}),
     ...(bundle.usdPrices ? { usdPrices: bundle.usdPrices } : {}),
+    ...(bundle.frozenPools ? { frozenPools: bundle.frozenPools } : {}),
     ...(bundle.tcyClaim ? { tcyClaim: bundle.tcyClaim } : {}),
     ...(bundle.pendingAdd ? { pendingAdd: bundle.pendingAdd } : {}),
   };

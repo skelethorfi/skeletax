@@ -4,12 +4,15 @@ import fs from "fs-extra";
 import os from "os";
 import path from "path";
 import { http } from "../src/sources/http.ts";
-import { RecordStore } from "../src/sources/store/RecordStore.ts";
+import { RecordStore, type StoreOptions } from "../src/sources/store/RecordStore.ts";
+import { SnapshotManifest } from "../src/sources/store/SnapshotManifest.ts";
 import { MidgardService } from "../src/sources/thorchain/MidgardService.ts";
 import { priceKey, PriceSource } from "../src/sources/Prices.ts";
+import { DefiLlamaService } from "../src/sources/defillama/DefiLlamaService.ts";
 import { toAsset, toPositionAsset } from "../src/domain/Asset.ts";
-import { readCaseExpected, readCaseInput, runCase, toBundle } from "../src/fixtures/GoldenCase.ts";
-import { formatPrice, withReferencePrice } from "../src/export/summ/prices.ts";
+import { readCaseExpected, readCaseInput, runCase, runCaseLayers, toBundle } from "../src/fixtures/GoldenCase.ts";
+import { formatPrice } from "../src/domain/Amount.ts";
+import { withReferencePrice } from "../src/export/summ/prices.ts";
 import { rujiraStakeRows, rujiraTradeRows } from "../src/export/summ/rujira.ts";
 import { THORCHAIN } from "../src/domain/Protocol.ts";
 import { TaxConfig } from "../src/config/TaxConfig.ts";
@@ -29,6 +32,19 @@ const historyGet =
   };
 
 const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), "tc-ct-prices-"));
+
+// THORChain's prices, from mocked URLs https://midgard/... and https://defillama/...
+const priceSource = (store: RecordStore) =>
+  new PriceSource(
+    new Map([["thorchain", new MidgardService(store, "midgard", "https://midgard")]]),
+    new DefiLlamaService(store, "https://defillama"),
+  );
+
+// DefiLlama's answer to a request for one coin: its price, or none
+const coinGet = (url: string, price?: number) => {
+  const [, time, id] = /historical\/(\d+)\/([^?]+)/.exec(url)!;
+  return { data: { coins: price ? { [id]: { price, timestamp: Number(time) - 20 } } : {} } } as any;
+};
 
 describe("reference prices (docs/specs/prices.md)", () => {
   test("an asset is priced as RUNE, CACAO or its pool; a position is not priced from Midgard", () => {
@@ -99,8 +115,7 @@ describe("reference prices (docs/specs/prices.md)", () => {
       return { data: { intervals: [interval] } } as any;
     });
     const { usdPrices: _, ...input } = readCaseInput("test/cases/prices/lp-add-symmetric");
-    const midgard = new MidgardService(new RecordStore(tempDir()), "midgard", "https://midgard");
-    const bundle = await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(input));
+    const bundle = await priceSource(new RecordStore(tempDir())).add(toBundle(input));
 
     // RUNE has a price; BTC.BTC's '0' (no pool at that time) is no price
     assert.deepEqual(bundle.usdPrices, { "THOR.RUNE": "2.02" });
@@ -116,8 +131,7 @@ describe("reference prices (docs/specs/prices.md)", () => {
     });
     for (const name of ["rujira/fin-swap-rune-to-brune", "rujira/staking-liquid-bond-brune"]) {
       const { usdPrices: _, ...input } = readCaseInput(`test/cases/${name}`);
-      const midgard = new MidgardService(new RecordStore(tempDir()), "midgard", "https://midgard");
-      const bundle = await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(input));
+      const bundle = await priceSource(new RecordStore(tempDir())).add(toBundle(input));
       assert.equal(bundle.usdPrices?.["THOR.BRUNE"], "2.02", name);
       assert.ok(
         get.mock.calls.every((call) => !String(call.arguments[0]).includes("THOR.BRUNE")),
@@ -331,37 +345,128 @@ describe("reference prices (docs/specs/prices.md)", () => {
     });
   });
 
-  test("a pool not swapped in the day before the bucket or the day after has a frozen price: none", async () => {
+  test("a pool not swapped in the day before the bucket or the day after has a frozen price: its coin's dated market price, or none", async () => {
     const input = readCaseInput("test/cases/prices/lp-add-symmetric");
     // The bucket starts at 1738158600: the day before ends there, the day after starts there
     const before = "https://midgard/v2/history/swaps?pool=BTC.BTC&from=1738072200&to=1738158600";
     const after = "https://midgard/v2/history/swaps?pool=BTC.BTC&from=1738158600&to=1738245000";
-    const priced = async (swapsBefore: number, swapsAfter: number) => {
-      const get = mock.method(
-        http,
-        "get",
-        historyGet(
-          (url) => (url.includes("/history/rune") ? { runePriceUSD: "2" } : { assetPriceUSD: "100000" }),
-          (url) => (url === before ? swapsBefore : url === after ? swapsAfter : NaN),
-        ),
+    const asked: string[] = [];
+    const priced = async (swapsBefore: number, swapsAfter: number, marketPrice?: number) => {
+      const midgardGet = historyGet(
+        (url) => (url.includes("/history/rune") ? { runePriceUSD: "2" } : { assetPriceUSD: "100000" }),
+        (url) => (url === before ? swapsBefore : url === after ? swapsAfter : NaN),
       );
-      const midgard = new MidgardService(new RecordStore(tempDir()), "midgard", "https://midgard");
-      const bundle = await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(input));
+      const get = mock.method(http, "get", async (url: string) => {
+        if (url.startsWith("https://defillama/")) {
+          asked.push(url);
+          return coinGet(url, marketPrice);
+        }
+
+        return midgardGet(url);
+      });
+      const bundle = await priceSource(new RecordStore(tempDir())).add(toBundle(input));
       get.mock.restore();
-      return bundle.usdPrices;
+      return { usdPrices: bundle.usdPrices, frozenPools: bundle.frozenPools };
     };
+    const none = { usdPrices: { "THOR.RUNE": "2" }, frozenPools: undefined };
+    const market = { usdPrices: { "BTC.BTC": "50000", "THOR.RUNE": "2" }, frozenPools: ["BTC.BTC"] };
 
     // RUNE is not checked: its price comes from the deepest USD pools
-    assert.deepEqual(await priced(0, 0), { "THOR.RUNE": "2" });
+    assert.deepEqual(await priced(0, 0, 50000), market);
+    assert.deepEqual(await priced(0, 0), none);
     // A halt's first day: swaps before it, none after
-    assert.deepEqual(await priced(5, 0), { "THOR.RUNE": "2" });
+    assert.deepEqual(await priced(5, 0, 50000), market);
+    assert.deepEqual(await priced(5, 0), none);
     // Late in a long halt: none before
-    assert.deepEqual(await priced(0, 5), { "THOR.RUNE": "2" });
-    assert.deepEqual(await priced(1, 1), { "BTC.BTC": "100000", "THOR.RUNE": "2" });
+    assert.deepEqual(await priced(0, 5, 50000), market);
+    // The market price at the end of the bucket, as the pool's
+    assert.deepEqual(
+      [...new Set(asked)],
+      ["https://defillama/prices/historical/1738158900/coingecko:bitcoin?searchWidth=4h"],
+    );
 
-    // The LP token of an add from a frozen pool has no price either
-    const rows = runCase({ ...input, usdPrices: await priced(5, 0) }) as any[];
-    assert.equal(rows.find((row) => row.type === "receive-lp-token").referencePricePerUnit, undefined);
+    // A pool that was swapped keeps its own price: no market price is asked for
+    const calls = asked.length;
+    assert.deepEqual(await priced(1, 1, 50000), {
+      usdPrices: { "BTC.BTC": "100000", "THOR.RUNE": "2" },
+      frozenPools: undefined,
+    });
+    assert.equal(asked.length, calls);
+
+    // The LP token of an add to a frozen pool: what went in at the market price, or no price without one
+    const token = async (marketPrice?: number) => {
+      const rows = runCase({ ...input, ...(await priced(5, 0, marketPrice)) }) as any[];
+      return rows.find((row) => row.type === "receive-lp-token");
+    };
+    // (0.00027 BTC at 50000 + 13.5713431 RUNE at 2) / 9.04731548 units
+    assert.equal(Number((await token(50000)).referencePricePerUnit).toFixed(6), "4.492237");
+    assert.equal((await token()).referencePricePerUnit, undefined);
+  });
+
+  test("a frozen pool's price names its source; a frozen token pool, which has no coin, has none", async () => {
+    const store = new RecordStore(tempDir());
+    const input = readCaseInput("test/cases/prices/lp-withdraw-halted-pool-ust");
+    const { activities } = runCaseLayers(input);
+    assert.deepEqual(
+      activities.flatMap((activity) => activity.prices.map(({ asset, source }) => [asset.notation, source])),
+      [
+        ["THOR.RUNE", "midgard:history.rune"],
+        ["TERRA.UST", "defillama:prices.historical"],
+      ],
+    );
+
+    const get = mock.method(http, "get", async (url: string) => coinGet(url, 1));
+    const service = new DefiLlamaService(store, "https://defillama");
+    assert.equal(await service.getPoolCoinPrice("ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48", 1), undefined);
+    assert.equal(get.mock.calls.length, 0);
+    get.mock.restore();
+  });
+
+  test("a coin's dated price is a store record: none is stored too, and fetched again until its window has passed", async () => {
+    const dir = tempDir();
+    const service = (options: StoreOptions = {}) =>
+      new DefiLlamaService(new RecordStore(dir, options), "https://defillama");
+    const get = mock.method(http, "get", async (url: string) =>
+      coinGet(url, url.includes("terra-luna") ? 0.0000001234 : undefined),
+    );
+    const past = 1893456000 - 10 * 365 * 86400;
+
+    assert.equal(await service().getPoolCoinPrice("TERRA.LUNA", past), 0.0000001234);
+    assert.equal(await service().getPoolCoinPrice("TERRA.UST", past), undefined);
+    await service().getPoolCoinPrice("TERRA.LUNA", past);
+    await service().getPoolCoinPrice("TERRA.UST", past);
+    assert.equal(get.mock.calls.length, 2);
+    assert.equal(await service({ offline: true }).getPoolCoinPrice("TERRA.LUNA", past), 0.0000001234);
+    await assert.rejects(service({ offline: true }).getPoolCoinPrice("BTC.BTC", past), /Offline: nothing stored/);
+
+    const now = Math.floor(Date.now() / 1000);
+    await service().getPoolCoinPrice("TERRA.LUNA", now);
+    await service().getPoolCoinPrice("TERRA.LUNA", now);
+    assert.equal(get.mock.calls.length, 4);
+    get.mock.restore();
+
+    // An answer that is not a price list stops the run
+    const empty = mock.method(http, "get", async () => ({ data: "" }) as any);
+    await assert.rejects(service().getPoolCoinPrice("BTC.BTC", past), /no coins in the answer for bitcoin/);
+    empty.mock.restore();
+  });
+
+  test("replaying a run from before dated prices leaves a frozen pool's price blank, as that run did", async () => {
+    const dir = tempDir();
+    const get = mock.method(http, "get", async (url: string) => coinGet(url, 1));
+    const manifest = new SnapshotManifest();
+    const service = (options: StoreOptions = {}) =>
+      new DefiLlamaService(new RecordStore(dir, options), "https://defillama");
+
+    assert.equal(
+      await service({ replay: new SnapshotManifest() }).getPoolCoinPrice("TERRA.UST", 1500000000),
+      undefined,
+    );
+    await service({ manifest }).getPoolCoinPrice("TERRA.UST", 1500000000);
+    assert.equal(await service({ replay: manifest }).getPoolCoinPrice("TERRA.UST", 1500000000), 1);
+    // A run that did read such prices must hold every one it needs
+    await assert.rejects(service({ replay: manifest }).getPoolCoinPrice("BTC.BTC", 1500000000), /in the replayed run/);
+    get.mock.restore();
   });
 
   test("an action of the last 24 hours is judged on the day before until the day after has ended", async () => {
@@ -378,9 +483,10 @@ describe("reference prices (docs/specs/prices.md)", () => {
           (url) => (Number(/to=(\d+)/.exec(url)![1]) * 1000 <= hourAgo ? swapsBefore : 0),
         ),
       );
-      const midgard = new MidgardService(new RecordStore(tempDir()), "midgard", "https://midgard");
-      const bundle = await new PriceSource(new Map([["thorchain", midgard]])).add(toBundle(recent));
+      const coin = mock.method(DefiLlamaService.prototype, "getPoolCoinPrice", async () => undefined);
+      const bundle = await priceSource(new RecordStore(tempDir())).add(toBundle(recent));
       get.mock.restore();
+      coin.mock.restore();
       return bundle.usdPrices;
     };
 

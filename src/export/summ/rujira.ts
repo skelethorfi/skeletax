@@ -1,10 +1,9 @@
 import type { Activity, Leg } from "../../domain/Activity.ts";
-import { formatAmount } from "../../domain/Amount.ts";
+import { formatAmount, formatPrice } from "../../domain/Amount.ts";
 import { type SummRow, SummRowType } from "./csv/index.ts";
 import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
 import { formatBlockchain, type Protocol } from "../../domain/Protocol.ts";
 import { findLeg, leg, legTrace, plusSeconds, referencePrice } from "./common.ts";
-import { formatPrice } from "./prices.ts";
 
 // Rujira rows (docs/specs/rujira.md): an account bond is a staking deposit; liquid bonds, FIN swaps and merges are trades
 

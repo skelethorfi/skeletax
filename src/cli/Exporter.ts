@@ -49,6 +49,7 @@ import { csvFiles, uploadNotes } from "../export/summ/files.ts";
 import type { Action } from "@xchainjs/xchain-midgard";
 import { midgardActionKey } from "../sources/store/Sources.ts";
 import { PriceSource } from "../sources/Prices.ts";
+import { DefiLlamaService } from "../sources/defillama/DefiLlamaService.ts";
 import type { IWallet } from "../config/IWallet.ts";
 import { addressKey } from "../utils/Address.ts";
 import { InputError } from "../utils/InputError.ts";
@@ -99,6 +100,7 @@ export class Exporter {
   tcyDistribution: TcyDistributionService;
   tcyClaims: TcyClaimService;
   thornodeV1: ThornodeV1;
+  defillama: DefiLlamaService;
   // What the run printed that is worth keeping, written to its folder as summary.md
   report = new RunSummary();
   // Warnings for the end of the run, set by getRows
@@ -158,6 +160,7 @@ export class Exporter {
     this.tcyDistribution = new TcyDistributionService(store);
     this.tcyClaims = new TcyClaimService(store);
     this.thornodeV1 = new ThornodeV1(store);
+    this.defillama = new DefiLlamaService(store);
     this.thorchain = withAssetNames(THORCHAIN, this.config.assets);
     this.otherMidgards = (this.config.protocols ?? ["thorchain"])
       .map((id) => withAssetNames(getProtocol(id), this.config.assets))
@@ -294,6 +297,7 @@ export class Exporter {
         [THORCHAIN.id, this.midgard],
         ...this.otherMidgards.map(({ protocol, midgard }) => [protocol.id, midgard] as [string, MidgardService]),
       ]),
+      this.defillama,
     );
     const day = 24 * 60 * 60 * 1000;
     const from = new Date(this.config.fromDate).getTime() - day;

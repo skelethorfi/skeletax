@@ -29,6 +29,7 @@ test/cases/<group>/<name>/
 | `tokenPayout` | Optional, what an aggregator outbound delivered (`activity.md`, Aggregator payouts)                                         |
 | `depositSwap` | Optional, a savers deposit's swap into the synth: what an L1 wallet sent (`savers.md`)                                      |
 | `usdPrices`   | Optional USD prices at the action's time, by `THOR.RUNE`, `MAYA.CACAO` or pool (`prices.md`); the fixture tool fetches them |
+| `frozenPools` | Optional: the pools in `usdPrices` whose price is their coin's dated market price, as the pool was frozen (`prices.md`)     |
 | `treatment`   | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
 
 `test/GoldenCases.test.ts` runs every case through `runBundle`, the same path the
