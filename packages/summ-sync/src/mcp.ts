@@ -8,6 +8,7 @@ export const READ_TOOLS = [
   "inspect_transaction",
   "get_filter_options",
   "get_tax_report",
+  "get_data_issues",
   "summ_get_latest_portfolio_computation",
 ];
 
