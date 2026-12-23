@@ -107,7 +107,11 @@ export function parseDataIssues(text: string): DataIssue[] {
   const issues: DataIssue[] = [];
   for (const line of text.split("\n")) {
     const head = line.match(/^- \*\*(.+?)\*\*: (\d+) issues?( \(more available\))?(?: — (.*))?$/);
-    if (!head) continue;
+    if (!head) {
+      if (line.startsWith("- **"))
+        throw new Error(`figures: a data-issues line is not what this version reads: ${line.slice(0, 200)}`);
+      continue;
+    }
     const issue: DataIssue = {
       type: head[1],
       count: Number(head[2]),

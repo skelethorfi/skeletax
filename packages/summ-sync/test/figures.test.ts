@@ -661,6 +661,7 @@ test("Summ's data-issues summary is read by issue type", () => {
   assert.deepEqual([issues[2].minorCount, issues[2].noEffectCount], [5, 5]);
   assert.throws(() => parseDataIssues("- **Missing Price**: 3 issues — 8 are odd by 1"), /not what this version reads/);
   assert.throws(() => parseDataIssues("nothing"), /no issue lines/);
+  assert.throws(() => parseDataIssues(`${ISSUES}- **Missing Price**: 1,234 issues`), /not what this version reads/);
 });
 
 test("figures saves the data issues, and a failed read leaves them out without failing", async () => {
