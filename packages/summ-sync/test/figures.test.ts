@@ -12,6 +12,7 @@ import {
   type FigureRow,
   type Figures,
   parseComputation,
+  parseDataIssues,
   runCompare,
   taxYears,
 } from "../src/figures.ts";
@@ -107,7 +108,19 @@ interface Fake {
   expenses?: string | null;
   /** Summary of the whole range, when it differs from the rows. */
   wholeIncome?: number | string | null;
+  /** What get_data_issues answers; "fail" makes the call throw. */
+  issues?: string;
 }
+
+const ISSUES = `# Data Issues Summary
+
+**Total issues found: 12**
+
+- **Missing Price**: 3 issues — 8 change gains or income by 20.00
+- **Negative Balance**: 6 issues (more available) — 4 change gains or income by 500.00; 10 minor (30.00 together, effect ≤ 5.00 each)
+- **Uncategorised Transactions**: 3 issues — 0 change gains or income by 0.00; 5 minor (0.22 together, effect ≤ 0.22 each); 5 with no tax effect yet
+- **Missing Blockchain**: 0 issues
+`;
 
 const apiRow = (over: Record<string, unknown>) => ({
   _id: `r${over.sellUid}${over.buyUid ?? ""}`,
@@ -142,6 +155,10 @@ function fakeSumm(fake: Fake) {
       if (name === "summ_get_latest_portfolio_computation") {
         const [s, u] = status[Math.min(reads++, status.length - 1)].split("|");
         return `- **Status**: ${s}\n- **Updated at**: ${u}\n`;
+      }
+      if (name === "get_data_issues") {
+        if (fake.issues === "fail") throw new Error("down");
+        return fake.issues ?? ISSUES;
       }
       assert.equal(name, "get_tax_report");
       if (args.view === "detailed") {
@@ -218,7 +235,7 @@ test("figures reads only, and each year's summary ends a millisecond before the 
   const client = fakeSumm({});
   await figures(dir, { client, now: NOW });
   const names = new Set(client.calls.map((c) => c.name));
-  assert.deepEqual([...names].sort(), ["get_tax_report", "summ_get_latest_portfolio_computation"]);
+  assert.deepEqual([...names].sort(), ["get_data_issues", "get_tax_report", "summ_get_latest_portfolio_computation"]);
   assert.ok(
     client.calls.some((c) => c.fromDate === "2022-03-31T15:00:00.000Z" && c.toDate === "2023-03-31T14:59:59.999Z"),
   );
@@ -618,4 +635,63 @@ test("apply's note names a state with no figures, counts log lines since, and su
     writeFileSync(file, bad);
     assert.match(figuresNote(dir), /cannot be read/);
   }
+});
+
+test("Summ's data-issues summary is read by issue type", () => {
+  const issues = parseDataIssues(ISSUES);
+  assert.deepEqual(
+    issues.map((i) => [i.type, i.count, i.moreAvailable]),
+    [
+      ["Missing Price", 3, false],
+      ["Negative Balance", 6, true],
+      ["Uncategorised Transactions", 3, false],
+      ["Missing Blockchain", 0, false],
+    ],
+  );
+  assert.deepEqual(issues[1], {
+    type: "Negative Balance",
+    count: 6,
+    moreAvailable: true,
+    effectCount: 4,
+    effect: 500,
+    minorCount: 10,
+    minorTotal: 30,
+    noEffectCount: 0,
+  });
+  assert.deepEqual([issues[2].minorCount, issues[2].noEffectCount], [5, 5]);
+  assert.throws(() => parseDataIssues("- **Missing Price**: 3 issues — 8 are odd by 1"), /not what this version reads/);
+  assert.throws(() => parseDataIssues("nothing"), /no issue lines/);
+  assert.throws(() => parseDataIssues(`${ISSUES}- **Missing Price**: 1,234 issues`), /not what this version reads/);
+});
+
+test("figures saves the data issues, and a failed read leaves them out without failing", async () => {
+  const saved = JSON.parse(readFileSync(await run(stateDir(), {}), "utf8")) as Figures;
+  assert.equal(saved.issues?.length, 4);
+  const failed = JSON.parse(readFileSync(await run(stateDir(), { issues: "fail" }), "utf8")) as Figures;
+  assert.equal(failed.issues, undefined);
+  const odd = JSON.parse(
+    readFileSync(await run(stateDir(), { issues: "- **X**: 1 issue — 1 odd" }), "utf8"),
+  ) as Figures;
+  assert.equal(odd.issues, undefined);
+});
+
+test("compare shows how each issue type moved, and which grew", () => {
+  const [a, b] = [
+    parseDataIssues(ISSUES),
+    parseDataIssues(ISSUES.replace("Missing Price**: 3 issues", "Missing Price**: 4 issues")),
+  ];
+  const c = compareFigures({ ...data([]), issues: a }, { ...data([], LATER), issues: b });
+  assert.deepEqual(c.issuesMissing, []);
+  const text = compareMarkdown(c, "a", "b");
+  assert.match(text, /\| Missing Price \| 3 \| 4 \|/);
+  assert.match(text, /\*\*Missing Price\*\* grew/);
+  assert.doesNotMatch(text, /Negative Balance\*\* grew/);
+  const same = compareMarkdown(compareFigures({ ...data([]), issues: a }, { ...data([], LATER), issues: a }), "a", "b");
+  assert.match(same, /No issue type grew/);
+});
+
+test("compare says so when a file has no issues recorded", () => {
+  const c = compareFigures(data([]), { ...data([], LATER), issues: parseDataIssues(ISSUES) });
+  assert.deepEqual(c.issuesMissing, ["before"]);
+  assert.match(compareMarkdown(c, "a", "b"), /Not recorded in the before file/);
 });
