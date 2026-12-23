@@ -92,7 +92,8 @@ its whole cost base would be a loss.
   and `TERRA.UST` is `terrausd`, the original chain's coins, now LUNC and
   USTC). A frozen token pool has none.
 - A frozen pool with no coin there, or a coin with no price near that time, has
-  no price: its rows, and the position tokens valued from it, stay blank.
+  no price: its rows, and the position tokens valued from it, stay blank. A
+  price once stored is kept if a later fetch finds none.
 - A pool that is not frozen never takes this price, nor does one Midgard has no
   price for.
 - The request names a coin and a time, never an address or a txid.

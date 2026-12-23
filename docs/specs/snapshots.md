@@ -119,13 +119,13 @@ it as a new version (which a run would then use in place of the first).
 Copies are compared oldest first. Each later copy becomes the one used, unless
 it has less in it:
 
-| Case                                                                  | Stored                | Used                                   | Manifest `choice`  |
-| --------------------------------------------------------------------- | --------------------- | -------------------------------------- | ------------------ |
-| One copy                                                              | –                     | it                                     | `only`             |
-| Pending, then finalised                                               | new copy              | the finalised copy                     | `finalised`        |
-| Pruned (THORNode lost the tx or its gas; a Cosmos tx lost its events) | new copy, as evidence | **the earlier, fuller copy**           | `kept-over-pruned` |
-| Changed otherwise (a revision)                                        | new copy              | the new copy, and the run lists it     | `revised`          |
-| In an earlier fetch of the wallet, but not the latest                 | –                     | the earlier copy, and the run lists it | `missing: true`    |
+| Case                                                                                                       | Stored                | Used                                   | Manifest `choice`  |
+| ---------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------------------- | ------------------ |
+| One copy                                                                                                   | –                     | it                                     | `only`             |
+| Pending, then finalised                                                                                    | new copy              | the finalised copy                     | `finalised`        |
+| Pruned (THORNode lost the tx or its gas; a Cosmos tx lost its events), or a dated price answered with none | new copy, as evidence | **the earlier, fuller copy**           | `kept-over-pruned` |
+| Changed otherwise (a revision)                                                                             | new copy              | the new copy, and the run lists it     | `revised`          |
+| In an earlier fetch of the wallet, but not the latest                                                      | –                     | the earlier copy, and the run lists it | `missing: true`    |
 
 Revisions use the new copy (decided 2026-10-03): those seen so far are
 corrections. A filed year is not affected, because it replays its own manifest.

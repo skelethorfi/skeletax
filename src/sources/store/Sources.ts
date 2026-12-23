@@ -173,7 +173,11 @@ export interface CoinPrice {
   final: boolean;
 }
 
-export const COIN_PRICE_RULES: RecordRules<CoinPrice> = RUNE_PRICE_RULES as RecordRules<any>;
+// A later answer with no price is not used over one with a price
+export const COIN_PRICE_RULES: RecordRules<CoinPrice> = {
+  ...(RUNE_PRICE_RULES as RecordRules<any>),
+  completeness: (price) => (price.priceUSD === null ? 0 : 1),
+};
 
 // Viewblock adds each amount's value at today's price (usdNew), which changes on every fetch and would make
 // every fetch look like a change in the source data. It is dropped before a tx is stored; the value at

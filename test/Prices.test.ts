@@ -475,6 +475,17 @@ describe("reference prices (docs/specs/prices.md)", () => {
     assert.equal(get.mock.calls.length, 4);
     get.mock.restore();
 
+    // A price once stored is kept over a later answer with none; a price that comes later is used
+    const later = mock.method(http, "get", async (url: string) =>
+      coinGet(url, url.includes(":terrausd?") ? 0.5 : undefined),
+    );
+    assert.equal(await service({ fetch: "all" }).getPoolCoinPrice("TERRA.LUNA", past), 0.0000001234);
+    assert.equal(await service({ fetch: "all" }).getPoolCoinPrice("TERRA.UST", past), 0.5);
+    assert.equal(later.mock.calls.length, 2);
+    assert.equal(await service({ offline: true }).getPoolCoinPrice("TERRA.LUNA", past), 0.0000001234);
+    assert.equal(await service({ offline: true }).getPoolCoinPrice("TERRA.UST", past), 0.5);
+    later.mock.restore();
+
     // An answer that is not a price list stops the run
     const empty = mock.method(http, "get", async () => ({ data: "" }) as any);
     await assert.rejects(service().getPoolCoinPrice("BTC.BTC", past), /no coins in the answer for bitcoin/);

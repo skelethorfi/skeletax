@@ -95,8 +95,9 @@ categorised the same way, e.g. **Add Liquidity** and **Remove Liquidity**.
 
 ## Missing market prices
 
-Every row whose asset Midgard prices carries Midgard's USD price as a
-reference price, which Summ uses instead of its own market price (swaps: each
+Every row whose asset Midgard prices carries Midgard's USD price (a frozen
+pool's coin its dated market price, [prices.md](specs/prices.md)) as a reference
+price, which Summ uses instead of its own market price (swaps: each
 side's own price). That covers what Summ cannot price itself:
 
 - **Tokens it doesn't know**, e.g. VTHOR received in a swap from RUNE: the
