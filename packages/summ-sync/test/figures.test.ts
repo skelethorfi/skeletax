@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseConfig } from "../src/config.ts";
+import { READ_TOOLS } from "../src/mcp.ts";
 import {
   compareFigures,
   compareMarkdown,
@@ -662,6 +663,12 @@ test("Summ's data-issues summary is read by issue type", () => {
   assert.throws(() => parseDataIssues("- **Missing Price**: 3 issues — 8 are odd by 1"), /not what this version reads/);
   assert.throws(() => parseDataIssues("nothing"), /no issue lines/);
   assert.throws(() => parseDataIssues(`${ISSUES}- **Missing Price**: 1,234 issues`), /not what this version reads/);
+});
+
+test("every tool figures calls is one summ-sync's read client allows", async () => {
+  const client = fakeSumm({});
+  await figures(stateDir(), { client, now: NOW });
+  for (const name of new Set(client.calls.map((c) => c.name as string))) assert.ok(READ_TOOLS.includes(name), name);
 });
 
 test("figures saves the data issues, and a failed read leaves them out without failing", async () => {
