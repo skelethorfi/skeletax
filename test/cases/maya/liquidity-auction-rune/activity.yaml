@@ -25,7 +25,12 @@ legs:
     txid: 067A1E01B6E03E3C597276AFF45E2FB6FAF9B73331042DEF39CC0B82B33A43A4
     amount: "0.02"
     decimals: 8
-prices: []
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "1.4501564373865095"
+    source: midgard:history.rune
 details:
   pool: THOR.RUNE
 ---
@@ -56,7 +61,12 @@ legs:
     txid: 8FB173CDC60F01BF5DCE2334765B7D29A9E67F877E556A2714C2CD3F5C1CAC36
     amount: "0.02"
     decimals: 8
-prices: []
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "1.4465197527569806"
+    source: midgard:history.rune
 details:
   pool: THOR.RUNE
 ---
@@ -116,7 +126,17 @@ legs:
     txid: D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0
     amount: "1205995.11346447"
     decimals: 8
-prices: []
+prices:
+  - asset:
+      notation: MAYA.CACAO
+      kind: native
+    usd: "0.14175981289360517"
+    source: maya-midgard:history.cacao
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "1.6613749949306114"
+    source: midgard:history.rune
 details:
   pool: THOR.RUNE
   side: "1036.55294265"

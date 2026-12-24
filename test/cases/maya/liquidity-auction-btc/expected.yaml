@@ -28,6 +28,8 @@ from: bc1q942qs6e8dwsqq9e7mdtq8yj0en6knhv37j7xdz
 to: mayaprotocol
 blockchain: BTC
 description: "3/5 - Liquidity auction: add 0.05630169 BTC deposited before; EF5727E3576CDCD8494A40B98B48B6203DF3A298FCAEE3B09AAC9593DDE921AA"
+referencePricePerUnit: "30064"
+referencePriceCurrency: USD
 id: 2023-04-17T03:09:14.548Z.out.0c66e925e2a2
 ---
 wallet: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
@@ -39,6 +41,8 @@ from: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 to: mayaprotocol
 blockchain: Mayachain
 description: "2/5 - Liquidity auction: add 11900.5990716627 CACAO to MayaLP.BTC.BTC; EF5727E3576CDCD8494A40B98B48B6203DF3A298FCAEE3B09AAC9593DDE921AA"
+referencePricePerUnit: "0.14175981289360517"
+referencePriceCurrency: USD
 id: 2023-04-17T03:09:14.548Z.out.28d82ae4c4d2
 ---
 wallet: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
@@ -50,4 +54,6 @@ from: mayaprotocol
 to: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 blockchain: Mayachain
 description: "1/5 - Liquidity auction: 11900.5990716627 CACAO supplied by the auction; EF5727E3576CDCD8494A40B98B48B6203DF3A298FCAEE3B09AAC9593DDE921AA"
+referencePricePerUnit: "0.14175981289360517"
+referencePriceCurrency: USD
 id: 2023-04-17T03:09:14.548Z.reward.4034b4dc4c96

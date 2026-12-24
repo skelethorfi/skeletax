@@ -28,9 +28,18 @@ export interface Treatment {
 
 // Activities as rows of Summ's advanced CSV, the same rows the old mappers wrote
 export function exportSumm(activities: Activity[], treatment: Treatment = {}): SummRow[] {
+  // A liquidity auction's deposits, in the same bundle as the position they paid for
+  const auction = {
+    deposits: activities.filter((activity) => activity.kind === "lp.auction.deposit"),
+    treatment: treatment.mayaLiquidityAuction,
+  };
+
   return activities.flatMap((activity) =>
     toRows(activity, withAssetNames(getProtocol(activity.protocol), treatment.assets), treatment).map((row) =>
-      withId((treatment.referencePrices ?? "all") === "all" ? withReferencePrice(row, activity) : row, activity),
+      withId(
+        (treatment.referencePrices ?? "all") === "all" ? withReferencePrice(row, activity, auction) : row,
+        activity,
+      ),
     ),
   );
 }

@@ -17,20 +17,22 @@ test/cases/<group>/<name>/
 
 `input.json`:
 
-| Field         | Meaning                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `description` | What the case covers                                                                                                        |
-| `source`      | `midgard`, `viewblock` or `tcy`                                                                                             |
-| `wallet`      | The wallet being exported (used by the viewblock and tcy mappers)                                                           |
-| `data`        | The Midgard action, Viewblock tx or TCY distribution item, as returned by the API                                           |
-| `protocol`    | Optional, `maya` for a Maya case (default `thorchain`)                                                                      |
-| `thornodeTxs` | Optional related THORNode `tx/status` responses (swaps and switches)                                                        |
-| `cosmosTxs`   | Optional Cosmos txs of a contract action                                                                                    |
-| `tokenPayout` | Optional, what an aggregator outbound delivered (`activity.md`, Aggregator payouts)                                         |
-| `depositSwap` | Optional, a savers deposit's swap into the synth: what an L1 wallet sent (`savers.md`)                                      |
-| `usdPrices`   | Optional USD prices at the action's time, by `THOR.RUNE`, `MAYA.CACAO` or pool (`prices.md`); the fixture tool fetches them |
-| `frozenPools` | Optional: the pools in `usdPrices` whose price is their coin's dated market price, as the pool was frozen (`prices.md`)     |
-| `treatment`   | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
+| Field              | Meaning                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `description`      | What the case covers                                                                                                        |
+| `source`           | `midgard`, `viewblock` or `tcy`                                                                                             |
+| `wallet`           | The wallet being exported (used by the viewblock and tcy mappers)                                                           |
+| `data`             | The Midgard action, Viewblock tx or TCY distribution item, as returned by the API                                           |
+| `protocol`         | Optional, `maya` for a Maya case (default `thorchain`)                                                                      |
+| `thornodeTxs`      | Optional related THORNode `tx/status` responses (swaps and switches)                                                        |
+| `cosmosTxs`        | Optional Cosmos txs of a contract action                                                                                    |
+| `tokenPayout`      | Optional, what an aggregator outbound delivered (`activity.md`, Aggregator payouts)                                         |
+| `depositSwap`      | Optional, a savers deposit's swap into the synth: what an L1 wallet sent (`savers.md`)                                      |
+| `usdPrices`        | Optional USD prices at the action's time, by `THOR.RUNE`, `MAYA.CACAO` or pool (`prices.md`); the fixture tool fetches them |
+| `frozenPools`      | Optional: the pools in `usdPrices` whose price is their coin's dated market price, as the pool was frozen (`prices.md`)     |
+| `inbounds`         | Optional: the THORChain sends attached to a Maya liquidity auction position, its deposits (`maya.md`)                       |
+| `inboundUsdPrices` | Optional: the USD prices of each of `inbounds` at its own time, in the same order (`prices.md`)                             |
+| `treatment`        | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
 
 `test/GoldenCases.test.ts` runs every case through `runBundle`, the same path the
 exporter uses, and compares the result with `expected.yaml`. It also compares the activities

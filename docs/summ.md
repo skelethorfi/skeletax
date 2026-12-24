@@ -114,12 +114,17 @@ reference price on those it manages, listed apart in its plan
 ([specs/summ-sync.md](specs/summ-sync.md#prices)).
 
 Copy a value by hand only where a row has no reference price: a token row
-left blank (a Maya liquidity-auction position, one holding an asset with no
+left blank (one holding an asset with no
 price or one whose pool was frozen with no market price found, an action that is not `success`,
 or a row of `all.csv` more than a day outside the run's periods) takes the
 price helper's fiat value, and an unknown token outside a swap takes the
-value of what it was exchanged for. With `referencePrices = "swaps"` in the
+value of what it was exchanged for. A Maya liquidity-auction position left
+blank never takes the helper's value, which is not what it cost: it takes the
+value of the deposits that stayed in it, when they were sent, plus, with
+`mayaLiquidityAuction = "income"`, what the auction supplied
+([specs/maya.md](specs/maya.md#liquidity-auction-2023)). With `referencePrices = "swaps"` in the
 config only swaps (and liquid bonds of bRUNE and TCY distributions) carry one, as before
-October 2026, and every LP token needs the helper's value
+October 2026, and every LP token needs its value by hand: the helper's, except an auction
+position's, as above
 ([specs/prices.md](specs/prices.md)). The old CoinMarketCap price lookup and the `addReferencePrices`
 wallet setting were removed; a config that still sets it gets a warning.

@@ -54,6 +54,9 @@ export interface RawBundle {
   // THORChain sends that are this action's inbounds although no txid links them: a Maya liquidity auction's
   // deposits (docs/specs/maya.md, attachAuctionDeposits)
   inbounds?: Action[];
+  // The USD prices of each of `inbounds` at its own 5-minute bucket, in the same order ({}: none); left out when no
+  // inbound has any (docs/specs/prices.md, Maya liquidity-auction positions)
+  inboundUsdPrices?: Record<string, string>[];
   // A savers deposit's swap into the synth: the Midgard action of the same inbound txid, left pending, whose coin
   // is what an L1 wallet sent (docs/specs/savers.md)
   depositSwap?: Action;
@@ -276,7 +279,7 @@ function isMidgardSend(bundle: RawBundle): boolean {
 // RUNE-side address with the memo '+:THOR.RUNE:<the add's CACAO-side address>…' before the add, become the
 // inbounds of their donate add, and give no send rows. Run after selectSends, which drops refunded deposits.
 export function attachAuctionDeposits(bundles: RawBundle[]): { bundles: RawBundle[]; attached: number } {
-  const deposits = new Map<RawBundle, Action[]>();
+  const deposits = new Map<RawBundle, RawBundle[]>();
   const attached = new Set<RawBundle>();
 
   for (const add of bundles.filter(
@@ -298,17 +301,29 @@ export function attachAuctionDeposits(bundles: RawBundle[]): { bundles: RawBundl
         isAuctionDeposit(bundle.data as Action, runeAddress, mayaAddress, action.date),
     );
     found.forEach((bundle) => attached.add(bundle));
-    deposits.set(
-      add,
-      found.map((bundle) => bundle.data as Action),
-    );
+    deposits.set(add, found);
   }
 
   return {
     bundles: bundles
       .filter((bundle) => !attached.has(bundle))
-      .map((bundle) => (deposits.get(bundle)?.length ? { ...bundle, inbounds: deposits.get(bundle) } : bundle)),
+      .map((bundle) => withDeposits(bundle, deposits.get(bundle) ?? [])),
     attached: attached.size,
+  };
+}
+
+// An auction add with its deposits, and the prices each was given as a send of its own (Exporter.withPrices)
+function withDeposits(add: RawBundle, deposits: RawBundle[]): RawBundle {
+  if (deposits.length === 0) {
+    return add;
+  }
+
+  return {
+    ...add,
+    inbounds: deposits.map((bundle) => bundle.data as Action),
+    ...(deposits.some((bundle) => bundle.usdPrices)
+      ? { inboundUsdPrices: deposits.map((bundle) => bundle.usdPrices ?? {}) }
+      : {}),
   };
 }
 

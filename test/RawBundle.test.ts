@@ -260,6 +260,17 @@ describe("attachAuctionDeposits", () => {
     assert.deepEqual(bundles, [{ ...auctionAdd, inbounds: [deposit.data] }, other]);
   });
 
+  test("keeps the prices each deposit was given as a send, in the order of the deposits", () => {
+    const auctionAdd = bundle("midgard", MAYA, add, "maya");
+    const priced = { ...send("D1", `+:THOR.RUNE:${MAYA}`), usdPrices: { "THOR.RUNE": "2" } };
+    const unpriced = send("D2", `+:THOR.RUNE:${MAYA}`, "1500");
+
+    const [attached] = attachAuctionDeposits([auctionAdd, priced, unpriced]).bundles;
+
+    assert.deepEqual(attached.inbounds, [priced.data, unpriced.data]);
+    assert.deepEqual(attached.inboundUsdPrices, [{ "THOR.RUNE": "2" }, {}]);
+  });
+
   test("leaves a deposit after the add, from another address or to another member", () => {
     const auctionAdd = bundle("midgard", MAYA, add, "maya");
     const sends = [

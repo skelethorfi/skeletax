@@ -143,13 +143,28 @@ token row has none. The price
 helper approximates a symmetric add as twice the first asset; the derived
 price values each side at its own price.
 
-A Maya liquidity-auction position token (`maya.md`) has no reference price:
-its cost depends on `mayaLiquidityAuction`, and its deposits are separate
-actions at other times. The deposit rows (`lp.auction.deposit`) have none
-either, since their time is not the bucket of the auction's action. The
-auction's own rows at its end (the income of what the auction supplied, and
-its add-liquidity rows) are priced like any other row: CACAO income at
-CACAO's price.
+**A Maya liquidity-auction position** (`maya.md`) is valued by its
+`AddLiquidity` rows, each at the price of its own time, divided by the units:
+
+- each deposit found, at RUNE's price when it was sent (its own bucket, not the
+  auction's end);
+- with `mayaLiquidityAuction = "income"`, also what the auction supplied, at the
+  auction's end, as that income is part of the cost.
+
+The token has no price when the deposits were not found (BTC, ETH, USDT and
+USDC, or RUNE sent from a wallet not in the run), when the position's side is
+less than the deposits (what it cost is then not known), or when any of the
+prices is missing. In the first two cases the action's enter-by-hand note says
+what to value it at: the deposits that stayed in the position, when they were
+sent, plus, with `"income"`, what the auction supplied, and not the price
+helper. A missing price gives no note, as for any
+position. A replay of a run from before these prices leaves the token blank
+when a deposit is outside the run's periods, as that run did.
+
+The token has one USD price, at the auction's end, while its deposits were
+weeks earlier: in another currency its cost base differs from the deposits'
+value by the exchange rate's move between the two dates. The deposit rows carry RUNE's price at their own time, and the rows at the
+auction's end are priced like any other: CACAO income at CACAO's price.
 
 ### bRUNE
 
@@ -180,7 +195,8 @@ closes were within a few percent of 1, so RUNE's price is the stand-in.
 - **Price-helper (`Spam`) rows never get one.** Summ prices them from its own
   market data, which is what they are for: the user can compare a position
   token's reference value with the helper's value, and fall back to the
-  helper's value where the two differ.
+  helper's value where the two differ (not for a Maya liquidity-auction
+  position, above).
 - Rows whose asset has no price (above), or whose pool was frozen (no swap in
   the day before the bucket or the day after) with no dated market price for its
   coin, stay blank.
@@ -196,6 +212,8 @@ collects the assets of its legs, and fetches each asset's price once per
 bucket. Only bundles that can give rows are priced: one listing of each
 action (the first wallet's, as `dedupeBundles` keeps), dated inside the run's
 `fromDate`–`toDate` with a day's margin either side for the time zone.
+The deposits of a Maya liquidity auction whose end is inside them are priced
+whatever their date, as the LP token's value needs them.
 So in a run's `all.csv`, which holds every row whatever its date
 (`periods.md`), a row more than a day outside the periods has no price under `"all"`, and
 two runs over different periods can differ in those rows (`run-diff.md`
@@ -204,7 +222,9 @@ Requests are throttled to one a second to each host (`snapshots.md`, Run modes),
 takes a while; later runs read the store. The bundle carries them as `usdPrices` (key: `THOR.RUNE`,
 `MAYA.CACAO`, or the pool, e.g. `BTC.BTC`; value: the USD price); only keys
 that have a price are kept. `frozenPools` lists those of them whose price is a
-frozen pool's dated market price. The interpreter's activity gets them as `prices`
+frozen pool's dated market price. An auction's deposits are priced as the
+sends they are; attached to the auction's bundle, their prices go with them as
+`inboundUsdPrices`, one entry per inbound. The interpreter's activity gets them as `prices`
 (`activity.md`), with their source: `midgard:history.rune`,
 `maya-midgard:history.cacao`, `<midgard>:history.depths` or
 `defillama:prices.historical`.
@@ -229,9 +249,10 @@ price not in the store is an error, like any other cache miss. Midgard's
 history endpoints take times, not heights.
 
 A golden case carries the prices in `input.json` as `usdPrices` (and
-`frozenPools`), and its
+`frozenPools` and `inboundUsdPrices`), and its
 `treatment` sets `referencePrices: "all"` (`fixtures.md`). The fixture tool
-fetches them for every case it adds.
+fetches them for every case it adds, except `inboundUsdPrices`: it attaches no
+auction deposits, so both are added by hand.
 
 ## Summ sync
 

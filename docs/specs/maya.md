@@ -156,6 +156,14 @@ never need it. The rows both choices share (the deposits, the LP token and
 the price-helper) have the same IDs under either, so switching changes
 exactly the `Income` and `AddLiquidity` rows of what the auction supplied.
 
+**Prices** (`prices.md`, Position tokens). Each deposit carries RUNE's price
+when it was sent. The LP token is valued by the deposits at those prices, plus
+what the auction supplied with `"income"`, per unit. Where the deposits were not
+found, or are more than the side, the token's price is blank and the
+enter-by-hand note says what to value it at. Deposits only partly found are
+not noticed: the rest counts as supplied by the auction, so check that every
+deposit has a row.
+
 Golden cases: `maya/liquidity-auction-rune` (RUNE, deposits found),
 `maya/liquidity-auction-btc` and `maya/liquidity-auction-eth` (public
 participants).

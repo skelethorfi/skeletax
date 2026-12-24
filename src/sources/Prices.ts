@@ -6,6 +6,7 @@ import { getProtocol, MAYA, THORCHAIN } from "../domain/Protocol.ts";
 import { interpret } from "../interpret/registry.ts";
 import type { DefiLlamaService } from "./defillama/DefiLlamaService.ts";
 import { getBundleDate, type RawBundle } from "./RawBundle.ts";
+import { midgardActionKey } from "./store/Sources.ts";
 import { bucketEnd, bucketStart, type MidgardService } from "./thorchain/MidgardService.ts";
 
 // Reference prices (docs/specs/prices.md): each asset's USD price at the 5-minute Midgard bucket of its action
@@ -51,20 +52,23 @@ function sourceOf(key: string, protocolSource: string, frozenPools: string[] = [
         : `${protocolSource}:history.depths`;
 }
 
-// The prices a bundle carries (usdPrices), as each activity's prices for the legs they price. Only an activity at
-// the bundle's own bucket gets them (a Maya auction's deposits are at other times).
+// The prices a bundle carries, as each activity's prices for the legs they price. An activity at the bundle's own
+// bucket gets usdPrices; a Maya auction's deposits, at other times, each their own (inboundUsdPrices).
 export function withBundlePrices(activities: Activity[], bundle: RawBundle): Activity[] {
-  const usdPrices = bundle.usdPrices;
-
-  if (!usdPrices) {
-    return activities;
-  }
-
   const bucket = bucketStart(getBundleDate(bundle));
   const protocolSource = bundle.protocol === THORCHAIN.id ? "midgard" : `${bundle.protocol}-midgard`;
+  const ofInbound = new Map(
+    (bundle.inbounds ?? []).map((send, i) => [`midgard/${midgardActionKey(send)}`, bundle.inboundUsdPrices?.[i]]),
+  );
 
   return activities.map((activity) => {
-    if (bucketStart(activity.time) !== bucket) {
+    const usdPrices = ofInbound.has(activity.id)
+      ? ofInbound.get(activity.id)
+      : bucketStart(activity.time) === bucket
+        ? bundle.usdPrices
+        : undefined;
+
+    if (!usdPrices) {
       return activity;
     }
 

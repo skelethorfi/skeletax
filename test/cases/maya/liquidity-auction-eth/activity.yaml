@@ -45,7 +45,17 @@ legs:
     txid: 4B0A6F2299E84841A89F99B0F066CE7E6BC400A60906A1925738B3CC4F1D97CD
     amount: "1482139.03175001"
     decimals: 8
-prices: []
+prices:
+  - asset:
+      notation: MAYA.CACAO
+      kind: native
+    usd: "0.14175981289360517"
+    source: maya-midgard:history.cacao
+  - asset:
+      notation: ETH.ETH
+      kind: native
+    usd: "2091.2"
+    source: defillama:prices.historical
 details:
   pool: ETH.ETH
   side: "1.00315128"
