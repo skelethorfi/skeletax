@@ -514,6 +514,33 @@ describe("reference prices (docs/specs/prices.md)", () => {
     });
   });
 
+  test("a dated price later answered with none is used, and not fetched again once that answer is final", async (t) => {
+    const time = 1893456000;
+    t.mock.timers.enable({ apis: ["Date"], now: (time + 3600) * 1000 });
+    const log = t.mock.method(console, "log", () => {});
+    const dir = tempDir();
+    const price = (options: StoreOptions = {}) =>
+      new DefiLlamaService(new RecordStore(dir, options), "https://defillama").getPoolCoinPrice("BTC.BTC", time);
+    let answer: number | undefined = 50000;
+    const get = t.mock.method(http, "get", async (url: string) => coinGet(url, answer));
+
+    assert.equal(await price(), 50000);
+    answer = undefined;
+    // None, but a nearer price can still come: asked again
+    assert.equal(await price(), 50000);
+    assert.match(log.mock.calls[0].arguments[0], /less in it \(pruned, or no price\)/);
+    t.mock.timers.setTime((time + 5 * 3600) * 1000);
+    assert.equal(await price(), 50000);
+    assert.equal(get.mock.calls.length, 3);
+
+    // None for good
+    assert.equal(await price(), 50000);
+    assert.equal(await price({ fetch: "stuck" }), 50000);
+    assert.equal(get.mock.calls.length, 3);
+    assert.equal(await price({ fetch: "all" }), 50000);
+    assert.equal(get.mock.calls.length, 4);
+  });
+
   test("a coin's dated price is a store record: none is stored too, and fetched again until its window has passed", async () => {
     const dir = tempDir();
     const service = (options: StoreOptions = {}) =>

@@ -145,7 +145,8 @@ pruned, and the store keeps the earlier copy either way, so a default run
 leaves it alone. `--refetch-all` checks every record, e.g. before filing a
 year, to see what the sources have changed since. A pending one (a stage not
 completed) is fetched again on every run, until a finalised copy is stored or it
-is stuck.
+is stuck. A dated coin price is settled by its first final answer, even if that
+is none and an earlier price is the copy used (`prices.md`).
 
 A THORNode tx status or a Viewblock inbound (`fees.md`) is stuck when it is still pending `pendingStuckDays`
 (config, default 30) after the date of the action it belongs to. A default run
@@ -265,7 +266,7 @@ manifest from an earlier layout is refused, as its paths no longer exist):
   warning for each; any other record missing from the manifest is an error.
 
 The run prints a summary: records fetched (new, changed, unchanged), and
-records finalised, revised, kept over a pruned copy, or missing. It lists the
+records finalised, revised, kept over a copy with less in it, or missing. It lists the
 records this run found changed, and those the sources no longer return; the
 choices made on earlier runs are in the manifest. A manifest is the snapshot: it points only at copies that never
 change, so `--replay` reproduces the run exactly.

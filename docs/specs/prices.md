@@ -234,7 +234,9 @@ A bucket still open when fetched has a partial price: it is stored as not
 final and fetched again on the next run, however long after (a bucket or
 window always ends, so unlike a pending tx it is never stuck after
 `pendingStuckDays`). The same holds for a swap count whose day after has not
-ended. A pool with no price (`0`, or
+ended. A dated market price is settled by its first final answer: if that is
+none, an earlier price is still the one used (`snapshots.md`), and it is not
+fetched again. A pool with no price (`0`, or
 unknown) is stored too, so a replay does not ask again. With `--offline`, a
 price not in the store is an error, like any other cache miss. Midgard's
 history endpoints take times, not heights.
