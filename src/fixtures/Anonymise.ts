@@ -337,8 +337,8 @@ export class Anonymiser {
       return this.anonymiseReceipt(value);
     }
 
-    // A bundle's prices by asset (docs/specs/prices.md): each a USD price
-    if (key === "usdPrices" && value !== null && typeof value === "object") {
+    // A bundle's prices by asset, and its inbounds' (docs/specs/prices.md): each a USD price
+    if ((key === "usdPrices" || key === "inboundUsdPrices") && value !== null && typeof value === "object") {
       return Object.fromEntries(Object.keys(value).map((asset) => [asset, FIXED_PRICE_USD]));
     }
 

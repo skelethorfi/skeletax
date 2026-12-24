@@ -43,8 +43,15 @@
     "status": "success",
     "type": "addLiquidity"
   },
+  "nativeFee": "2000000",
+  "usdPrices": {
+    "ETH.ETH": "2091.2",
+    "MAYA.CACAO": "0.14175981289360517"
+  },
+  "frozenPools": [
+    "ETH.ETH"
+  ],
   "treatment": {
     "mayaLiquidityAuction": "income"
-  },
-  "nativeFee": "2000000"
+  }
 }

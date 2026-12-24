@@ -278,6 +278,10 @@ describe("Maya liquidity auction", () => {
       rows.filter((row) => row.type === "income").map((row) => row.baseCurrency),
       ["CACAO"],
     );
+    // What the position cost is then not known
+    const token = rows.find((row) => row.type === "receive-lp-token")!;
+    assert.equal(token.referencePricePerUnit, undefined);
+    assert.match(issues[0].message, /The LP token's row has no price/);
   });
 
   const auction = async () => {
@@ -301,6 +305,32 @@ describe("Maya liquidity auction", () => {
     assert.equal(
       poolUnits.map((row) => row.id).every((id) => income.some((other) => other.id === id)),
       true,
+    );
+  });
+
+  test("the LP token is worth its deposits, each at its own time's price, and with 'income' what the auction supplied too", async () => {
+    const rows = await auction();
+    const perUnit = (treatment: "income" | "pool-units") =>
+      Number(rows(treatment).find((row) => row.type === "receive-lp-token")!.referencePricePerUnit);
+    const units = 1205995.11346447;
+    const deposits = 1000 * 1.4501564373865095 + 19.51750656 * 1.4465197527569806;
+    const supplied = (1036.55294265 - 1019.51750656) * 1.6613749949306114 + 12059.9511346447 * 0.14175981289360517;
+
+    assert.ok(Math.abs(perUnit("pool-units") * units - deposits) < 0.0001);
+    assert.ok(Math.abs(perUnit("income") * units - (deposits + supplied)) < 0.0001);
+  });
+
+  test("the LP token has no price when a deposit has none", async () => {
+    const path = await import("path");
+    const { readCaseInput, toBundle } = await import("../src/fixtures/GoldenCase.ts");
+    const input = readCaseInput(path.join(import.meta.dirname, "cases", "maya", "liquidity-auction-rune"));
+    const unpriced = { ...input, inboundUsdPrices: [input.inboundUsdPrices![0], {}] };
+    const { rows } = runBundle(toBundle(unpriced), MAYA, { mayaLiquidityAuction: "pool-units" });
+
+    assert.equal(rows.find((row) => row.type === "receive-lp-token")!.referencePricePerUnit, undefined);
+    assert.deepEqual(
+      rows.filter((row) => row.type === "add-liquidity").map((row) => row.referencePricePerUnit),
+      ["1.4501564373865095", undefined],
     );
   });
 

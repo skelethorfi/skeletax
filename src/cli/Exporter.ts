@@ -286,7 +286,8 @@ export class Exporter {
 
   // With referencePrices = 'all' (the default), each bundle with the USD prices of its legs (docs/specs/prices.md); otherwise the
   // bundles as they are, so a run fetches no price. Only a bundle that can give rows is priced: one listing of each
-  // action, dated inside the run's periods (a day's margin either side, for the time zone).
+  // action, dated inside the run's periods (a day's margin either side, for the time zone); and, whatever their date,
+  // the deposits of a Maya liquidity auction position inside them, which its LP token is valued by.
   async withPrices(bundles: RawBundle[]): Promise<RawBundle[]> {
     if ((this.config.referencePrices ?? "all") !== "all") {
       return bundles;
@@ -302,12 +303,17 @@ export class Exporter {
     const day = 24 * 60 * 60 * 1000;
     const from = new Date(this.config.fromDate).getTime() - day;
     const to = new Date(this.config.toDate).getTime() + 2 * day;
-    const exported = new Set(
-      dedupeBundles(bundles).bundles.filter((bundle) => {
-        const time = getBundleDate(bundle).getTime();
-        return time >= from && time < to;
-      }),
+    const inPeriods = (bundle: RawBundle) => {
+      const time = getBundleDate(bundle).getTime();
+      return time >= from && time < to;
+    };
+    const unique = dedupeBundles(bundles).bundles;
+    const auctionDeposits = new Set<unknown>(
+      attachAuctionDeposits(selectSends(unique).bundles)
+        .bundles.filter(inPeriods)
+        .flatMap((bundle) => bundle.inbounds ?? []),
     );
+    const exported = new Set(unique.filter((bundle) => inPeriods(bundle) || auctionDeposits.has(bundle.data)));
     try {
       // A few at a time, so a slow answer does not hold up the next request (BUNDLE_CONCURRENCY)
       return await mapConcurrent(bundles, BUNDLE_CONCURRENCY, async (bundle) =>

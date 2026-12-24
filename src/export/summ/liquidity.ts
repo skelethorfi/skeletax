@@ -192,6 +192,19 @@ export function auctionDepositRows(activity: Activity, protocol: Protocol): Summ
   ];
 }
 
+// Whether the auction supplied this side (a reward leg of the same asset), not the wallet
+function isSupplied(activity: Activity, item: Leg): boolean {
+  return activity.legs.some((other) => other.role === "reward" && other.asset.notation === item.asset.notation);
+}
+
+// The legs added at the auction's end: what the auction supplied counts with 'income' only
+export function auctionAdds(activity: Activity, treatment: MayaLiquidityAuction): Leg[] {
+  return activity.legs.filter(
+    (item) =>
+      item.role === "principal" && item.direction === "out" && (treatment === "income" || !isSupplied(activity, item)),
+  );
+}
+
 // The auction's end. What the auction supplied (a reward leg): with 'income', an income row, then an add-liquidity
 // row 1 s later; with 'pool-units', nothing, so the position's cost is what was deposited. A side added at the end
 // (deposits not found): an add-liquidity row. Then the position as a receive-LP-token row 10 s later, and the
@@ -213,12 +226,8 @@ export function auctionPositionRows(
   const position = activity.legs.find((item) => item.role === "principal" && item.direction === "in")!;
   const lpToken = getLpTokenName(position.asset.notation, protocol);
   const txId = position.txid ?? "";
-  const isSupplied = (item: Leg) =>
-    activity.legs.some((other) => other.role === "reward" && other.asset.notation === item.asset.notation);
-  const adds = activity.legs.filter(
-    (item) => item.role === "principal" && item.direction === "out" && (treatment === "income" || !isSupplied(item)),
-  );
-  const total = adds.reduce((count, item) => count + (isSupplied(item) ? 2 : 1), 0) + 2;
+  const adds = auctionAdds(activity, treatment);
+  const total = adds.reduce((count, item) => count + (isSupplied(activity, item) ? 2 : 1), 0) + 2;
   let n = 0;
   const rows: SummRow[] = adds.flatMap((item) => {
     const { blockchain, currency } = parseMidgardAsset(item.asset.notation, protocol);

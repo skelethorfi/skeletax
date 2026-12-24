@@ -295,6 +295,42 @@ describe("reference prices (docs/specs/prices.md)", () => {
     get.mock.restore();
   });
 
+  test("a liquidity auction inside the periods has its deposits priced, whatever their date; a send beside them is not", async () => {
+    const dir = tempDir();
+    const config = path.join(dir, "config.toml");
+    fs.writeFileSync(
+      config,
+      'fromDate = "2023-04-01"\ntoDate = "2023-06-30"\nfrequency = "none"\n' +
+        'protocols = ["thorchain", "maya"]\nwallets = []\n',
+    );
+    const get = mock.method(
+      http,
+      "get",
+      historyGet((url) =>
+        url.includes("/history/rune")
+          ? { runePriceUSD: "2" }
+          : url.includes("/history/cacao")
+            ? { cacaoPriceUSD: "0.1" }
+            : { assetPriceUSD: "2" },
+      ),
+    );
+    const { inbounds, inboundUsdPrices, ...input } = readCaseInput("test/cases/maya/liquidity-auction-rune");
+    const { usdPrices, ...auction } = toBundle(input);
+    const deposits = inbounds!.map((data) => ({ ...auction, protocol: "thorchain" as const, data }));
+    const other = structuredClone(deposits[0]);
+    (other.data as any).in[0].txID = "AB".repeat(32);
+    (other.data as any).metadata.send.memo = "";
+    const exporter = new Exporter(config, { today: new Date("2026-10-30T00:00:00Z") });
+    const bundles = await exporter.withPrices([auction, ...deposits, other]);
+    get.mock.restore();
+
+    assert.deepEqual(
+      bundles.slice(1).map((bundle) => bundle.usdPrices),
+      [{ "THOR.RUNE": "2" }, { "THOR.RUNE": "2" }, undefined],
+    );
+    assert.equal(bundles[0].usdPrices?.["MAYA.CACAO"], "0.1");
+  });
+
   test("a run with referencePrices = 'swaps' fetches no price", async () => {
     const dir = tempDir();
     const config = path.join(dir, "config.toml");

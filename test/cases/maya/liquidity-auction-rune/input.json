@@ -133,8 +133,20 @@
       "type": "send"
     }
   ],
+  "nativeFee": "2000000",
+  "usdPrices": {
+    "MAYA.CACAO": "0.14175981289360517",
+    "THOR.RUNE": "1.6613749949306114"
+  },
+  "inboundUsdPrices": [
+    {
+      "THOR.RUNE": "1.4501564373865095"
+    },
+    {
+      "THOR.RUNE": "1.4465197527569806"
+    }
+  ],
   "treatment": {
     "mayaLiquidityAuction": "income"
-  },
-  "nativeFee": "2000000"
+  }
 }

@@ -248,6 +248,7 @@ describe("Anonymiser", () => {
       timestamp: "2025-08-16T22:34:43Z",
       distribution: { date: "1700000000" },
       usdPrices: { "BTC.BTC": "16647.47", "THOR.RUNE": "1.19" },
+      inboundUsdPrices: [{ "THOR.RUNE": "1.45" }, {}],
       frozenPools: ["BTC.BTC"],
     });
 
@@ -264,6 +265,7 @@ describe("Anonymiser", () => {
     );
     assert.equal(out.metadata.swap.inPriceUSD, "1");
     assert.deepEqual(out.usdPrices, { "BTC.BTC": "1", "THOR.RUNE": "1" });
+    assert.deepEqual(out.inboundUsdPrices, [{ "THOR.RUNE": "1" }, {}]);
     assert.deepEqual(out.frozenPools, ["BTC.BTC"]);
     assert.equal(out.timestamp, "2020-12-31T13:00:00Z");
     assert.equal(out.distribution.date, "1609419600");

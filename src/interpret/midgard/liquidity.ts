@@ -213,6 +213,10 @@ function interpretAuction(bundle: RawBundle, protocol: Protocol): { activities: 
     chain === THORCHAIN.nativeChain
       ? `the ${currency} deposits were not found among the wallet's THORChain sends`
       : `the ${currency} deposits were sent on the ${chain} chain, which this tool does not read`;
+  // The token's cost is the deposits' value when they were sent, which is not known here (docs/specs/prices.md)
+  const valueByHand =
+    `The LP token's row has no price: give it the value of what was deposited, when it was sent` +
+    ` (plus, with mayaLiquidityAuction = "income", what the auction supplied), per unit`;
   const issues: Issue[] =
     sends.length === 0
       ? [
@@ -222,7 +226,7 @@ function interpretAuction(bundle: RawBundle, protocol: Protocol): { activities: 
               `Maya liquidity auction (${action.pools[0]}): ${notFound}, so the side, ${sideAmount}, is one add-liquidity row ` +
               `at the auction's end, in the file of ${side.address}. Do not upload that row: in Summ, categorise that wallet's own deposits ` +
               `to Maya's vault (sent before ${getActionDate(action).toISOString().slice(0, 10)}) as the add to the pool instead. ` +
-              `Their total can differ from the side (auction withdrawals, tier rules)`,
+              `Their total can differ from the side (auction withdrawals, tier rules). ${valueByHand}`,
           },
         ]
       : extra < 0n
@@ -231,7 +235,7 @@ function interpretAuction(bundle: RawBundle, protocol: Protocol): { activities: 
               kind: "manual",
               message:
                 `Maya liquidity auction (${action.pools[0]}): the position's side, ${sideAmount}, is less than the deposits found ` +
-                `(${formatAmount(amountOf(sideCoin.asset, deposited))} ${currency}); enter what happened to the difference by hand`,
+                `(${formatAmount(amountOf(sideCoin.asset, deposited))} ${currency}); enter what happened to the difference by hand. ${valueByHand}`,
             },
           ]
         : [];
