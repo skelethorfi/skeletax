@@ -199,7 +199,7 @@ describe("reference prices (docs/specs/prices.md)", () => {
     assert.equal(withReferencePrice(rujiraStakeRows(stake, THORCHAIN)[0], stake).referencePricePerUnit, "2");
   });
 
-  test("a position token has no price when one of its assets has none; the price helper never has one", () => {
+  test("a position token has no price when one of its assets has none", () => {
     const input = readCaseInput("test/cases/prices/lp-add-symmetric");
     const rows = runCase({ ...input, usdPrices: { "BTC.BTC": input.usdPrices!["BTC.BTC"] } }) as any[];
     const priced = Object.fromEntries(
@@ -207,7 +207,6 @@ describe("reference prices (docs/specs/prices.md)", () => {
     );
 
     assert.deepEqual(priced, {
-      "spam RUNE": undefined,
       "receive-lp-token ThorLP.BTC.BTC": undefined,
       "add-liquidity BTC": input.usdPrices!["BTC.BTC"],
       "add-liquidity RUNE": undefined,

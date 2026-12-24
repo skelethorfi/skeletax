@@ -8,7 +8,7 @@ feeAmount: ""
 from: mayaprotocol
 to: thor136tmapkujkwewjncdx3jck2amp4y0twh2nlwxs
 blockchain: THORChain
-description: 3/4 - Remove liquidity RUNE from MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
+description: 2/3 - Remove liquidity RUNE from MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
 id: 2025-10-06T01:34:01.409Z.in.cbca83b3103a
 ---
 wallet: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
@@ -21,18 +21,8 @@ feeAmount: ""
 from: mayaprotocol
 to: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
 blockchain: Mayachain
-description: 4/4 - Remove liquidity CACAO from MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
+description: 3/3 - Remove liquidity CACAO from MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
 id: 2025-10-06T01:34:01.409Z.in.8eafe3e25836
----
-wallet: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
-timestamp: 2025-10-06T01:34:11.409Z
-type: spam
-baseCurrency: CACAO
-baseAmount: "950.2401807738"
-from: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
-to: mayaprotocol
-description: 2/4 - Dummy transaction to get market price to then manually apply to the return LP token transaction MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
-id: 2025-10-06T01:34:01.409Z.price-helper.3ffcf2d54d5f
 ---
 wallet: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
 timestamp: 2025-10-06T01:34:01.409Z
@@ -44,5 +34,5 @@ feeAmount: "0.2"
 from: maya136tmapkujkwewjncdx3jck2amp4y0twh2ypzsq
 to: mayaprotocol
 blockchain: Mayachain
-description: 1/4 - Return LP token to MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
+description: 1/3 - Return LP token to MayaLP.THOR.RUNE (symmetric); F0090B6558270A00B6D228770C7C13F3B7B4F4A7DAA7F80EBA642D0AA7D67E54
 id: 2025-10-06T01:34:01.409Z.out.674df63c3b68

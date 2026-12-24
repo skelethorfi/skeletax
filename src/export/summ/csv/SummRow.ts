@@ -135,7 +135,7 @@ export interface SummRow {
 export interface RowTrace {
   // The store record of the action, e.g. 'midgard/swap.<txid>'; a FIN swap's without its fill hash (the activity id)
   record?: string;
-  // What the row is in the action, e.g. 'trade-out', 'add', 'price-helper'
+  // What the row is in the action, e.g. 'trade-out', 'in', 'gas'
   role: string;
   // The leg's asset as the source names it, e.g. 'BTC.BTC', when the action has a row of this role per asset
   asset?: string;

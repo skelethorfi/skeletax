@@ -14,11 +14,11 @@ export interface CsvFile {
 const NATIVE_ACCOUNTS: Record<string, ProtocolId> = { THOR: "thorchain", MAYA: "maya" };
 
 // Rows no import of an L1 chain can hold (no tx of that chain of their own): an L1 wallet's rows of these types are
-// uploaded into the protocol's account. The same list as summ-sync's PROTOCOL_TYPES (docs/specs/summ-sync.md)
+// uploaded into the protocol's account. The same list as summ-sync's PROTOCOL_TYPES (docs/specs/summ-sync.md), which
+// also has the price helpers of older runs
 export const UPLOAD_TYPES: ReadonlySet<string> = new Set([
   SummRowType.ReceiveLpToken,
   SummRowType.ReturnLpToken,
-  SummRowType.Spam,
   SummRowType.Fee,
   SummRowType.Lost,
 ]);
@@ -93,7 +93,7 @@ export function uploadNotes(names: string[]): string[] {
     ? [
         ...notes,
         `csv/wallets/ (${l1}): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. ` +
-          "Its LP token, price helper, fee and lost rows are already in csv/upload/",
+          "Its LP token, fee and lost rows are already in csv/upload/",
       ]
     : notes;
 }

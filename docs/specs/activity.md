@@ -170,8 +170,8 @@ row of 1 RUNE with a 0.02 RUNE fee: today's row. The interpreter is
 
 ## Not in an activity
 
-- Summ types, the `+10 s` timestamps on receiving legs, the `1/2 -`
-  descriptions and the LP price-helper row: these are Summ's format, so the
+- Summ types, the `+10 s` timestamps on receiving legs, and the `1/2 -`
+  descriptions: these are Summ's format, so the
   Summ exporter adds them.
 - Row IDs and file names: the exporter and the file layout produce them.
 - The wallet being exported: an activity covers every wallet it touches. The

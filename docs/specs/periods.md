@@ -27,8 +27,8 @@ wallets/<from>_<to>_<CHAIN>_<last 5>_<name>.csv           every row of an L1 wal
   protocol a row is of (a `thor1` wallet can start a Maya swap).
 - An L1 wallet (BTC, ETH, ...) is imported by Summ itself. Its `wallets/`
   file holds every row, to categorise that import by; it is not uploaded.
-  Its rows no L1 import can hold (`receive-lp-token`, `return-lp-token`, the
-  `spam` price helpers, a refund's `fee` and `lost`) are also written to an
+  Its rows no L1 import can hold (`receive-lp-token`, `return-lp-token`,
+  a refund's `fee` and `lost`) are also written to an
   upload file per protocol (`thorchain` or `maya`, the action's), named with
   the protocol after the chain. Their copy there has no fee: the fee of such
   a row is the gas of the wallet's request tx, which Summ's import of the
@@ -96,19 +96,19 @@ Each row's `ID` column says what the row is, never its amounts or wording:
     2023-05-24T10:15:31.478Z.out.e2c2d9933761
 
 - **Action time**: the action's own time (UTC), so the rows of one action
-  sort together, also when a row's timestamp is offset (the LP token and
-  price-helper rows are 10 and 20 seconds later).
-- **Role**: what moved, not how the row is exported. A row is named by the
-  leg in its base columns: `out` or `in` for what the wallet sent or
-  received, `reward` for income the protocol paid (e.g. a TCY distribution),
-  `gas` when the network fee is all the row records (a THORName update). A
-  row that records no single leg is `price-helper` (the market-price row of
-  an LP add or withdraw) or `unreturned` (what a refund did not give back,
-  exported as `Fee` or `Lost`). So a change of treatment, e.g. a swap exported
-  as a bridge instead of a trade, a refund's remainder as `Lost` instead of
-  `Fee`, or another naming of trade assets, changes the row's type or
-  currency but not its ID; a row that only one treatment has simply appears
-  or goes.
+  sort together, also when a row's timestamp is offset (an LP
+  token received is 10 seconds later, an asset paid out by a withdrawal 20).
+- **Role**: what moved, not how the row is exported. A row is named by the leg
+  in its base columns: `out` or `in` for what the wallet sent or received,
+  `reward` for income the protocol paid (e.g. a TCY distribution), `gas` when
+  the network fee is all the row records (a THORName update). A row that
+  records no single leg is `unreturned` (what a refund did not give back,
+  exported as `Fee` or `Lost`), or, in runs before late December 2026,
+  `price-helper` (the market-price row of an LP add or withdraw). So a change
+  of treatment, e.g. a swap exported as a bridge instead of a trade, a
+  refund's remainder as `Lost` instead of `Fee`, or another naming of trade
+  assets, changes the row's type or currency but not its ID; a row that only
+  one treatment has simply appears or goes.
 - **Hash**: the first 12 hex digits of SHA-256 over `v1|<record>|<wallet>|
 <role>|<asset>`: the action's store record key (source, type, txid, and
   the contract event or members where they tell actions apart,

@@ -81,8 +81,8 @@ has no rows: the swap's rows already account for what was sent and returned
 
 ### Add liquidity
 
-As THORChain: one `AddLiquidity` row per deposited asset, a
-`ReceiveLpToken` row for `MayaLP.<pool>` and the `Spam` price-helper row. With
+As THORChain: one `AddLiquidity` row per deposited asset and a
+`ReceiveLpToken` row for `MayaLP.<pool>`. With
 two assets, the first must be the native asset (CACAO on Maya).
 
 ### Liquidity auction (2023)
@@ -109,20 +109,20 @@ lists (they are in that wallet's own import in Summ).
 
 **Rows**, RUNE with its deposits found:
 
-| When              | Row                                                                                                   | Amount                                            |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| each deposit      | `AddLiquidity` RUNE, with the deposit's 0.02 RUNE fee                                                 | the deposit                                       |
-| the auction's end | CACAO the auction supplied (below)                                                                    | the add's CACAO side                              |
-| the auction's end | RUNE the auction supplied (below)                                                                     | the add's RUNE side − the deposits, when positive |
-| the auction's end | `ReceiveLpToken` `MayaLP.<pool>`, and the `Spam` price-helper row (the deposited asset's side, twice) | the add's liquidity units                         |
+| When              | Row                                                   | Amount                                            |
+| ----------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| each deposit      | `AddLiquidity` RUNE, with the deposit's 0.02 RUNE fee | the deposit                                       |
+| the auction's end | CACAO the auction supplied (below)                    | the add's CACAO side                              |
+| the auction's end | RUNE the auction supplied (below)                     | the add's RUNE side − the deposits, when positive |
+| the auction's end | `ReceiveLpToken` `MayaLP.<pool>`                      | the add's liquidity units                         |
 
 Another asset, or RUNE whose deposits were not found: the side is an
 `AddLiquidity` row at the auction's end, in that wallet's file, with no fee,
 and the action gets an enter-by-hand note giving the side's amount and the
 file: not to upload that row, but to categorise that wallet's own deposits to
 Maya's vault (in its own import in Summ) as the add, as their total can
-differ from the side. Summ push-back (backlog) can do that categorising. The CACAO side, LP token and
-price-helper rows are as above.
+differ from the side. Summ push-back (backlog) can do that categorising. The CACAO side and LP token
+rows are as above.
 
 When the RUNE side is **less** than the deposits found (an auction
 withdrawal, or a tier rule), the run cannot tell what happened to the rest:
@@ -152,8 +152,7 @@ The key has no default: a run that finds an auction position stops, before
 writing anything, until it is set. `"pool-units"` defers the tax and makes it
 a capital gain, so a default would make that choice, worth an income year's
 timing, for the user. Configs without an auction position
-never need it. The rows both choices share (the deposits, the LP token and
-the price-helper) have the same IDs under either, so switching changes
+never need it. The rows both choices share (the deposits and the LP token) have the same IDs under either, so switching changes
 exactly the `Income` and `AddLiquidity` rows of what the auction supplied.
 
 **Prices** (`prices.md`, Position tokens). Each deposit carries RUNE's price
@@ -241,7 +240,7 @@ Golden cases: `maya/maya-distribution-payout` (balance step) and
 
 ### Withdraw liquidity
 
-As THORChain: `ReturnLpToken`, the `Spam` price-helper row and one
+As THORChain: `ReturnLpToken` and one
 `RemoveLiquidity` row per asset returned, with the native-asset output first.
 The dust inbound used to trigger the withdrawal (e.g. 1e-10 CACAO) is ignored,
 as on THORChain.

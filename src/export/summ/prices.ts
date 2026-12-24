@@ -15,11 +15,11 @@ export interface AuctionContext {
   treatment?: MayaLiquidityAuction;
 }
 
-// The row with the USD price of its leg's asset at the activity's time, when it has none yet. A price helper never
-// gets one: it is there for Summ's own value. A position is valued by what went in or came out, and so is what a TCY
-// claim gave up (a synth, frozen with ThorFi, is worth the TCY paid for it, not its pool's price).
+// The row with the USD price of its leg's asset at the activity's time, when it has none yet. A position is
+// valued by what went in or came out, and so is what a TCY claim gave up (a synth, frozen with ThorFi, is worth the TCY
+// paid for it, not its pool's price).
 export function withReferencePrice(row: SummRow, activity: Activity, auction?: AuctionContext): SummRow {
-  if (row.referencePricePerUnit || !row.trace || row.trace.role === "price-helper") {
+  if (row.referencePricePerUnit || !row.trace) {
     return row;
   }
 

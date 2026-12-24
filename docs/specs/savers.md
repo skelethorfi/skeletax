@@ -23,8 +23,8 @@ the pool, and paid yield in that asset.
 ## Rows
 
 Savers are exported like a liquidity position (`liquidity.md`): an
-`AddLiquidity` or `RemoveLiquidity` row for the asset, a `ReceiveLpToken` or
-`ReturnLpToken` row for the position, and the `Spam` price-helper row. The
+`AddLiquidity` or `RemoveLiquidity` row for the asset, and a `ReceiveLpToken` or
+`ReturnLpToken` row for the position. The
 position token's amount is the `liquidityUnits` Midgard reports, which for
 savers is close to the synth minted.
 
@@ -69,14 +69,13 @@ non-taxable without changing the rows.
 | Position token                                          | `ThorSavers.<chain>.<asset>`, e.g. `ThorSavers.BTC.BTC`, `ThorSavers.ETH.USDC`                                                                                                               | savers units are not pool LP units, so it must differ from `ThorLP.BTC.BTC`; no `/`, which breaks Summ's ledger view; the same `<prefix>.<chain>.<asset>` shape as LP tokens                       |
 | Fee on the deposit                                      | the deposit's inbound fee: L1 gas for an L1 wallet (blank when neither THORNode nor Viewblock has it), 0.02 RUNE for a synth from a THORChain wallet                                         | `fees.md`                                                                                                                                                                                          |
 
-The price-helper row has the asset amount, so it values the position at what
-was sent: the position's cost base. With `referencePrices = "all"` (the default) the
-position token rows carry the value of what went in or came out as a reference
-price (`prices.md`).
+With `referencePrices = "all"` (the default) the position token rows carry the
+value of what went in or came out as a reference price (`prices.md`), so the
+position's cost base is the value of what was sent.
 
 Before October 2026 the token was `ThorLP.BTC/BTC`, a deposit sent from an L1
 wallet was exported as `BTC.BTC` (then the synth's name) and, briefly, with a
-0.02 RUNE fee; until late October 2026 its amount (and the price helper's) was
+0.02 RUNE fee; until late October 2026 its amount was
 the synth minted, and on Maya until November 2026.
 
 An affiliate named in the deposit's memo gets its share as an add of its own,

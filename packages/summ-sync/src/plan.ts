@@ -270,6 +270,18 @@ export const LOOKALIKE_WINDOW = 86400;
 
 const STABLE_ID = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\.[a-z-]+\.[0-9a-f]{12}$/;
 
+// A price helper: the spam row older exports gave beside each LP token row, to read its value from. It counts nothing.
+const HELPER_ID = /\.price-helper\.[0-9a-f]{12}$/;
+const isPriceHelper = (id: string, legs: Leg[]) =>
+  legs.every(
+    (l) =>
+      l.trade === "spamIn" &&
+      (HELPER_ID.test(id) || l.description.includes("Dummy transaction to get market price to then manually apply")),
+  );
+
+/** A description without its place in the action ("2/3 - "): that moves when the exporter adds or drops a row. */
+const unnumbered = (description: string) => description.trim().replace(/^\d+\/\d+ - /, "");
+
 // Change-history labels of the fields the plan edits (inspect_transaction, "## Change History")
 const HISTORY_LABELS: Record<string, string> = {
   trade: "Category",
@@ -464,7 +476,7 @@ function isHandSplit(legs: Leg[], amount: number, gross: number): boolean {
 
 const hasFee = (row: Row) => row.feeAmount !== "" && Number(row.feeAmount) !== 0;
 
-/** Types whose amount never moves on an L1 chain: LP and savers tokens, price helpers, and what a refund kept (on an
+/** Types whose amount never moves on an L1 chain: LP and savers tokens, older runs' price helpers, and what a refund kept (on an
  * L1 file the exporter writes `fee` and `lost` only for that). No import of the L1 holds them, so on an L1 file they
  * are managed (uploaded into the THORChain or Maya account). THORChain and Maya hold these types on chain, so a
  * user who leaves those chains to Summ's import leaves these rows to it too. */
@@ -827,6 +839,10 @@ export function makePlan(input: PlanInput): PlanResult {
   const matched = new Map<string, Leg[]>();
   const legacy: [string, Leg[]][] = [];
   let outOfScope = 0;
+  // A run without price helpers leaves those of older exports in Summ alone: they count nothing. A run that has them
+  // (an older exporter's) matches them as any other row. One kept in an extra folder says nothing about the run.
+  const runHasHelpers = rows.some((r) => !r.extra && HELPER_ID.test(r.id));
+  let helpersLeft = 0;
   const deleteGroup = (summId: string, legs: Leg[], row: Row | null, reason: string) => {
     const actionIds = [...new Set(legs.map((l) => l.actionId))];
     const legIds = legs.map((l) => l.legId);
@@ -847,6 +863,7 @@ export function makePlan(input: PlanInput): PlanResult {
   for (const [id, legs] of groups) {
     if (rowsById.has(id)) matched.set(id, legs);
     else if (!legs.some((l) => inScope(l.timestamp))) outOfScope += legs.length;
+    else if (!runHasHelpers && isPriceHelper(id, legs)) helpersLeft += legs.length;
     else if (STABLE_ID.test(id)) deleteGroup(id, legs, null, "no row in the run");
     else legacy.push([id, legs]);
   }
@@ -1050,7 +1067,7 @@ export function makePlan(input: PlanInput): PlanResult {
       remake("currency changed");
       continue;
     }
-    if (!isAdopted && base.description.trim() !== row.description.trim()) {
+    if (!isAdopted && unnumbered(base.description) !== unnumbered(row.description)) {
       remake("description changed");
       continue;
     }
@@ -2064,6 +2081,7 @@ export function makePlan(input: PlanInput): PlanResult {
     categorisedRows: rows.length - managedRows.length,
     managedLegs: input.legs.filter((l) => managedSources.has(l.source)).length,
     managedLegsOutOfScope: outOfScope,
+    ...(helpersLeft ? { priceHelpersLeft: helpersLeft } : {}),
     matchedRows: matched.size,
     adoptedLegs: plan.adopted.length,
     deletes: plan.delete.length,

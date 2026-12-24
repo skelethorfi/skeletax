@@ -8,7 +8,7 @@ feeAmount: ""
 from: thorchain
 to: bc1qn20y0larf5nq26a0hwjmz5e447s5r2t9cgcwxh
 blockchain: BTC
-description: 3/4 - Remove liquidity BTC from ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6; paid out in 5612D02DCE579800E7846EC8B7DEB3E4E2E289DAA27937A21D4BA64ED9375053
+description: 2/3 - Remove liquidity BTC from ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6; paid out in 5612D02DCE579800E7846EC8B7DEB3E4E2E289DAA27937A21D4BA64ED9375053
 id: 2022-04-08T16:32:51.962Z.in.b561f23b4547
 ---
 wallet: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
@@ -21,18 +21,8 @@ feeAmount: ""
 from: thorchain
 to: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
 blockchain: THORChain
-description: 4/4 - Remove liquidity RUNE from ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6
+description: 3/3 - Remove liquidity RUNE from ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6
 id: 2022-04-08T16:32:51.962Z.in.ebf18b7d0939
----
-wallet: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
-timestamp: 2022-04-08T16:33:01.962Z
-type: spam
-baseCurrency: RUNE
-baseAmount: "10542.77310544"
-from: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
-to: thorchain
-description: 2/4 - Dummy transaction to get market price to then manually apply to the return LP token transaction ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6
-id: 2022-04-08T16:32:51.962Z.price-helper.eb63fced6dd4
 ---
 wallet: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
 timestamp: 2022-04-08T16:32:51.962Z
@@ -44,5 +34,5 @@ feeAmount: "0.02"
 from: thor1ef95h5r7xcvahpw480pacslhutw6t6770phu0z
 to: thorchain
 blockchain: THORChain
-description: 1/4 - Return LP token to ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6
+description: 1/3 - Return LP token to ThorLP.BTC.BTC (symmetric); 3C909D763AC1102872E14FE402D04354AE0691E76D24844E6AB86E05F184B0C6
 id: 2022-04-08T16:32:51.962Z.out.c4bff1a92a84
