@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { parseDecimal } from "../src/domain/Amount.ts";
 import { baseToAssetAmountString } from "../src/utils/Amount.ts";
 
 describe("Amount", () => {
@@ -59,5 +60,14 @@ describe("Amount", () => {
   test("baseToAssetAmountString handles negative amounts", () => {
     const result = baseToAssetAmountString("-1");
     assert.equal(result, "-0.00000001");
+  });
+});
+
+describe("parseDecimal", () => {
+  test("reads a decimal string exactly, with as many decimals as it has", () => {
+    assert.deepEqual(parseDecimal("0.1"), { base: 1n, decimals: 1 });
+    assert.deepEqual(parseDecimal("12"), { base: 12n, decimals: 0 });
+    assert.deepEqual(parseDecimal("-0.00000005"), { base: -5n, decimals: 8 });
+    assert.throws(() => parseDecimal("1e-7"), /Invalid decimal amount/);
   });
 });

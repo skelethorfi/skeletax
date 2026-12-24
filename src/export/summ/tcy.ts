@@ -15,8 +15,8 @@ function feeIfAny(activity: Activity, protocol: Protocol): Pick<SummRow, "feeCur
 }
 
 // A claim: the TCY received, then staked, since a claim stakes it (docs/specs/thorfi-collapse.md). A savers claim
-// gives up the position for the TCY: the position returned, a price helper of the TCY for its value, and the TCY
-// received as what the position paid out. A synth claim gives up the synth held for the TCY, as a trade.
+// gives up the position for the TCY: the position returned, and the TCY received as what the position paid out. A synth
+// claim gives up the synth held for the TCY, as a trade.
 // The claim tx paid the native fee once, whichever entries it paid (docs/specs/thorfi-collapse.md, The claim tx and its fee): its own
 // row, on the action that carries the gas leg, and none on the claim's rows
 export function tcyClaimRows(activity: Activity, protocol: Protocol): SummRow[] {
@@ -59,7 +59,7 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
     blockchain: protocol.blockchain,
     // Its own role: the same leg as the receive, another row
     trace: { ...legTrace(tcy), role: "stake" },
-    description: `${position ? "4/4" : "2/2"} - Stake ${amount} TCY claimed (a claim stakes it); ${txid}`,
+    description: `${position ? "3/3" : "2/2"} - Stake ${amount} TCY claimed (a claim stakes it); ${txid}`,
   };
 
   if (!position) {
@@ -131,18 +131,7 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
       to: protocol.counterparty,
       blockchain: protocol.blockchain,
       trace: legTrace(position),
-      description: `1/4 - Return LP token ${token} for a TCY claim (ThorFi collapse); ${txid}`,
-    },
-    {
-      wallet: position.wallet,
-      timestamp: plusSeconds(time, 10),
-      type: SummRowType.Spam,
-      baseCurrency: currency,
-      baseAmount: amount,
-      from: position.wallet,
-      to: protocol.counterparty,
-      trace: { role: "price-helper" },
-      description: `2/4 - Dummy transaction to get market price to then manually apply to the return LP token transaction ${token}; ${txid}`,
+      description: `1/3 - Return LP token ${token} for a TCY claim (ThorFi collapse); ${txid}`,
     },
     {
       wallet: tcy.wallet,
@@ -154,7 +143,7 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
       to: tcy.wallet,
       blockchain: protocol.blockchain,
       trace: legTrace(tcy),
-      description: `3/4 - Claim ${amount} TCY for ${token} of address ${claimedFor} (ThorFi collapse); ${txid}`,
+      description: `2/3 - Claim ${amount} TCY for ${token} of address ${claimedFor} (ThorFi collapse); ${txid}`,
     },
     staked,
   ];

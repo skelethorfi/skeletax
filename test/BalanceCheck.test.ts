@@ -42,7 +42,7 @@ describe("balance check: amounts", () => {
 });
 
 describe("balance check: holdings from rows", () => {
-  test("a symmetric add: the RUNE and its fee leave the THORChain wallet, the LP units arrive; the price helper moves nothing", () => {
+  test("a symmetric add: the RUNE and its fee leave the THORChain wallet, the LP units arrive", () => {
     const holdings = computeHoldings(caseRows("liquidity/add-btc-rune-symmetric"));
 
     assert.deepEqual(held(holdings, "thor1svp82fwx0lh80cakfg5gglgdkrnkh4yx3atcpn"), {

@@ -1,5 +1,5 @@
 import type { Activity, Leg } from "../../domain/Activity.ts";
-import { type Amount, formatAmount, parseDecimal } from "../../domain/Amount.ts";
+import { formatAmount } from "../../domain/Amount.ts";
 import { type SummRow, SummRowType } from "./csv/index.ts";
 import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
 import { toPositionAsset } from "../../domain/Asset.ts";
@@ -10,17 +10,6 @@ import type { MayaLiquidityAuction } from "../../config/ITaxConfig.ts";
 
 // Summ needs a wallet for every row; an old deposit can have none
 const MISSING_ADDRESS = "MISSING-DEPOSIT-ADDRESS";
-
-// Summ does not price the position token, so a spam row carries the value of what went in or came out, to
-// copy onto the token row by hand (docs/specs/liquidity.md): the first asset's amount times the number of assets,
-// exact, in the same format as every other amount.
-function priceHelper(first: SummRow, amount: Amount, count: number): { currency: string; amount: string } {
-  return { currency: first.baseCurrency, amount: times(amount, count) };
-}
-
-function times({ base, decimals }: Amount, count: number): string {
-  return formatAmount({ base: base * BigInt(count), decimals });
-}
 
 // The fee columns of a principal leg: the gas leg that follows it, blank when none (docs/specs/fees.md)
 function feeFor(activity: Activity, item: Leg, protocol: Protocol): Pick<SummRow, "feeCurrency" | "feeAmount"> {
@@ -46,14 +35,13 @@ function describe(activity: Activity, assetCount: number): string {
   return activity.kind.startsWith("savers") ? "savers" : assetCount === 2 ? "symmetric" : "asymmetric";
 }
 
-// Each deposit as an add-liquidity row with its own fee, the position as a receive-LP-token row 10 s later,
-// and the price-helper row 20 s later
+// Each deposit as an add-liquidity row with its own fee, and the position as a receive-LP-token row 10 s later
 export function addLiquidityRows(activity: Activity, protocol: Protocol): SummRow[] {
   const deposits = activity.legs.filter((item) => item.role === "principal" && item.direction === "out");
   const position = activity.legs.find((item) => item.role === "principal" && item.direction === "in")!;
   const lpToken = getLpTokenName(position.asset.notation, protocol);
   const symmetry = describe(activity, deposits.length);
-  const total = deposits.length + 2;
+  const total = deposits.length + 1;
   const txId = deposits[0].txid ?? "";
   const receiver = position.wallet || MISSING_ADDRESS;
 
@@ -75,39 +63,24 @@ export function addLiquidityRows(activity: Activity, protocol: Protocol): SummRo
       description: `${i + 1}/${total} - Add liquidity ${currency} to ${lpToken} (${symmetry}); ${txId}${sentNote(deposit, txId)}`,
     };
   });
-  const quote = priceHelper(rows[0], deposits[0].amount, deposits.length);
-
-  rows.push(
-    {
-      wallet: receiver,
-      timestamp: plusSeconds(activity.time, 10),
-      type: SummRowType.ReceiveLpToken,
-      baseCurrency: lpToken,
-      baseAmount: formatAmount(position.amount),
-      from: protocol.counterparty,
-      to: receiver,
-      blockchain: protocol.blockchain,
-      trace: legTrace(position),
-      description: `${total - 1}/${total} - Receive LP token from ${lpToken} (${symmetry}); ${txId}`,
-    },
-    {
-      wallet: receiver,
-      timestamp: plusSeconds(activity.time, 20),
-      type: SummRowType.Spam,
-      baseCurrency: quote.currency,
-      baseAmount: quote.amount,
-      from: protocol.counterparty,
-      to: receiver,
-      trace: { role: "price-helper" },
-      description: `${total}/${total} - Dummy transaction to get market price to then manually apply to the receive LP token transaction ${lpToken} (${symmetry}); ${txId}`,
-    },
-  );
+  rows.push({
+    wallet: receiver,
+    timestamp: plusSeconds(activity.time, 10),
+    type: SummRowType.ReceiveLpToken,
+    baseCurrency: lpToken,
+    baseAmount: formatAmount(position.amount),
+    from: protocol.counterparty,
+    to: receiver,
+    blockchain: protocol.blockchain,
+    trace: legTrace(position),
+    description: `${total}/${total} - Receive LP token from ${lpToken} (${symmetry}); ${txId}`,
+  });
 
   return rows.reverse();
 }
 
-// The position as a return-LP-token row carrying the request's fee, the price-helper row 10 s later, and each
-// asset paid out as a remove-liquidity row 20 s later (the native asset first)
+// The position as a return-LP-token row carrying the request's fee, and each asset paid out as a remove-liquidity row
+// 20 s later (the native asset first)
 export function withdrawRows(activity: Activity, protocol: Protocol): SummRow[] {
   const paidOut = activity.legs.filter((item) => item.role === "principal" && item.direction === "in");
   const position = activity.legs.find((item) => item.role === "principal" && item.direction === "out")!;
@@ -115,7 +88,7 @@ export function withdrawRows(activity: Activity, protocol: Protocol): SummRow[] 
   const ordered = nativeFirst ? paidOut : [...paidOut].reverse();
   const lpToken = getLpTokenName(position.asset.notation, protocol);
   const symmetry = describe(activity, paidOut.length);
-  const total = paidOut.length + 2;
+  const total = paidOut.length + 1;
   const txId = position.txid ?? "";
 
   const removals: SummRow[] = ordered.map((out, i) => {
@@ -137,7 +110,6 @@ export function withdrawRows(activity: Activity, protocol: Protocol): SummRow[] 
       description: `${total - i}/${total} - Remove liquidity ${currency} from ${lpToken} (${symmetry}); ${txId}${paidOutNote(out)}`,
     };
   });
-  const quote = priceHelper(removals[0], ordered[0].amount, paidOut.length);
 
   // Listed request first, then reversed: the rows come out removals first, as they always have
   return [
@@ -153,17 +125,6 @@ export function withdrawRows(activity: Activity, protocol: Protocol): SummRow[] 
       blockchain: protocol.blockchain,
       trace: legTrace(position),
       description: `1/${total} - Return LP token to ${lpToken} (${symmetry}); ${txId}`,
-    },
-    {
-      wallet: position.wallet,
-      timestamp: plusSeconds(activity.time, 10),
-      type: SummRowType.Spam,
-      baseCurrency: quote.currency,
-      baseAmount: quote.amount,
-      from: position.wallet,
-      to: protocol.counterparty,
-      trace: { role: "price-helper" },
-      description: `2/${total} - Dummy transaction to get market price to then manually apply to the return LP token transaction ${lpToken} (${symmetry}); ${txId}`,
     },
     ...removals,
   ].reverse();
@@ -207,8 +168,7 @@ export function auctionAdds(activity: Activity, treatment: MayaLiquidityAuction)
 
 // The auction's end. What the auction supplied (a reward leg): with 'income', an income row, then an add-liquidity
 // row 1 s later; with 'pool-units', nothing, so the position's cost is what was deposited. A side added at the end
-// (deposits not found): an add-liquidity row. Then the position as a receive-LP-token row 10 s later, and the
-// price-helper row 20 s later: the deposited asset's side twice, as the pool is symmetric.
+// (deposits not found): an add-liquidity row. Then the position as a receive-LP-token row 10 s later.
 export function auctionPositionRows(
   activity: Activity,
   protocol: Protocol,
@@ -227,7 +187,7 @@ export function auctionPositionRows(
   const lpToken = getLpTokenName(position.asset.notation, protocol);
   const txId = position.txid ?? "";
   const adds = auctionAdds(activity, treatment);
-  const total = adds.reduce((count, item) => count + (isSupplied(activity, item) ? 2 : 1), 0) + 2;
+  const total = adds.reduce((count, item) => count + (isSupplied(activity, item) ? 2 : 1), 0) + 1;
   let n = 0;
   const rows: SummRow[] = adds.flatMap((item) => {
     const { blockchain, currency } = parseMidgardAsset(item.asset.notation, protocol);
@@ -273,33 +233,19 @@ export function auctionPositionRows(
       { ...add, description: `${++n}/${total} - Liquidity auction: add ${amount} ${currency} to ${lpToken}; ${txId}` },
     ];
   });
-  const side = parseMidgardAsset(activity.details.sideAsset, protocol).currency;
 
-  rows.push(
-    {
-      wallet: position.wallet,
-      timestamp: plusSeconds(activity.time, 10),
-      type: SummRowType.ReceiveLpToken,
-      baseCurrency: lpToken,
-      baseAmount: formatAmount(position.amount),
-      from: protocol.counterparty,
-      to: position.wallet,
-      blockchain: protocol.blockchain,
-      trace: legTrace(position),
-      description: `${total - 1}/${total} - Liquidity auction: receive LP token from ${lpToken}; ${txId}`,
-    },
-    {
-      wallet: position.wallet,
-      timestamp: plusSeconds(activity.time, 20),
-      type: SummRowType.Spam,
-      baseCurrency: side,
-      baseAmount: times(parseDecimal(activity.details.side), 2),
-      from: protocol.counterparty,
-      to: position.wallet,
-      trace: { role: "price-helper" },
-      description: `${total}/${total} - Dummy transaction to get market price to then manually apply to the receive LP token transaction ${lpToken} (liquidity auction: the ${side} side, ${activity.details.side} ${side}, twice); ${txId}`,
-    },
-  );
+  rows.push({
+    wallet: position.wallet,
+    timestamp: plusSeconds(activity.time, 10),
+    type: SummRowType.ReceiveLpToken,
+    baseCurrency: lpToken,
+    baseAmount: formatAmount(position.amount),
+    from: protocol.counterparty,
+    to: position.wallet,
+    blockchain: protocol.blockchain,
+    trace: legTrace(position),
+    description: `${total}/${total} - Liquidity auction: receive LP token from ${lpToken}; ${txId}`,
+  });
 
   return rows.reverse();
 }

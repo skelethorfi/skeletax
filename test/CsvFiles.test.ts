@@ -122,7 +122,7 @@ describe("CSV file layout", () => {
       const rows = [
         btc("2030-01-02T00:00:00.000Z", "bridge-trade-out", "thorchain"),
         btc("2030-01-02T00:00:20.000Z", "receive-lp-token", "thorchain"),
-        btc("2030-01-02T00:00:20.000Z", "spam", "thorchain"),
+        btc("2030-01-02T00:00:20.000Z", "lost", "thorchain"),
         btc("2030-01-03T00:00:00.000Z", "add-liquidity", "maya"),
         btc("2030-01-03T00:00:20.000Z", "receive-lp-token", "maya"),
         btc("2030-01-04T00:00:00.000Z", "return-lp-token", "maya", { feeCurrency: "BTC", feeAmount: "0.0001" }),
@@ -147,7 +147,7 @@ describe("CSV file layout", () => {
 
     test("a row to upload with no protocol, or paying a native fee, is an error", () => {
       assert.throws(
-        () => csvFiles([btc("2030-01-02T00:00:00.000Z", "spam", undefined)], [year], l1),
+        () => csvFiles([btc("2030-01-02T00:00:00.000Z", "lost", undefined)], [year], l1),
         /row has no protocol/,
       );
       const rune = btc("2030-01-02T00:00:00.000Z", "fee", "thorchain", { feeCurrency: "RUNE", feeAmount: "0.02" });
@@ -159,13 +159,14 @@ describe("CSV file layout", () => {
       assert.deepEqual(uploadNotes(csvFiles(rows, [year], l1).files.map((file) => file.name)), [
         "Upload every file in csv/upload/thorchain/ (1) into Summ's THORChain account",
         "csv/wallets/ (1): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. " +
-          "Its LP token, price helper, fee and lost rows are already in csv/upload/",
+          "Its LP token, fee and lost rows are already in csv/upload/",
       ]);
     });
   });
 
   test("the exporter uploads the row types summ-sync manages on an L1 file, and no others", () => {
-    assert.deepEqual([...UPLOAD_TYPES].sort(), [...PROTOCOL_TYPES].sort());
+    // summ-sync also takes the price helpers (spam) in older runs' files
+    assert.deepEqual([...UPLOAD_TYPES, "spam"].sort(), [...PROTOCOL_TYPES].sort());
   });
 
   test("a row in a period with no wallet is an error", () => {

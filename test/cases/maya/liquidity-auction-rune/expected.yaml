@@ -29,16 +29,6 @@ referencePriceCurrency: USD
 id: 2023-03-19T11:49:24.484Z.out.cc35a5bb9356
 ---
 wallet: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
-timestamp: 2023-04-17T03:13:17.319Z
-type: spam
-baseCurrency: RUNE
-baseAmount: "2073.1058853"
-from: mayaprotocol
-to: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
-description: "6/6 - Dummy transaction to get market price to then manually apply to the receive LP token transaction MayaLP.THOR.RUNE (liquidity auction: the RUNE side, 1036.55294265 RUNE, twice); D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
-id: 2023-04-17T03:12:57.319Z.price-helper.e6ee1f3e2ee0
----
-wallet: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 timestamp: 2023-04-17T03:13:07.319Z
 type: receive-lp-token
 baseCurrency: MayaLP.THOR.RUNE
@@ -46,7 +36,7 @@ baseAmount: "1205995.11346447"
 from: mayaprotocol
 to: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 blockchain: Mayachain
-description: "5/6 - Liquidity auction: receive LP token from MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
+description: "5/5 - Liquidity auction: receive LP token from MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
 referencePricePerUnit: "0.00266693249760484"
 referencePriceCurrency: USD
 id: 2023-04-17T03:12:57.319Z.in.508060c148be
@@ -59,7 +49,7 @@ baseAmount: "17.03543609"
 from: thor1zqwtyq5rd2whlm78gveedv2rdta2qcgu87dl07
 to: mayaprotocol
 blockchain: THORChain
-description: "4/6 - Liquidity auction: add 17.03543609 RUNE to MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
+description: "4/5 - Liquidity auction: add 17.03543609 RUNE to MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
 referencePricePerUnit: "1.6613749949306114"
 referencePriceCurrency: USD
 id: 2023-04-17T03:12:57.319Z.out.bb79a2bf1e0e
@@ -72,7 +62,7 @@ baseAmount: "17.03543609"
 from: mayaprotocol
 to: thor1zqwtyq5rd2whlm78gveedv2rdta2qcgu87dl07
 blockchain: THORChain
-description: "3/6 - Liquidity auction: 17.03543609 RUNE supplied by the auction; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
+description: "3/5 - Liquidity auction: 17.03543609 RUNE supplied by the auction; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
 referencePricePerUnit: "1.6613749949306114"
 referencePriceCurrency: USD
 id: 2023-04-17T03:12:57.319Z.reward.1fe08092f33a
@@ -85,7 +75,7 @@ baseAmount: "12059.9511346447"
 from: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 to: mayaprotocol
 blockchain: Mayachain
-description: "2/6 - Liquidity auction: add 12059.9511346447 CACAO to MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
+description: "2/5 - Liquidity auction: add 12059.9511346447 CACAO to MayaLP.THOR.RUNE; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
 referencePricePerUnit: "0.14175981289360517"
 referencePriceCurrency: USD
 id: 2023-04-17T03:12:57.319Z.out.2416a6d32436
@@ -98,7 +88,7 @@ baseAmount: "12059.9511346447"
 from: mayaprotocol
 to: maya1zqwtyq5rd2whlm78gveedv2rdta2qcgu8fnnew
 blockchain: Mayachain
-description: "1/6 - Liquidity auction: 12059.9511346447 CACAO supplied by the auction; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
+description: "1/5 - Liquidity auction: 12059.9511346447 CACAO supplied by the auction; D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0"
 referencePricePerUnit: "0.14175981289360517"
 referencePriceCurrency: USD
 id: 2023-04-17T03:12:57.319Z.reward.1910fa04873b

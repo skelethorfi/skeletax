@@ -114,7 +114,6 @@ describe("liquidity", () => {
 
     assert.equal(row.baseCurrency, "BTC");
     assert.equal(row.baseAmount, "1.002");
-    assert.equal(result.rows.find((row) => row.type === "spam")!.baseAmount, "1.002");
     assert.deepEqual(result.issues, []);
   });
 
@@ -293,14 +292,14 @@ describe("Maya liquidity auction", () => {
     return (mayaLiquidityAuction?: "income" | "pool-units") => runBundle(bundle, MAYA, { mayaLiquidityAuction }).rows;
   };
 
-  test("with 'pool-units', the end gives only the LP token and the price-helper; the deposits and their IDs are as with 'income'", async () => {
+  test("with 'pool-units', the end gives only the LP token; the deposits and their IDs are as with 'income'", async () => {
     const rows = await auction();
     const income = rows("income");
     const poolUnits = rows("pool-units");
 
     assert.deepEqual(
       poolUnits.map((row) => row.type),
-      ["add-liquidity", "add-liquidity", "spam", "receive-lp-token"],
+      ["add-liquidity", "add-liquidity", "receive-lp-token"],
     );
     assert.equal(
       poolUnits.map((row) => row.id).every((id) => income.some((other) => other.id === id)),

@@ -48,8 +48,7 @@ For each folder:
 This imports every transaction of your THORChain and Maya wallets: sends and
 receives, swaps, liquidity, savers and lending. It also imports, for your
 other wallets (BTC, ETH, ...), the rows Summ's import of their chain cannot
-hold: the LP and savers tokens received and returned, the price helper rows,
-and what a refund kept. Those files are named with the protocol after the
+hold: the LP and savers tokens received and returned, and what a refund kept. Those files are named with the protocol after the
 chain (`…_BTC_thorchain_…`). They have no fee: the gas of the wallet's own
 transaction is in Summ's import of that chain.
 
@@ -65,7 +64,7 @@ that row is gone: delete it in Summ by hand (summ-sync does this for you).
 
 Runs before December 2026 put each wallet's file in `csv/` and the
 instructions were to upload only the THORChain and Maya files, so the LP
-tokens, price helpers and kept refunds of your other wallets never reached
+tokens and kept refunds of your other wallets never reached
 Summ. To add them for an earlier period, export that period again and
 upload only the files with a protocol after the chain
 (`csv/upload/*/…_<CHAIN>_thorchain_…` and `…_<CHAIN>_maya_…`). Their
@@ -85,7 +84,7 @@ THORChain, so you categorise their transactions. The exporter writes a file
 of every row of each of your other wallets in `csv/wallets/`, and `all.csv`,
 with a description on each transaction, e.g. `1/2 - Swap 1 BTC to 20 ETH; tx12345`: use them to find
 what each transaction was. A `wallets/` file also lists the rows you uploaded
-from `csv/upload/` (LP tokens, price helpers, kept refunds): they are already
+from `csv/upload/` (LP tokens, kept refunds): they are already
 in Summ, so don't add them by hand.
 
 Swaps are categorised in Summ as **Cross Chain Sell** (from your wallet to
@@ -105,26 +104,35 @@ side's own price). That covers what Summ cannot price itself:
   value of what was sent.
 - **Liquidity and savers positions.** The position token has no market price,
   so the **Receive LP Token** and **Return LP Token** rows carry the value of
-  what went in or came out, per unit. Each add or withdrawal also comes with a
-  `Spam` price-helper row holding the same assets, which Summ prices itself,
-  so its value can be compared with the token's.
+  what went in or came out, per unit.
 
 Rows already in Summ keep the price they were uploaded with. Summ sync sets the
 reference price on those it manages, listed apart in its plan
 ([specs/summ-sync.md](specs/summ-sync.md#prices)).
 
-Copy a value by hand only where a row has no reference price: a token row
-left blank (one holding an asset with no
-price or one whose pool was frozen with no market price found, an action that is not `success`,
-or a row of `all.csv` more than a day outside the run's periods) takes the
-price helper's fiat value, and an unknown token outside a swap takes the
-value of what it was exchanged for. A Maya liquidity-auction position left
-blank never takes the helper's value, which is not what it cost: it takes the
-value of the deposits that stayed in it, when they were sent, plus, with
-`mayaLiquidityAuction = "income"`, what the auction supplied
-([specs/maya.md](specs/maya.md#liquidity-auction-2023)). With `referencePrices = "swaps"` in the
-config only swaps (and liquid bonds of bRUNE and TCY distributions) carry one, as before
-October 2026, and every LP token needs its value by hand: the helper's, except an auction
-position's, as above
-([specs/prices.md](specs/prices.md)). The old CoinMarketCap price lookup and the `addReferencePrices`
+Enter a value by hand only where a row has no reference price:
+
+- **A position token left blank** (one holding an asset with no price or one
+  whose pool was frozen with no market price found, an action that is not
+  `success`, or a row of `all.csv` more than a day outside the run's periods)
+  takes the value of what went in or came out: add up the values of the
+  action's **Add Liquidity** or **Remove Liquidity** rows (for a TCY claim, the
+  TCY received), found by the txid in their descriptions.
+- **A Maya liquidity-auction position left blank** takes the value of the
+  deposits that stayed in it, when they were sent, plus, with
+  `mayaLiquidityAuction = "income"`, what the auction supplied
+  ([specs/maya.md](specs/maya.md#liquidity-auction-2023)).
+- **An unknown token outside a swap** takes the value of what it was exchanged
+  for.
+
+With `referencePrices = "swaps"` in the config only swaps (and liquid bonds of
+bRUNE and TCY distributions) carry a reference price, as before October 2026,
+so every position token needs its value by hand; the default, `"all"`, fills
+them in ([specs/prices.md](specs/prices.md)).
+
+Until late December 2026 each add or withdrawal also came with a `spam`
+price-helper row ("Dummy transaction to get market price…"), to read a value
+from. Those already in Summ count nothing and can stay.
+
+The old CoinMarketCap price lookup and the `addReferencePrices`
 wallet setting were removed; a config that still sets it gets a warning.

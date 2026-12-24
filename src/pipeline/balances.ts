@@ -65,12 +65,12 @@ const INCOMING: ReadonlySet<SummRowType> = new Set([
 // - Any other row whose To is its wallet brought the base amount in; one whose From is its wallet sent it out. A
 //   sell (From and To both the wallet) sent the base out and brought the quote in; a buy the other way round.
 // - The fee is always paid by the row's wallet.
-// - Spam rows (price helpers) move nothing. A failed-in or failed-out row moves only its fee, as in Summ.
+// - A failed-in or failed-out row moves only its fee, as in Summ.
 export function computeHoldings(rows: SummRow[]): Holdings {
   const holdings: Holdings = new Map();
 
   for (const row of rows) {
-    if (!row.wallet || row.type === SummRowType.Spam) {
+    if (!row.wallet) {
       continue;
     }
 

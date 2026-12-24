@@ -122,8 +122,7 @@ proceeds, so it shows a loss: such rows need a price by hand.
 ### Position tokens
 
 A position token's value is what went into the position or came out of it,
-the same assets the price-helper row holds (`liquidity.md`), each at its price
-at that time:
+each asset at its price at that time:
 
 - **Receive LP token** (an add): the deposits, Σ amount × price, divided by
   the position units received.
@@ -139,9 +138,7 @@ at that time:
   TCY paid for it is the proceeds.
 
 If any of those assets has no price, or the action is not `success`, the
-token row has none. The price
-helper approximates a symmetric add as twice the first asset; the derived
-price values each side at its own price.
+token row has none. Each side is valued at its own price.
 
 **A Maya liquidity-auction position** (`maya.md`) is valued by its
 `AddLiquidity` rows, each at the price of its own time, divided by the units:
@@ -156,8 +153,7 @@ USDC, or RUNE sent from a wallet not in the run), when the position's side is
 less than the deposits (what it cost is then not known), or when any of the
 prices is missing. In the first two cases the action's enter-by-hand note says
 what to value it at: the deposits that stayed in the position, when they were
-sent, plus, with `"income"`, what the auction supplied, and not the price
-helper. A missing price gives no note, as for any
+sent, plus, with `"income"`, what the auction supplied. A missing price gives no note, as for any
 position. A replay of a run from before these prices leaves the token blank
 when a deposit is outside the run's periods, as that run did.
 
@@ -192,11 +188,6 @@ closes were within a few percent of 1, so RUNE's price is the stand-in.
 
 ### Rows without a price
 
-- **Price-helper (`Spam`) rows never get one.** Summ prices them from its own
-  market data, which is what they are for: the user can compare a position
-  token's reference value with the helper's value, and fall back to the
-  helper's value where the two differ (not for a Maya liquidity-auction
-  position, above).
 - Rows whose asset has no price (above), or whose pool was frozen (no swap in
   the day before the bucket or the day after) with no dated market price for its
   coin, stay blank.
@@ -283,7 +274,7 @@ the acquisition's cost base, from the observed swap price; the local value is Su
   market price, or none; only a priced pool is checked, and only a frozen one
   asks for a market price; a replay of a run from before them has none); the stored records (open bucket fetched again, unknown pool stored as no
   price, offline read and miss, CACAO from Maya's history); a bundle's prices
-  without the zero ones; an unpriced position and the unpriced helper; that
+  without the zero ones; an unpriced position; that
   a run prices only bundles inside its periods, once per action; that `"all"`
   is the default; and that `"swaps"` fetches no price and fills nothing new,
   even for a bundle that carries prices.

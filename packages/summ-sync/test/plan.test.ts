@@ -464,7 +464,7 @@ test("an old leg with a row's currency and amount in the same wallet, but adopte
     assert.deepEqual([other.report, other.delete.length, other.upload[0].ids], [[], 1, [r.id]]);
   }
 
-  // A price helper counts nothing, so it doubles nothing: the old leg is deleted and the helper uploaded
+  // An older run's price helper counts nothing, so it doubles nothing: the old leg is deleted and the helper uploaded
   const helper = row({ type: "spam", description: "no txid" });
   const old = legsOf(row({ type: "send", description: "no txid" }), {
     id: "old-file.csv:7",
@@ -475,6 +475,52 @@ test("an old leg with a row's currency and amount in the same wallet, but adopte
   });
   const spam = plan({ rows: [helper], legs: old }).plan;
   assert.deepEqual([spam.report, spam.delete.length, spam.upload[0].ids], [[], 1, [helper.id]]);
+});
+
+test("price helpers of older exports stay in Summ when the run has none; one set to count, or a run that has them, is as before", () => {
+  const r = row({ type: "return-lp-token", baseCurrency: "ThorLP.BTC.BTC" });
+  const stable = "2024-03-01T10:00:10.000Z.price-helper.bbbbbbbbbbbb";
+  const description = `2/3 - Dummy transaction to get market price to then manually apply to the return LP token transaction ThorLP.BTC.BTC (asymmetric); ${TX1}`;
+  const helper = (over: Partial<Leg>) =>
+    legsOf(
+      row({ type: "receive", description, timestamp: "2024-03-01T10:00:10.000Z" }),
+      { trade: "spamIn", ...over },
+      "action2",
+    );
+
+  for (const id of [stable, "old-file.csv:7"]) {
+    const left = plan({ rows: [r], legs: [...legsOf(r), ...helper({ id })] }).plan;
+    assert.deepEqual([left.delete, left.upload, left.report, left.adopted], [[], [], [], []], id);
+    assert.equal(left.counts.priceHelpersLeft, 1);
+
+    // Set to count, it is no helper
+    const counted = plan({ rows: [r], legs: [...legsOf(r), ...helper({ id, trade: "deposit" })] }).plan;
+    assert.equal(counted.delete.length, 1, id);
+    assert.equal(counted.counts.priceHelpersLeft, undefined);
+  }
+
+  // Never adopted to the payout it copies, which is uploaded
+  const payout = row({ type: "receive", timestamp: "2024-03-01T10:00:20.000Z" });
+  const beside = plan({ rows: [payout], legs: helper({ id: "old-file.csv:7" }) }).plan;
+  assert.deepEqual([beside.adopted, beside.delete, beside.upload[0].ids], [[], [], [payout.id]]);
+
+  // Other spam with an old ID is no helper
+  const spam = plan({ rows: [r], legs: [...legsOf(r), ...helper({ id: "old-file.csv:7", description: "" })] }).plan;
+  assert.equal(spam.delete.length, 1);
+
+  // An older exporter's run has helper rows: one it does not have is gone from it
+  const own = row({ type: "spam", id: "2024-03-01T11:00:10.000Z.price-helper.cccccccccccc" });
+  const older = plan({ rows: [r, own], legs: [...legsOf(r), ...helper({ id: stable })] }).plan;
+  assert.deepEqual([older.delete.map((d) => d.summId), older.upload[0].ids], [[stable], [own.id]]);
+});
+
+test("a description that differs only in its number in the action is unchanged", () => {
+  const r = row({ description: `2/2 - Sent 1.5 RUNE; ${TX1}` });
+  const same = plan({ rows: [r], legs: legsOf(r, { description: `3/4 - Sent 1.5 RUNE; ${TX1}` }) }).plan;
+  assert.deepEqual([same.delete, same.upload, same.edit], [[], [], []]);
+
+  const other = plan({ rows: [r], legs: legsOf(r, { description: `3/4 - Sent RUNE; ${TX1}` }) }).plan;
+  assert.deepEqual([other.delete[0].reason, other.upload[0].ids], ["description changed", [r.id]]);
 });
 
 test("an extra row a run row exports itself is left out, and its leg in Summ adopts to the run row", () => {
