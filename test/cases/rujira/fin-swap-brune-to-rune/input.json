@@ -1,0 +1,390 @@
+{
+  "description": "contract/wasm-rujira-fin/trade success: [] -> [] funds [x/brune]",
+  "source": "midgard",
+  "wallet": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3",
+  "data": {
+    "date": "1797410186581212834",
+    "height": "29118277",
+    "in": [
+      {
+        "address": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3",
+        "coins": [],
+        "txID": "9337334CA0F9A38B0B66FF2D21F39412EA79A24235AF8CA274014FE6034CF3E1"
+      }
+    ],
+    "metadata": {
+      "contract": {
+        "attributes": {
+          "bid": "10058087585",
+          "offer": "9857782789",
+          "price": "ccl:1.02031945733240822",
+          "ranges": "25:0.99-1.03:123120896357.383276365833859305:399426897792.261718986436405633:10058087585.773233603038125579:9855367632.216695:2415156.783305:",
+          "rate": "1.02031945733240822",
+          "side": "quote"
+        },
+        "contractType": "wasm-rujira-fin/trade",
+        "funds": "9857782789x/brune",
+        "msg": {
+          "swap": {
+            "min_return": "9942570449"
+          }
+        }
+      }
+    },
+    "out": [
+      {
+        "address": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec",
+        "coins": [],
+        "txID": "9337334CA0F9A38B0B66FF2D21F39412EA79A24235AF8CA274014FE6034CF3E1"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "contract"
+  },
+  "cosmosTxs": [
+    {
+      "txhash": "9337334CA0F9A38B0B66FF2D21F39412EA79A24235AF8CA274014FE6034CF3E1",
+      "height": "29118277",
+      "timestamp": "2026-12-16T08:36:26Z",
+      "code": 0,
+      "fee": [
+        {
+          "denom": "rune",
+          "amount": "6074"
+        }
+      ],
+      "events": [
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "amount",
+              "value": "6074rune"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor17xpfvakm2amg962yls6f84z3kell8c5lk76m7z"
+            },
+            {
+              "key": "amount",
+              "value": "6074rune"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor17xpfvakm2amg962yls6f84z3kell8c5lk76m7z"
+            },
+            {
+              "key": "sender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "amount",
+              "value": "6074rune"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "attributes": [
+            {
+              "key": "sender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "attributes": [
+            {
+              "key": "action",
+              "value": "/cosmwasm.wasm.v1.MsgExecuteContract"
+            },
+            {
+              "key": "sender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "module",
+              "value": "wasm"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "amount",
+              "value": "9857782789x/brune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "amount",
+              "value": "9857782789x/brune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "sender",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "amount",
+              "value": "9857782789x/brune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "execute",
+          "attributes": [
+            {
+              "key": "_contract_address",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "wasm-rujira-fin/trade",
+          "attributes": [
+            {
+              "key": "_contract_address",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "rate",
+              "value": "1.02031945733240822"
+            },
+            {
+              "key": "offer",
+              "value": "9857782789"
+            },
+            {
+              "key": "bid",
+              "value": "10058087585"
+            },
+            {
+              "key": "price",
+              "value": "ccl:1.02031945733240822"
+            },
+            {
+              "key": "side",
+              "value": "quote"
+            },
+            {
+              "key": "ranges",
+              "value": "25:0.99-1.03:123120896357.383276365833859305:399426897792.261718986436405633:10058087585.773233603038125579:9855367632.216695:2415156.783305:"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "wasm-rujira-fin/swap",
+          "attributes": [
+            {
+              "key": "_contract_address",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "owner",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "side",
+              "value": "quote"
+            },
+            {
+              "key": "sent",
+              "value": "9857782789"
+            },
+            {
+              "key": "received",
+              "value": "10043000454"
+            },
+            {
+              "key": "fee",
+              "value": "15087131"
+            },
+            {
+              "key": "price",
+              "value": "1.020319457253969323"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "amount",
+              "value": "10043000454rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "amount",
+              "value": "10043000454rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3"
+            },
+            {
+              "key": "sender",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "amount",
+              "value": "10043000454rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "amount",
+              "value": "15087132rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor1gm8q2gr25nzzsxzdp2mpja4hyvyhjlr4s6krcsgv2y953uu0js3qhwpus7"
+            },
+            {
+              "key": "amount",
+              "value": "15087132rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor1gm8q2gr25nzzsxzdp2mpja4hyvyhjlr4s6krcsgv2y953uu0js3qhwpus7"
+            },
+            {
+              "key": "sender",
+              "value": "thor1vk6trmz42cjrh4zcxczeaacnsv3snv4f22x8ccu203dqde7vtaxsyevlec"
+            },
+            {
+              "key": "amount",
+              "value": "15087132rune"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usdPrices": {
+    "THOR.BRUNE": "0.4325047113065145",
+    "THOR.RUNE": "0.4325047113065145"
+  }
+}

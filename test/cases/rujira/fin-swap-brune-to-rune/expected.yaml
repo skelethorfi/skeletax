@@ -1,0 +1,16 @@
+wallet: thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3
+timestamp: 2026-12-16T08:36:26.581Z
+type: sell
+baseCurrency: Rujira.BRUNE
+baseAmount: "98.57782789"
+quoteCurrency: RUNE
+quoteAmount: "100.43000454"
+feeCurrency: RUNE
+feeAmount: "0.00006074"
+referencePricePerUnit: "0.44063103285816"
+referencePriceCurrency: USD
+from: thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3
+to: thor15my6jg9zk3zq59crwzdh7awjc60q7l2ecdjwk3
+blockchain: THORChain
+description: 1/1 - Rujira FIN swap 98.57782789 BRUNE to 100.43000454 RUNE; 9337334CA0F9A38B0B66FF2D21F39412EA79A24235AF8CA274014FE6034CF3E1
+id: 2026-12-16T08:36:26.581Z.out.f00f4865e49e

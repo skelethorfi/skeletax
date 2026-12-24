@@ -174,5 +174,9 @@ describe("FIN trades: the sell row's trace", () => {
     const [sell] = runBundle(toBundle(readCaseInput("test/cases/rujira/fin-swap-rune-to-brune")), THORCHAIN).rows;
     assert.equal(sell.trace?.asset, "THOR.RUNE");
     assert.equal(sell.trace?.quoteAsset, "X/BRUNE");
+
+    const [sale] = runBundle(toBundle(readCaseInput("test/cases/rujira/fin-swap-brune-to-rune")), THORCHAIN).rows;
+    assert.equal(sale.trace?.asset, "X/BRUNE");
+    assert.equal(sale.trace?.quoteAsset, "THOR.RUNE");
   });
 });
