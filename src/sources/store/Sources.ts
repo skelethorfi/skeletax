@@ -159,6 +159,26 @@ export interface PoolSwaps {
 
 export const POOL_SWAPS_RULES: RecordRules<PoolSwaps> = RUNE_PRICE_RULES as RecordRules<any>;
 
+// A coin's dated market price from DefiLlama, for a frozen pool, keyed '<coin>.<time asked for>'
+// (docs/specs/prices.md, Frozen pools). null when it has none near that time, kept so a replay does not ask again.
+export interface CoinPrice {
+  // Its CoinGecko id
+  coin: string;
+  // The time asked for (Unix seconds)
+  startTime: string;
+  priceUSD: number | null;
+  // The time of the price given (Unix seconds)
+  pricedAt: number | null;
+  // No nearer price can come any more
+  final: boolean;
+}
+
+// A later answer with no price is not used over one with a price
+export const COIN_PRICE_RULES: RecordRules<CoinPrice> = {
+  ...(RUNE_PRICE_RULES as RecordRules<any>),
+  completeness: (price) => (price.priceUSD === null ? 0 : 1),
+};
+
 // Viewblock adds each amount's value at today's price (usdNew), which changes on every fetch and would make
 // every fetch look like a change in the source data. It is dropped before a tx is stored; the value at
 // the time of the tx (usd) is kept.
@@ -278,6 +298,7 @@ export const SOURCES: { [source: string]: ListSource | { kind: "record"; rules: 
   "maya-midgard-pool-price": { kind: "record", rules: POOL_PRICE_RULES },
   "midgard-pool-swaps": { kind: "record", rules: POOL_SWAPS_RULES },
   "maya-midgard-pool-swaps": { kind: "record", rules: POOL_SWAPS_RULES },
+  "defillama-price": { kind: "record", rules: COIN_PRICE_RULES },
   "maya-midgard-cacao-price": { kind: "record", rules: CACAO_PRICE_RULES },
   "viewblock-tx": { kind: "record", rules: VIEWBLOCK_TX_RULES },
   "evm-receipt": { kind: "record", rules: EVM_RECEIPT_RULES },

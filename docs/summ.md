@@ -95,8 +95,9 @@ categorised the same way, e.g. **Add Liquidity** and **Remove Liquidity**.
 
 ## Missing market prices
 
-Every row whose asset Midgard prices carries Midgard's USD price as a
-reference price, which Summ uses instead of its own market price (swaps: each
+Every row whose asset Midgard prices carries Midgard's USD price (a frozen
+pool's coin its dated market price, [prices.md](specs/prices.md)) as a reference
+price, which Summ uses instead of its own market price (swaps: each
 side's own price). That covers what Summ cannot price itself:
 
 - **Tokens it doesn't know**, e.g. VTHOR received in a swap from RUNE: the
@@ -113,8 +114,8 @@ reference price on those it manages, listed apart in its plan
 ([specs/summ-sync.md](specs/summ-sync.md#prices)).
 
 Copy a value by hand only where a row has no reference price: a token row
-left blank (a Maya liquidity-auction position, one holding an asset Midgard
-has no price for or a pool that was frozen, an action that is not `success`,
+left blank (a Maya liquidity-auction position, one holding an asset with no
+price or one whose pool was frozen with no market price found, an action that is not `success`,
 or a row of `all.csv` more than a day outside the run's periods) takes the
 price helper's fiat value, and an unknown token outside a swap takes the
 value of what it was exchanged for. With `referencePrices = "swaps"` in the

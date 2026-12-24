@@ -12,7 +12,7 @@ import {
   plusSeconds,
   referencePrice,
 } from "./common.ts";
-import { formatPrice } from "./prices.ts";
+import { formatPrice } from "../../domain/Amount.ts";
 
 // A token an aggregator delivered has no price from the swap: it is worth what was given up for it, so proceeds
 // and cost base match (docs/specs/prices.md)

@@ -1,10 +1,12 @@
 import { assetFromStringEx } from "@xchainjs/xchain-util";
 import type { Activity, Price } from "../domain/Activity.ts";
+import { formatPrice } from "../domain/Amount.ts";
 import type { Asset } from "../domain/Asset.ts";
 import { getProtocol, MAYA, THORCHAIN } from "../domain/Protocol.ts";
 import { interpret } from "../interpret/registry.ts";
+import type { DefiLlamaService } from "./defillama/DefiLlamaService.ts";
 import { getBundleDate, type RawBundle } from "./RawBundle.ts";
-import { bucketStart, type MidgardService } from "./thorchain/MidgardService.ts";
+import { bucketEnd, bucketStart, type MidgardService } from "./thorchain/MidgardService.ts";
 
 // Reference prices (docs/specs/prices.md): each asset's USD price at the 5-minute Midgard bucket of its action
 
@@ -39,12 +41,14 @@ export function priceKey(asset: Asset): string | undefined {
 }
 
 // Where a price key's price comes from, as an activity's price source
-function sourceOf(key: string, protocolSource: string): string {
-  return key === RUNE || key === BRUNE
-    ? "midgard:history.rune"
-    : key === CACAO
-      ? "maya-midgard:history.cacao"
-      : `${protocolSource}:history.depths`;
+function sourceOf(key: string, protocolSource: string, frozenPools: string[] = []): string {
+  return frozenPools.includes(key)
+    ? "defillama:prices.historical"
+    : key === RUNE || key === BRUNE
+      ? "midgard:history.rune"
+      : key === CACAO
+        ? "maya-midgard:history.cacao"
+        : `${protocolSource}:history.depths`;
 }
 
 // The prices a bundle carries (usdPrices), as each activity's prices for the legs they price. Only an activity at
@@ -69,7 +73,7 @@ export function withBundlePrices(activities: Activity[], bundle: RawBundle): Act
     for (const leg of activity.legs) {
       const key = priceKey(leg.asset);
       const usd = key ? usdPrices[key] : undefined;
-      const source = key ? sourceOf(key, protocolSource) : "";
+      const source = key ? sourceOf(key, protocolSource, bundle.frozenPools) : "";
       const has = (price: Price) => price.asset.notation === leg.asset.notation;
 
       // Once per asset; and not again when the interpreter gave it from the same source (a bRUNE liquid bond)
@@ -86,8 +90,10 @@ export function withBundlePrices(activities: Activity[], bundle: RawBundle): Act
 // always THORChain's, CACAO always Maya's.
 export class PriceSource {
   private midgards: Map<string, MidgardService>;
-  constructor(midgards: Map<string, MidgardService>) {
+  private defillama: DefiLlamaService;
+  constructor(midgards: Map<string, MidgardService>, defillama: DefiLlamaService) {
     this.midgards = midgards;
+    this.defillama = defillama;
   }
 
   async add(bundle: RawBundle): Promise<RawBundle> {
@@ -106,20 +112,28 @@ export class PriceSource {
     }
 
     const usdPrices: Record<string, string> = {};
+    const frozenPools: string[] = [];
 
     for (const key of [...keys].sort()) {
-      const usd = await this.price(key, bundle.protocol, time);
+      const { usd, frozen } = await this.price(key, bundle.protocol, time);
 
       if (usd) {
         usdPrices[key] = usd;
+
+        if (frozen) {
+          frozenPools.push(key);
+        }
       }
     }
 
-    return Object.keys(usdPrices).length ? { ...bundle, usdPrices } : bundle;
+    return Object.keys(usdPrices).length
+      ? { ...bundle, usdPrices, ...(frozenPools.length ? { frozenPools } : {}) }
+      : bundle;
   }
 
-  // A USD price, or none: '0' (no pool yet), '' (unknown pool) or no Midgard for the protocol
-  private async price(key: string, protocol: string, time: Date): Promise<string | undefined> {
+  // A USD price, or none: '0' (no pool yet), '' (unknown pool), no Midgard for the protocol, or a frozen pool whose
+  // coin has no dated price
+  private async price(key: string, protocol: string, time: Date): Promise<{ usd?: string; frozen?: boolean }> {
     key = key === BRUNE ? RUNE : key;
     const midgard = this.midgards.get(key === RUNE ? THORCHAIN.id : key === CACAO ? MAYA.id : protocol);
     let usd: string | undefined;
@@ -134,13 +148,18 @@ export class PriceSource {
       usd = (await midgard.getPoolPrice(key, time)).assetPriceUSD;
 
       // A pool nothing swapped in the day before or the day after has a frozen price (docs/specs/prices.md, Frozen
-      // pools). Until the day after has ended it is judged on the day before; a later run fetches it again.
+      // pools): its coin's dated market price is used instead, at the end of the bucket like the pool's. Until the
+      // day after has ended it is judged on the day before; a later run fetches it again.
       if (usd && Number(usd) > 0) {
         const swaps = await midgard.getPoolSwaps(key, time);
-        usd = Number(swaps.before) > 0 && (!swaps.final || Number(swaps.after) > 0) ? usd : undefined;
+
+        if (!(Number(swaps.before) > 0 && (!swaps.final || Number(swaps.after) > 0))) {
+          const price = await this.defillama.getPoolCoinPrice(key, bucketEnd(time));
+          return price && price > 0 ? { usd: formatPrice(price), frozen: true } : {};
+        }
       }
     }
 
-    return usd && Number(usd) > 0 ? usd : undefined;
+    return usd && Number(usd) > 0 ? { usd } : {};
   }
 }

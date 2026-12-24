@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// The one HTTP client for Midgard, THORNode, Viewblock, the EVM RPCs and the TCY distribution API, passed to the
-// xchainjs API clients too. The public gateways (Liquify, Maya's Midgard) return occasional 502/504s and sometimes
+// The one HTTP client for Midgard, THORNode, Viewblock, the EVM RPCs, the TCY distribution API and DefiLlama,
+// passed to the xchainjs API clients too. The public gateways (Liquify, Maya's Midgard) return occasional 502/504s and sometimes
 // hang: a request that hangs fails after the timeout instead of stalling the run, and the throttle keeps under their
 // rate limits. Retries are withRetry's, around each store fetch.
 // Typed as axios's CommonJS declarations, which the xchainjs clients (CommonJS packages) name; this module gets the

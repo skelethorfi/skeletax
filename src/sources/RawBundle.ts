@@ -48,6 +48,9 @@ export interface RawBundle {
   // USD prices at the action's 5-minute bucket, by THOR.RUNE, MAYA.CACAO or pool, when the run fills reference
   // prices on every row (docs/specs/prices.md)
   usdPrices?: Record<string, string>;
+  // The keys of usdPrices whose pool was frozen: their price is the coin's dated market price, not the pool's
+  // (docs/specs/prices.md, Frozen pools)
+  frozenPools?: string[];
   // THORChain sends that are this action's inbounds although no txid links them: a Maya liquidity auction's
   // deposits (docs/specs/maya.md, attachAuctionDeposits)
   inbounds?: Action[];

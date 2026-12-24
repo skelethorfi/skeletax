@@ -1,0 +1,71 @@
+{
+  "description": "withdraw success: [] -> [TERRA.UST, THOR.RUNE]",
+  "source": "midgard",
+  "wallet": "thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue",
+  "data": {
+    "date": "1653063271686197371",
+    "height": "5644139",
+    "in": [
+      {
+        "address": "thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue",
+        "coins": [],
+        "txID": "4B44DD08A445E847D5193897D9C9261E902F35E55965740FC53550A64C3C0498"
+      }
+    ],
+    "metadata": {
+      "withdraw": {
+        "asymmetry": "0",
+        "basisPoints": "10000",
+        "impermanentLossProtection": "740262966",
+        "liquidityUnits": "-20137403513",
+        "memo": "-:TERRA.UST:10000",
+        "networkFees": [
+          {
+            "amount": "11430061300",
+            "asset": "TERRA.UST"
+          },
+          {
+            "amount": "2000000",
+            "asset": "THOR.RUNE"
+          }
+        ]
+      }
+    },
+    "out": [
+      {
+        "address": "thor1cm659c7w4e3v47uwacgj62g58e0886w43e8gue",
+        "coins": [
+          {
+            "amount": "31585370183",
+            "asset": "THOR.RUNE"
+          }
+        ],
+        "height": "5644218",
+        "txID": ""
+      },
+      {
+        "address": "terra18vzl685skfxg8rvnxc4654q3tmneresydggny7",
+        "coins": [
+          {
+            "amount": "138096940500",
+            "asset": "TERRA.UST"
+          }
+        ],
+        "height": "5644218",
+        "txID": "C6D9DAB5E3A80218A6EE54C6EA9546D92FE19A620D15F9A6E7983F1AD6E61A9C"
+      }
+    ],
+    "pools": [
+      "TERRA.UST"
+    ],
+    "status": "success",
+    "type": "withdraw"
+  },
+  "usdPrices": {
+    "TERRA.UST": "0.0638750245506055",
+    "THOR.RUNE": "2.8023684232920028"
+  },
+  "frozenPools": [
+    "TERRA.UST"
+  ]
+}

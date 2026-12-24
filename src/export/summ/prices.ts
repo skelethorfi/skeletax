@@ -1,5 +1,5 @@
 import type { Activity, Leg } from "../../domain/Activity.ts";
-import { formatAmount } from "../../domain/Amount.ts";
+import { formatAmount, formatPrice } from "../../domain/Amount.ts";
 import type { SummRow } from "./csv/index.ts";
 
 // Which rows carry a reference price (docs/specs/prices.md): 'all' (default) fills every row whose asset has a
@@ -57,13 +57,4 @@ function positionPrice(activity: Activity, position: Leg): string | undefined {
 
   const value = others.reduce((sum, item, i) => sum + Number(formatAmount(item.amount)) * Number(prices[i]), 0);
   return formatPrice(value / units);
-}
-
-// A price as a plain decimal (no exponent), to 15 significant digits
-export function formatPrice(value: number): string {
-  const digits = Math.min(20, Math.max(0, 14 - Math.floor(Math.log10(Math.abs(value)))));
-  return value
-    .toFixed(digits)
-    .replace(/(\.\d*?)0+$/, "$1")
-    .replace(/\.$/, "");
 }

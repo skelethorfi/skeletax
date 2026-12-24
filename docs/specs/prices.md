@@ -24,33 +24,35 @@ The exporter never guesses a price.
 
 `"all"` is the default because it is the more accurate: each row is valued
 at Midgard's price for the action's own 5 minutes, every leg of an action from
-the same source, so an LP or savers add or withdrawal creates no gain or loss
+the same source (but a frozen pool's coin, below), so an LP or savers add or withdrawal creates no gain or loss
 from pricing alone; Summ's own prices are hourly or coarser. It became the
 default in October 2026 (until then `"swaps"`). A store made before then has no
 price records, so an `--offline` or `--replay` run of an earlier run stops on
 the first missing price, with a message saying what to do: set
 `referencePrices = "swaps"` to reproduce such a run's rows, or (offline) run
-online once to fetch the prices. Row IDs are the same under either value
+online once to fetch the prices. The same message stops an `--offline` run on
+a store from before a frozen pool's coin had a price (Frozen pools): run online
+once, or `--replay` the earlier run. Row IDs are the same under either value
 (`periods.md`): the price is not part of the ID.
 
 ## Prices by asset
 
 Every price is USD at the 5-minute Midgard bucket holding the activity's time:
 the value Midgard records for the end of that bucket, so at most five minutes
-after the action.
+after the action. A frozen pool's coin is the one exception (Frozen pools).
 
-| Asset                                                                                    | Price                                                                                                                                                                                                                                           | Basis                                                                                                                                  |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| A swap's sent and received asset                                                         | Midgard's `inPriceUSD` / `outPriceUSD` of the swap (unchanged)                                                                                                                                                                                  | observed at the swap                                                                                                                   |
-| A token an aggregator delivered (`activity.md`, Aggregator payouts)                      | the sent asset's `inPriceUSD` × the amount swapped ÷ the amount delivered. The swap has no price of its own for it, and this makes proceeds equal cost base. Midgard is not asked for a pool price                                              | derived from observed                                                                                                                  |
-| RUNE (`THOR.RUNE`), on THORChain and Maya                                                | THORChain Midgard `/v2/history/rune`, `runePriceUSD`                                                                                                                                                                                            | observed                                                                                                                               |
-| CACAO (`MAYA.CACAO`)                                                                     | Maya Midgard `/v2/history/cacao`, `cacaoPriceUSD`                                                                                                                                                                                               | observed                                                                                                                               |
-| A pool asset: an L1 coin or token (`BTC.BTC`, `ETH.USDC-0X…`), `THOR.TCY`, `MAYA.MAYA`   | the protocol's own Midgard `/v2/history/depths/{pool}`, `assetPriceUSD`: the pool's price from its depths at the end of the bucket, in USD by the deepest USD pools. Maya's `assetPriceUSD` is already in USD (the decimals check in `maya.md`) | observed                                                                                                                               |
-| Synth (`BTC/BTC`), trade asset (`BTC~BTC`), secured asset (`BTC-BTC`)                    | the pool price of the L1 asset (`BTC.BTC`)                                                                                                                                                                                                      | assumed: each is a claim on the pool's asset (a synth is priced by its pool; trade and secured assets redeem 1:1), so it has its price |
-| A Rujira denom `x/<name>`                                                                | the pool `THOR.<NAME>` when Midgard has one (`x/ruji` → `THOR.RUJI`); a denom with a path of its own (`x/staking-x/ruji`) is no pool                                                                                                            | observed                                                                                                                               |
-| bRUNE (`x/brune`)                                                                        | RUNE's price at the bucket (`midgard-rune-price`): bRUNE is minted for one RUNE (bRUNE, below). Midgard has no `THOR.BRUNE` pool, so none is asked                                                                                              | assumed 1 RUNE                                                                                                                         |
-| Any other asset with no pool (e.g. sRUJI, yBRUNE, BEP2 RUNE `BNB.RUNE-B1A`, `GAIA.KUJI`) | none: blank. Midgard is still asked once per bucket, and its `Unknown pool` answer is stored                                                                                                                                                    | —                                                                                                                                      |
-| A position token (`ThorLP.*`, `ThorSavers.*`, `MayaLP.*`, RUNEPool, merge shares)        | derived per unit, below                                                                                                                                                                                                                         | derived from observed prices                                                                                                           |
+| Asset                                                                                    | Price                                                                                                                                                                                                                                                                                                                     | Basis                                                                                                                                  |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| A swap's sent and received asset                                                         | Midgard's `inPriceUSD` / `outPriceUSD` of the swap (unchanged)                                                                                                                                                                                                                                                            | observed at the swap                                                                                                                   |
+| A token an aggregator delivered (`activity.md`, Aggregator payouts)                      | the sent asset's `inPriceUSD` × the amount swapped ÷ the amount delivered. The swap has no price of its own for it, and this makes proceeds equal cost base. Midgard is not asked for a pool price                                                                                                                        | derived from observed                                                                                                                  |
+| RUNE (`THOR.RUNE`), on THORChain and Maya                                                | THORChain Midgard `/v2/history/rune`, `runePriceUSD`                                                                                                                                                                                                                                                                      | observed                                                                                                                               |
+| CACAO (`MAYA.CACAO`)                                                                     | Maya Midgard `/v2/history/cacao`, `cacaoPriceUSD`                                                                                                                                                                                                                                                                         | observed                                                                                                                               |
+| A pool asset: an L1 coin or token (`BTC.BTC`, `ETH.USDC-0X…`), `THOR.TCY`, `MAYA.MAYA`   | the protocol's own Midgard `/v2/history/depths/{pool}`, `assetPriceUSD`: the pool's price from its depths at the end of the bucket, in USD by the deepest USD pools. A frozen pool gives its coin's dated market price instead (Frozen pools). Maya's `assetPriceUSD` is already in USD (the decimals check in `maya.md`) | observed                                                                                                                               |
+| Synth (`BTC/BTC`), trade asset (`BTC~BTC`), secured asset (`BTC-BTC`)                    | the pool price of the L1 asset (`BTC.BTC`)                                                                                                                                                                                                                                                                                | assumed: each is a claim on the pool's asset (a synth is priced by its pool; trade and secured assets redeem 1:1), so it has its price |
+| A Rujira denom `x/<name>`                                                                | the pool `THOR.<NAME>` when Midgard has one (`x/ruji` → `THOR.RUJI`); a denom with a path of its own (`x/staking-x/ruji`) is no pool                                                                                                                                                                                      | observed                                                                                                                               |
+| bRUNE (`x/brune`)                                                                        | RUNE's price at the bucket (`midgard-rune-price`): bRUNE is minted for one RUNE (bRUNE, below). Midgard has no `THOR.BRUNE` pool, so none is asked                                                                                                                                                                        | assumed 1 RUNE                                                                                                                         |
+| Any other asset with no pool (e.g. sRUJI, yBRUNE, BEP2 RUNE `BNB.RUNE-B1A`, `GAIA.KUJI`) | none: blank. Midgard is still asked once per bucket, and its `Unknown pool` answer is stored                                                                                                                                                                                                                              | —                                                                                                                                      |
+| A position token (`ThorLP.*`, `ThorSavers.*`, `MayaLP.*`, RUNEPool, merge shares)        | derived per unit, below                                                                                                                                                                                                                                                                                                   | derived from observed prices                                                                                                           |
 
 A pool that did not exist yet at that time gives `assetPriceUSD` `0`, a bucket
 before Midgard's history starts gives `NaN`, and a pool Midgard does not know
@@ -66,13 +68,38 @@ price in RUNE at RUNE's current USD price. After THORChain halted Terra in May
 almost nothing: a withdrawal from that pool would have been valued at its
 pre-crash value.
 
-So a pool price counts only if the pool was swapped at least once in the 24
+So a pool's own price counts only if the pool was swapped at least once in the 24
 hours before the bucket and at least once in the 24 hours after it (Midgard
 `/v2/history/swaps?pool=<pool>`, each window's `totalCount`, which counts
 every swap that moves the pool's price: to and from RUNE, synth mints and
-burns, trade and secured assets). A pool with none on either side has no
-price: its rows, and the position tokens valued from it, stay blank. RUNE's
-and CACAO's prices come from the deepest USD pools and are not checked.
+burns, trade and secured assets). A pool with none on either side is frozen,
+and its coin's dated market price is used instead (below). RUNE's and CACAO's
+prices come from the deepest USD pools and are not checked.
+
+**The dated market price** is DefiLlama's (`/prices/historical`, no key,
+by the coin's CoinGecko id) for the coin, at the end of the bucket like
+the pool's price, taken from the nearest price within 4 hours either side. It
+is observed, but on other markets than the pool. It values every row of the
+pool's asset, on THORChain and Maya: a send, a fee, what a refund kept, and
+its synths, trade and secured assets, assumed to be worth the coin as they are
+for any pool. So it also values the position tokens: a withdrawal from a halted pool
+gives up its LP token for the RUNE at RUNE's price plus the other asset at its
+market price. Without it the token's disposal would have no proceeds, and
+its whole cost base would be a loss.
+
+- Only a pool in the table in `src/sources/defillama/DefiLlamaService.ts` has a
+  coin: the chains' own coins, and Terra's two (`TERRA.LUNA` is `terra-luna`
+  and `TERRA.UST` is `terrausd`, the original chain's coins, now LUNC and
+  USTC). A frozen token pool has none.
+- A frozen pool with no coin there, or a coin with no price near that time, has
+  no price: its rows, and the position tokens valued from it, stay blank. A
+  price once stored is kept if a later fetch finds none.
+- A pool that is not frozen never takes this price, nor does one Midgard has no
+  price for.
+- The request names a coin and a time, never an address or a txid.
+- It was added in December 2026; until then a frozen pool's rows were blank. A
+  `--replay` of a run that read no dated price leaves them blank, as that run
+  did.
 
 Both sides are needed. Once a halt starts nothing swaps the pool, so the day
 after is empty from the first bucket of the halt on; late in a long halt the
@@ -86,9 +113,9 @@ halt that began earlier that day keeps its stale price until a run after the
 day has passed.
 
 The trade-off: a pool swapped less than once a day on either side loses its
-price too, although its price still follows RUNE's. Summ then uses its own
-market price for the row, or values it at zero when it has none (a thin
-Maya pool, a THORChain-native token). At zero an acquisition gets no cost
+own price too, although that price still follows RUNE's. A coin then has its
+dated market price. For a token, Summ uses its own market price for the row,
+or values it at zero when it has none (a THORChain-native token). At zero an acquisition gets no cost
 base, so a later disposal shows too large a gain, and a disposal gets no
 proceeds, so it shows a loss: such rows need a price by hand.
 
@@ -155,7 +182,8 @@ closes were within a few percent of 1, so RUNE's price is the stand-in.
   token's reference value with the helper's value, and fall back to the
   helper's value where the two differ.
 - Rows whose asset has no price (above), or whose pool was frozen (no swap in
-  the day before the bucket or the day after), stay blank.
+  the day before the bucket or the day after) with no dated market price for its
+  coin, stay blank.
 - A row that already has a price keeps it (a swap's own price is used over
   the pool's).
 - `"swaps"` never takes a price from `usdPrices`, even when a bundle carries
@@ -175,9 +203,11 @@ reports it). The period files, the ones uploaded, are not affected.
 Requests are throttled to one a second to each host (`snapshots.md`, Run modes), so a first run over several years
 takes a while; later runs read the store. The bundle carries them as `usdPrices` (key: `THOR.RUNE`,
 `MAYA.CACAO`, or the pool, e.g. `BTC.BTC`; value: the USD price); only keys
-that have a price are kept. The interpreter's activity gets them as `prices`
+that have a price are kept. `frozenPools` lists those of them whose price is a
+frozen pool's dated market price. The interpreter's activity gets them as `prices`
 (`activity.md`), with their source: `midgard:history.rune`,
-`maya-midgard:history.cacao` or `<midgard>:history.depths`.
+`maya-midgard:history.cacao`, `<midgard>:history.depths` or
+`defillama:prices.historical`.
 
 Each price is a store record (`snapshots.md`):
 
@@ -187,6 +217,7 @@ Each price is a store record (`snapshots.md`):
 | `maya-midgard-cacao-price`                      | the bucket's start                                                                                                                     |
 | `midgard-pool-price`, `maya-midgard-pool-price` | `<pool>.<bucket start>`                                                                                                                |
 | `midgard-pool-swaps`, `maya-midgard-pool-swaps` | `<pool>.<bucket start>`: the pool's swaps in the 24 hours before the bucket and after it (fetched again until the day after has ended) |
+| `defillama-price`                               | `<coin>.<bucket end>`: a frozen pool's coin's dated market price, or none (fetched again until 4 hours after that time)                |
 
 A bucket still open when fetched has a partial price: it is stored as not
 final and fetched again on the next run, however long after (a bucket or
@@ -197,7 +228,8 @@ unknown) is stored too, so a replay does not ask again. With `--offline`, a
 price not in the store is an error, like any other cache miss. Midgard's
 history endpoints take times, not heights.
 
-A golden case carries the prices in `input.json` as `usdPrices`, and its
+A golden case carries the prices in `input.json` as `usdPrices` (and
+`frozenPools`), and its
 `treatment` sets `referencePrices: "all"` (`fixtures.md`). The fixture tool
 fetches them for every case it adds.
 
@@ -220,13 +252,15 @@ the acquisition's cost base, from the observed swap price; the local value is Su
 
 - `test/cases/prices/`: a symmetric and an asymmetric LP add, a savers add
   and withdrawal, a swap, and a Rujira liquid bond (a RUJI sell: RUJI's
-  price, not RUNE's), from public transactions, mapped with
+  price, not RUNE's), and a withdrawal from each of Terra's halted pools (the
+  other asset at its dated market price), from public transactions, mapped with
   `referencePrices = "all"`.
 - `test/Prices.test.ts`: which pool or index an asset is priced from (a
   denom with a path, `x/…/…`, `ibc/…`, is none); no token price for an action
   that is not `success`; the
-  frozen-pool check (no swap in the day before or after: no price; only a priced pool is
-  checked); the stored records (open bucket fetched again, unknown pool stored as no
+  frozen-pool check (no swap in the day before or after: the coin's dated
+  market price, or none; only a priced pool is checked, and only a frozen one
+  asks for a market price; a replay of a run from before them has none); the stored records (open bucket fetched again, unknown pool stored as no
   price, offline read and miss, CACAO from Maya's history); a bundle's prices
   without the zero ones; an unpriced position and the unpriced helper; that
   a run prices only bundles inside its periods, once per action; that `"all"`

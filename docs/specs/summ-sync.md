@@ -499,7 +499,7 @@ a fee or quote leg:
 | blank                 | none           | nothing                                                                            |
 
 Prices are compared as the numbers the CSV and the log hold, with no
-tolerance. Every price comes from a stored Midgard record, so a replay gives
+tolerance. Every price comes from a stored record, so a replay gives
 the same number, and a difference is a real change.
 
 A price that is not the sync's is drift, handled as in Drift and overrides: the

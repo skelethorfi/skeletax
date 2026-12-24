@@ -15,6 +15,7 @@ import { Viewblock } from "../sources/viewblock/index.ts";
 import { MidgardService } from "../sources/thorchain/MidgardService.ts";
 import { MidgardSource, ThornodeV1Source } from "../sources/Source.ts";
 import { PriceSource } from "../sources/Prices.ts";
+import { DefiLlamaService } from "../sources/defillama/DefiLlamaService.ts";
 import { http } from "../sources/http.ts";
 import { execFileSync } from "child_process";
 import { anonymiseCase, findSurvivors, getTokens } from "../fixtures/Anonymise.ts";
@@ -61,8 +62,8 @@ new agent, or the owner) checks it, reporting only counts, field names and shape
 1. No token of the original survives (\`npm run fixture -- anonymise\` already refuses if one does).
 2. No number or name in the case appears in the private store or private-denylist.txt.
 3. Nothing else narrows the search on-chain: asset pair, an aggregator's delivered token, action or
-   contract type, memo layout, output count, a height other than 1000000 (it bounds when the tx was), anything
-   unusual.
+   contract type, memo layout, output count, a height other than 1000000 or a pool in frozenPools (each bounds when
+   the tx was), anything unusual.
 4. The case maps to the same row types and issues as the original; a difference is a rule doing arithmetic on
    amounts that ranking breaks (docs/specs/fixtures.md), to fix in Anonymise.ts before committing.
 5. No test value written alongside it comes from the private transaction.
@@ -120,7 +121,8 @@ async function fetchInput(txid: string, protocol: Protocol, index?: number): Pro
   if (protocol.id !== THORCHAIN.id) {
     midgards.set(protocol.id, new MidgardService(store, `${protocol.id}-midgard`, protocol.midgardUrl));
   }
-  const bundle = await new PriceSource(midgards).add(await source.bundle(action, action.in[0]?.address ?? "", actions));
+  const prices = new PriceSource(midgards, new DefiLlamaService(store));
+  const bundle = await prices.add(await source.bundle(action, action.in[0]?.address ?? "", actions));
 
   // A run carries on without what Viewblock could not give; a golden case must not
   if (viewblock.warnings().length) {
