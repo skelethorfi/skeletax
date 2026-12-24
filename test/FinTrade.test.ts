@@ -14,8 +14,8 @@ import { MIDGARD_LIST, midgardActionBaseKey, midgardActionKey } from "../src/sou
 const trade = (attributes: Record<string, string>, msg: any = { liquid: { bond: {} } }) =>
   ({
     type: "contract",
-    date: "1792811291660899704",
-    height: "28372742",
+    date: "1893456000000000000",
+    height: "30000000",
     status: "success",
     pools: [],
     in: [{ address: "thor1-user-wallet-11111", coins: [], txID: "T".repeat(64) }],
@@ -23,8 +23,8 @@ const trade = (attributes: Record<string, string>, msg: any = { liquid: { bond: 
     metadata: { contract: { contractType: "wasm-rujira-fin/trade", funds: "15000000000x/ruji", msg, attributes } },
   }) as any;
 
-const first = { bid: "2205589087", offer: "361606314", price: "ccl:0.163949992375724081", side: "base" };
-const second = { bid: "78993511", offer: "12943087", price: "ccl:0.163849992371070753", side: "base" };
+const first = { bid: "2200000000", offer: "360800000", price: "ccl:0.164", side: "base" };
+const second = { bid: "80000000", offer: "13112000", price: "ccl:0.1639", side: "base" };
 
 describe("FIN trades: several in one tx", () => {
   test("each has its own record key, from its side, price and amounts only", () => {

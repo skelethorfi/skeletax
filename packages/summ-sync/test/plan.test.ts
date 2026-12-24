@@ -151,7 +151,7 @@ test("a trade compares its quote leg; amounts within 1e-8 of the amount or at th
 });
 
 test("a row whose currency was renamed (BRUNE to Rujira.BRUNE) is deleted and uploaded again, not edited", () => {
-  const r = row({ type: "sell", baseAmount: "400", quoteCurrency: "Rujira.BRUNE", quoteAmount: "399.4" });
+  const r = row({ type: "sell", baseAmount: "100", quoteCurrency: "Rujira.BRUNE", quoteAmount: "99.5" });
   const legs = legsOf(r);
   legs[1].currency = "BRUNE";
   const { plan: p } = plan({ rows: [r], legs });
@@ -169,18 +169,18 @@ test("a row whose currency was renamed (BRUNE to Rujira.BRUNE) is deleted and up
 test("a sell paying its fee in the asset sold matches Summ's amount with the fee added; another amount is an edit", () => {
   const r = row({
     type: "sell",
-    baseAmount: "400",
+    baseAmount: "100",
     quoteCurrency: "BRUNE",
-    quoteAmount: "399.4",
+    quoteAmount: "99.5",
     feeCurrency: "RUNE",
-    feeAmount: "0.24488481",
+    feeAmount: "0.25",
   });
-  assert.ok(empty(plan({ rows: [r], legs: legsOf(r, { quantity: 400.24488481 }) }).plan));
+  assert.ok(empty(plan({ rows: [r], legs: legsOf(r, { quantity: 100.25 }) }).plan));
   assert.ok(empty(plan({ rows: [r], legs: legsOf(r) }).plan));
-  const { plan: p } = plan({ rows: [r], legs: legsOf(r, { quantity: 401 }) });
+  const { plan: p } = plan({ rows: [r], legs: legsOf(r, { quantity: 101 }) });
   assert.deepEqual(
     p.edit[0].changes.map((c) => [c.field, c.summ, c.desired]),
-    [["quantity", 401, 400]],
+    [["quantity", 101, 100]],
   );
   const send = row({ feeCurrency: "RUNE", feeAmount: "0.02" });
   assert.deepEqual(
@@ -3690,13 +3690,13 @@ test("ignoreImportLegs: plan.md lists the legs to ignore", () => {
 });
 
 test("ignoreImportLegs: a duplicate and its made-up deposit plan beside the row that categorises the real leg", () => {
-  const r = btcRow({ type: "bridge-trade-out", baseAmount: "0.21", feeAmount: "0.00007212" });
-  const real = ownLeg({ legId: "real", quantity: 0.21, actionId: "r" });
-  const fee = ownLeg({ legId: "fee", quantity: 0.00007212, side: "fees", trade: "fee", actionId: "r" });
-  const dup = ownLeg({ legId: "dup", quantity: 0.21007212, actionId: "d" });
+  const r = btcRow({ type: "bridge-trade-out", baseAmount: "0.5", feeAmount: "0.0001" });
+  const real = ownLeg({ legId: "real", quantity: 0.5, actionId: "r" });
+  const fee = ownLeg({ legId: "fee", quantity: 0.0001, side: "fees", trade: "fee", actionId: "r" });
+  const dup = ownLeg({ legId: "dup", quantity: 0.5001, actionId: "d" });
   const made = ownLeg({
     legId: "made",
-    quantity: 0.21007212,
+    quantity: 0.5001,
     side: "incoming",
     trade: "deposit",
     importType: "soft-transfer",
@@ -3707,8 +3707,8 @@ test("ignoreImportLegs: a duplicate and its made-up deposit plan beside the row 
   const without = plan({ rows: [r], legs }).plan;
   assert.deepEqual(without.categorise[0].ignore, ["made"]);
   const ignoreImportLegs = [
-    { legId: "dup", currency: "BTC", quantity: 0.21007212, reason: "duplicate" },
-    { legId: "made", currency: "BTC", quantity: 0.21007212, reason: "made up for it" },
+    { legId: "dup", currency: "BTC", quantity: 0.5001, reason: "duplicate" },
+    { legId: "made", currency: "BTC", quantity: 0.5001, reason: "made up for it" },
   ];
   const p = plan({ rows: [r], legs, config: { ...CONFIG, ignoreImportLegs } }).plan;
   assert.equal(p.categorise[0].ignore, undefined);

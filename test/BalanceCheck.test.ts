@@ -33,9 +33,9 @@ const row = (fields: Partial<SummRow>): SummRow =>
 describe("balance check: amounts", () => {
   test("decimal strings are summed exactly", () => {
     assert.equal(parseScaled("0.02"), 2n * 10n ** 16n);
-    assert.equal(formatDecimal(parseScaled("13.5713431") + parseScaled("0.02")), "13.5913431");
+    assert.equal(formatDecimal(parseScaled("10.0000001") + parseScaled("0.02")), "10.0200001");
     assert.equal(formatDecimal(parseScaled("-1")), "-1");
-    assert.equal(formatDecimal(fromBase("44199202190031", 10)), "4419.9202190031");
+    assert.equal(formatDecimal(fromBase("12345000000001", 10)), "1234.5000000001");
     assert.throws(() => parseScaled(""), /Invalid amount/);
     assert.throws(() => parseScaled("1e5"), /Invalid amount/);
   });

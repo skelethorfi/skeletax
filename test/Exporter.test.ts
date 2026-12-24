@@ -83,7 +83,7 @@ describe("Exporter action status filter", () => {
       metadata: { swap: { txType } },
       out: outCoins.length ? [{ coins: outCoins }] : [],
     }) as any;
-  const rune = { asset: "THOR.RUNE", amount: "130314435243" };
+  const rune = { asset: "THOR.RUNE", amount: "100000000000" };
 
   test("includes successful actions", () => {
     assert.equal(shouldIncludeAction(action("success", "swap")), true);

@@ -20,7 +20,7 @@ function claimWith(tcyClaim: TcyClaimData | undefined): RawBundle {
 }
 
 const entry = { asset: "DOGE.DOGE", amount: "7047904076" };
-const savers = [{ asset: "DOGE.DOGE", units: "17819458477" }];
+const savers = [{ asset: "DOGE.DOGE", units: "18000000000" }];
 const loan = { collateralAsset: "DOGE.DOGE", collateralDeposited: "500000000000", collateralWithdrawn: "0" };
 
 function legsAndIssues(bundle: RawBundle) {
@@ -102,8 +102,8 @@ function synthClaimWith(tcyClaim: TcyClaimData | undefined): RawBundle {
 }
 
 const btc = { asset: "BTC.BTC", amount: "6358541635" };
-const heldBtc = { asset: "BTC/BTC", amount: "61629" };
-const avax = { asset: "AVAX.AVAX", amount: "26435473" };
+const heldBtc = { asset: "BTC/BTC", amount: "60000" };
+const avax = { asset: "AVAX.AVAX", amount: "26000000" };
 
 describe("TCY claim for a synth the address held (docs/specs/thorfi-collapse.md, Synths)", () => {
   const claim = (tcyClaim: TcyClaimData | undefined) => interpret(synthClaimWith(tcyClaim), THORCHAIN);

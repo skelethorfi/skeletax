@@ -659,8 +659,8 @@ describe("reference prices (docs/specs/prices.md)", () => {
   });
 
   test("a derived price is a plain decimal", () => {
-    assert.equal(formatPrice(6.070787274132481), "6.07078727413248");
-    assert.equal(formatPrice(16555.740027200513), "16555.7400272005");
+    assert.equal(formatPrice(1.2345678901234567), "1.23456789012346");
+    assert.equal(formatPrice(12345.678901234567), "12345.6789012346");
     assert.equal(formatPrice(0.0000012345), "0.0000012345");
     assert.equal(formatPrice(12), "12");
   });

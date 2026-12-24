@@ -250,18 +250,18 @@ describe("swap", () => {
       txID: "tx-gas",
     });
 
-    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "28423" }];
+    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "30000" }];
 
     const result = swap(action, [
       createMockThornodeTx({
         txID: "tx-gas",
         gasAsset: "BTC.BTC",
-        gasAmount: "3672",
+        gasAmount: "4000",
       }) as any,
     ]);
 
     assert.equal(result[0].feeCurrency, "BTC");
-    assert.equal(result[0].feeAmount, "0.00003672");
+    assert.equal(result[0].feeAmount, "0.00004");
   });
 
   test("should leave fee blank for non-THOR swaps when thornode gas is unavailable", () => {
@@ -275,7 +275,7 @@ describe("swap", () => {
       txID: "tx-no-gas",
     });
 
-    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "28423" }];
+    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "30000" }];
 
     const result = swap(action, []);
 
@@ -359,7 +359,7 @@ describe("swap", () => {
       txID: "tx-trade",
     });
 
-    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "28423" }];
+    action.metadata.swap!.networkFees = [{ asset: "ETH.ETH", amount: "30000" }];
 
     const result = swap(action, []);
 
