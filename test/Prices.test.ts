@@ -61,6 +61,8 @@ describe("reference prices (docs/specs/prices.md)", () => {
     assert.equal(priceKey(toAsset("MAYA.CACAO")), "MAYA.CACAO");
     assert.equal(priceKey(toAsset("x/ruji")), "THOR.RUJI");
     assert.equal(priceKey(toAsset("x/staking-x/ruji")), undefined);
+    assert.equal(priceKey(toAsset("x/staking-tcy")), undefined);
+    assert.equal(priceKey(toAsset("x/bow-xyk-thor.nami-btc-btc")), undefined);
     assert.equal(priceKey({ notation: "ibc/ABCDEF", kind: "native" }), undefined);
     assert.equal(priceKey(toPositionAsset("BTC.BTC")), undefined);
     assert.equal(priceKey(toPositionAsset("BTC/BTC")), undefined);

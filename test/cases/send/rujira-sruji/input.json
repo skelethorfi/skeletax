@@ -1,0 +1,52 @@
+{
+  "description": "send success: [X/STAKING-X/RUJI] -> [X/STAKING-X/RUJI]",
+  "source": "midgard",
+  "wallet": "thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x",
+  "data": {
+    "date": "1763673840644292487",
+    "height": "23762242",
+    "in": [
+      {
+        "address": "thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x",
+        "coins": [
+          {
+            "amount": "479381015485",
+            "asset": "X/STAKING-X/RUJI"
+          }
+        ],
+        "txID": "F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6"
+      }
+    ],
+    "metadata": {
+      "send": {
+        "code": "0",
+        "memo": "",
+        "networkFees": [
+          {
+            "amount": "20000000",
+            "asset": "X/STAKING-X/RUJI"
+          }
+        ],
+        "reason": ""
+      }
+    },
+    "out": [
+      {
+        "address": "thor1q8ugrrfzjv6uvk8rvne2dkf6j2xs4tvvhcjukq",
+        "coins": [
+          {
+            "amount": "479381015485",
+            "asset": "X/STAKING-X/RUJI"
+          }
+        ],
+        "txID": "F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "send"
+  },
+  "usdPrices": {
+    "THOR.RUNE": "0.6651913899121552"
+  }
+}

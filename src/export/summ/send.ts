@@ -1,6 +1,7 @@
 import { assetFromStringEx } from "@xchainjs/xchain-util";
 import type { Activity, Leg } from "../../domain/Activity.ts";
 import type { Protocol } from "../../domain/Protocol.ts";
+import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
 import { type SummRow, SummRowType } from "./csv/index.ts";
 import { fee, findLeg, leg, legTrace, named } from "./common.ts";
 
@@ -199,6 +200,11 @@ export function noopDepositRows(activity: Activity, protocol: Protocol): SummRow
 }
 
 function label(coin: Leg): string {
+  // A Cosmos denom (x/ruji, x/staking-tcy)
+  if (/^x\//i.test(coin.asset.notation)) {
+    return parseMidgardAsset(coin.asset.notation).displayCurrency;
+  }
+
   const ticker = assetFromStringEx(coin.asset.notation).ticker;
   return coin.asset.kind === "synth" ? `Synth ${ticker}` : coin.asset.kind === "trade" ? `Trade ${ticker}` : ticker;
 }

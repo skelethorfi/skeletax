@@ -13,6 +13,7 @@ the asset lives:
 | `X/RUJI`                  | Cosmos denom on THORChain (`x/ruji`), not a synth                                          | THORChain               | `RUJI`                              | `THORChain`       |
 | `X/BRUNE`                 | Rujira's bonded RUNE (`x/brune`; `rujira.md`)                                              | THORChain               | `Rujira.BRUNE`                      | `THORChain`       |
 | `X/SRUJI`, `X/YBRUNE`     | Rujira liquid staking receipt token (`x/staking-x/ruji`, `x/staking-x/brune`; `rujira.md`) | THORChain               | `Rujira.SRUJI`, `Rujira.YBRUNE`     | `THORChain`       |
+| `X/STAKING-TCY`           | any other Cosmos denom made of several parts                                               | THORChain               | `X.STAKING-TCY`                     | `THORChain`       |
 
 On Maya Protocol the synth prefix is `Maya` (`MayaSynth.BTC.BTC`) and the
 blockchain is Maya Protocol's (`maya.md`).
@@ -57,6 +58,17 @@ Why:
   Summ lists the real token. Should THORChain one day list one of them as a native
   asset (Midgard's `THOR.BRUNE`, as `x/ruji` became `THOR.RUJI`), it keeps the
   same name, so a holding never splits. (Today Midgard has no such asset.)
+- Midgard lists a send of a liquid staking receipt token by its denom
+  (`X/STAKING-X/RUJI`). It gets the name its bond gives it (`Rujira.SRUJI`), so
+  a bond and a later send are one holding.
+- Any other Cosmos denom made of several parts is named by the whole denom,
+  with `.` for each `/`: a staking receipt (`x/staking-tcy`), a pool share
+  (`x/bow-xyk-…`), a lending or index token (`x/ghost-vault/…`,
+  `x/nami-index-…-rcpt`), a token named by its creator (`x/thor1…/name`). Read
+  as an asset, each would give one of its parts: every pool share would be
+  `BOW`, and an index token `NAMI`, the name of a real token. The name is long,
+  but no two tokens share it. Midgard has no pool for them, so their rows
+  carry no price (`prices.md`).
 - Descriptions keep Midgard's notation (`BTC/BTC`, `BTC~BTC`, `ETH-USDC`).
 
 ## Config
@@ -90,6 +102,9 @@ reference price columns: every row Midgard prices carries one (`prices.md`).
 
 - Before December 2026 bRUNE, ybRUNE and sRUJI were exported as `BRUNE`,
   `YBRUNE` and `SRUJI`.
+- Until December 2026 a Cosmos denom made of several parts was exported as one
+  of them (`STAKING`, `BOW`, `GHOST`, `NAMI`), also a send of ybRUNE or sRUJI
+  (`STAKING`).
 
 A holding open when its name changes splits into two balances in Summ (the
 old name goes negative). Check positions open across a re-export.

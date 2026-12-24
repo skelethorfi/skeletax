@@ -99,6 +99,17 @@ const NATIVE_DENOM_CHAIN = "X";
 // (docs/specs/assets.md)
 const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI"]);
 
+// A liquid bond's receipt token is the staking contract's `staking-<bond denom>` TokenFactory denom. Named by the
+// symbol in its on-chain denom metadata (`/cosmos/bank/v1beta1/denoms_metadata`).
+export const RECEIPT_TOKENS: { [denom: string]: string } = {
+  "x/staking-x/ruji": "X/SRUJI",
+  "x/staking-x/brune": "X/YBRUNE",
+};
+
+// A denom made of several parts (x/nami-index-…-rcpt, x/bow-xyk-thor.nami-…, x/staking-tcy, x/<creator>/<name>). Read
+// as an asset it gives one part's name, so different tokens would share a name: the whole denom names it instead
+const COMPOUND_DENOM = /^x\/.*[^a-z0-9]/i;
+
 // currency is what the CSV exports; displayCurrency is for descriptions, in Midgard's notation.
 // See docs/specs/assets.md.
 export function parseMidgardAsset(
@@ -109,10 +120,18 @@ export function parseMidgardAsset(
   currency: string;
   displayCurrency: string;
 } {
+  const notation = RECEIPT_TOKENS[assetStr.toLowerCase()] ?? assetStr;
+
+  if (COMPOUND_DENOM.test(notation)) {
+    const denom = notation.toUpperCase();
+    // Without a slash, which breaks Summ's ledger view
+    return { blockchain: protocol.nativeChain, currency: denom.replaceAll("/", "."), displayCurrency: denom };
+  }
+
   let asset;
 
   try {
-    asset = assetFromStringEx(assetStr);
+    asset = assetFromStringEx(notation);
   } catch (e) {
     throw new Error(`Failed to parse asset string: "${assetStr}"`);
   }

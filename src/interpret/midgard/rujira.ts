@@ -4,7 +4,7 @@ import { parseAmount } from "../../domain/Amount.ts";
 import { type Asset, toAsset } from "../../domain/Asset.ts";
 import type { Issue } from "../../domain/Issue.ts";
 import type { CosmosTx } from "../../sources/thorchain/CosmosTxService.ts";
-import { getActionDate } from "../../sources/thorchain/MidgardUtils.ts";
+import { getActionDate, RECEIPT_TOKENS } from "../../sources/thorchain/MidgardUtils.ts";
 import type { Protocol } from "../../domain/Protocol.ts";
 import { getBundleKey, getBundleSourceName, type RawBundle } from "../../sources/RawBundle.ts";
 import { FILL_ATTRIBUTES, midgardActionBaseKey } from "../../sources/store/Sources.ts";
@@ -51,13 +51,6 @@ export const RUJIRA_CONTRACT_TYPES = [
   "wasm-crank-fee",
   ...INNER_EVENTS,
 ];
-
-// A liquid bond's receipt token is the staking contract's `staking-<bond denom>` TokenFactory denom. Named by the
-// symbol in its on-chain denom metadata (`/cosmos/bank/v1beta1/denoms_metadata`).
-export const RECEIPT_TOKENS: { [denom: string]: string } = {
-  "x/staking-x/ruji": "X/SRUJI",
-  "x/staking-x/brune": "X/YBRUNE",
-};
 
 const BRUNE = "X/BRUNE";
 const RUNE_PRICE_SOURCE = "midgard:history.rune";

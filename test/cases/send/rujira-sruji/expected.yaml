@@ -1,0 +1,12 @@
+wallet: thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x
+timestamp: 2025-11-20T21:24:00.644Z
+type: send
+baseCurrency: Rujira.SRUJI
+baseAmount: "4793.81015485"
+feeCurrency: RUNE
+feeAmount: "0.02"
+from: thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x
+to: thor1q8ugrrfzjv6uvk8rvne2dkf6j2xs4tvvhcjukq
+blockchain: THORChain
+description: Send 4793.81015485 SRUJI; F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6
+id: 2025-11-20T21:24:00.644Z.out.ceb35466c844

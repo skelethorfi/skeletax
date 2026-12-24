@@ -27,9 +27,9 @@ export function priceKey(asset: Asset): string | undefined {
 
   const notation = asset.notation.toUpperCase();
 
-  // A denom with a path of its own (e.g. x/staking-x/ruji) is no pool
+  // A denom made of several parts (e.g. x/staking-x/ruji, x/staking-tcy) is no pool
   if (notation.startsWith("X/")) {
-    return notation.slice(2).includes("/") ? undefined : `THOR.${notation.slice(2)}`;
+    return /^X\/[A-Z0-9]+$/.test(notation) ? `THOR.${notation.slice(2)}` : undefined;
   }
 
   if (asset.kind === "synth" || asset.kind === "trade" || asset.kind === "secured") {

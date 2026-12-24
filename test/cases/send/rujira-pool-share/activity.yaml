@@ -1,0 +1,35 @@
+id: midgard/send.14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876
+protocol: thorchain
+kind: send
+status: success
+time: 2026-01-19T15:37:45.731Z
+legs:
+  - direction: out
+    wallet: thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq
+    asset:
+      notation: X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48
+      kind: native
+    role: principal
+    basis: observed
+    txid: 14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876
+    amount: "0.04"
+    decimals: 8
+  - direction: out
+    wallet: thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: gas
+    basis: default
+    txid: 14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876
+    amount: "0.02"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.629953346234706"
+    source: midgard:history.rune
+details:
+  from: thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq
+  to: thor1s5alvamzr3ye06mxh0ez863t5496fjhl8g395h

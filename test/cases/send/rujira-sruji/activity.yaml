@@ -1,0 +1,35 @@
+id: midgard/send.F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6
+protocol: thorchain
+kind: send
+status: success
+time: 2025-11-20T21:24:00.644Z
+legs:
+  - direction: out
+    wallet: thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x
+    asset:
+      notation: X/STAKING-X/RUJI
+      kind: native
+    role: principal
+    basis: observed
+    txid: F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6
+    amount: "4793.81015485"
+    decimals: 8
+  - direction: out
+    wallet: thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: gas
+    basis: default
+    txid: F76C1C5D2103237FB4E752BA8BED48FE40F3311E736007F55A7179B2069566D6
+    amount: "0.02"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.6651913899121552"
+    source: midgard:history.rune
+details:
+  from: thor1nj6w8pfc4flja8yl356kzamanuvd2p5eduwu2x
+  to: thor1q8ugrrfzjv6uvk8rvne2dkf6j2xs4tvvhcjukq
