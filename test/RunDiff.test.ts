@@ -208,6 +208,46 @@ describe("diffRuns", () => {
     assert.ok(later.lines.join("\n").includes(`${upload}: 1 → 0 rows`));
   });
 
+  test("a changed L1 row with a fee is listed once, not again for its upload file's copy without the fee", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-diff-"));
+    const upload = "upload/thorchain/2030-01-01_2030-12-31_BTC_thorchain_22222_Btc.csv";
+    const wallet = "wallets/2030-01-01_2030-12-31_BTC_22222_Btc.csv";
+    const fee = { feeCurrency: "BTC", feeAmount: "0.1" };
+    const row = tx("2030-01-02T00:00:00Z", "1", TX_A);
+    const other = tx("2030-01-03T00:00:00Z", "7", TX_B);
+    const files = (amount: string, uploaded: SummRow[]) => ({
+      "all.csv": [{ ...row, ...fee, baseAmount: amount }, other],
+      [wallet]: [{ ...row, ...fee, baseAmount: amount }, other],
+      [upload]: [{ ...row, baseAmount: amount }, ...uploaded],
+    });
+    writeRun(path.join(root, "old"), files("1", [other]), []);
+    writeRun(path.join(root, "new"), files("2", []), []);
+
+    const text = diffRuns(path.join(root, "old"), path.join(root, "new")).lines.join("\n");
+
+    assert.ok(text.includes("Base Amount: 1 → 2"));
+    // Of the upload file's rows, only the one all.csv has unchanged is listed
+    const lines = text.split("\n");
+    const at = lines.findIndex((line) => line.includes(`${path.basename(upload)}: 2 → 1 rows`));
+    assert.notEqual(at, -1);
+    const under = lines.slice(at + 1).filter((line) => line.startsWith("    "));
+    assert.equal(under.length, 1);
+    assert.match(under[0], /^ +- 2030-01-03T/);
+  });
+
+  test("a wallet file's row that differs from all.csv's only by its fee is listed", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-diff-"));
+    const wallet = "upload/thorchain/2030-01-01_2030-12-31_THOR_11111_Example.csv";
+    const row = tx("2030-01-02T00:00:00Z", "1", TX_A);
+    const paid = { ...row, feeCurrency: "RUNE", feeAmount: "0.1" };
+    writeRun(path.join(root, "old"), { "all.csv": [paid], [wallet]: [row] }, []);
+    writeRun(path.join(root, "new"), { "all.csv": [{ ...paid, baseAmount: "2" }], [wallet]: [] }, []);
+
+    const text = diffRuns(path.join(root, "old"), path.join(root, "new")).lines.join("\n");
+
+    assert.match(text, /THOR_11111_Example\.csv: 1 → 0 rows.*\n +- 2030-01-02T/);
+  });
+
   test("a folder without csv/all.csv is refused", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "run-diff-"));
 

@@ -1125,6 +1125,8 @@ export function makePlan(input: PlanInput): PlanResult {
   }
 
   const uploads = new Map<string, UploadEntry>();
+  const headers = new Map(input.files.map((f) => [f.name, f.header]));
+  const rowFiles = new Map(toUpload.map((r) => [r.id, r.file]));
   for (const row of toUpload) {
     const filed = isFiled(row.timestamp);
     // An L1 wallet's row goes into the account of its protocol: a file of its own per protocol. A row naming neither
@@ -1133,6 +1135,12 @@ export function makePlan(input: PlanInput): PlanResult {
     const file = protocol ? protocolFileName(row.file, protocol) : row.file;
     const key = `${file}|${filed}`;
     const entry = uploads.get(key) ?? { file, filed, ids: [] };
+    // One upload file has one header: a hand-made file named with the protocol can hold other columns
+    const first = entry.ids.length ? (rowFiles.get(entry.ids[0]) as string) : row.file;
+    if (headers.get(first) !== headers.get(row.file))
+      throw new Error(
+        `${file}: rows of ${first} and ${row.file} go into it, with different headers: give both the same`,
+      );
     entry.ids.push(row.id);
     uploads.set(key, entry);
   }
