@@ -28,7 +28,7 @@ const refundRows = (action: any, thornodeTxs: any[] = []) =>
 describe("refund", () => {
   test("the send is one failed-out row with the native fee, whatever Midgard lists as network fees", () => {
     const action = refund([
-      { asset: "ETH.ETH", amount: "4929" },
+      { asset: "ETH.ETH", amount: "5000" },
       { asset: "THOR.RUNE", amount: "2000000" },
     ]);
     action.out[0].coins[0].amount = "100000000";
@@ -55,8 +55,8 @@ describe("refund", () => {
   });
 
   test("an L1 refund uses the inbound gas THORNode observed, and the amounts for what was kept", () => {
-    // Midgard's network fee (3735) differs from sent - returned (2000000): the amounts win
-    const action = refund([{ asset: "BTC.BTC", amount: "3735" }]);
+    // Midgard's network fee (4000) differs from sent - returned (2000000): the amounts win
+    const action = refund([{ asset: "BTC.BTC", amount: "4000" }]);
     action.in[0].coins[0].asset = "BTC.BTC";
     action.out[0] = {
       address: "thor1-user-wallet-11111",
@@ -67,19 +67,19 @@ describe("refund", () => {
       tx: {
         id: "tx-refund",
         coins: [{ asset: "BTC.BTC", amount: "100000000" }],
-        gas: [{ asset: "BTC.BTC", amount: "1660" }],
+        gas: [{ asset: "BTC.BTC", amount: "2000" }],
       },
     } as any;
     const [send, kept] = refundRows(action, [thornodeTx]);
 
     assert.equal(send.feeCurrency, "BTC");
-    assert.equal(send.feeAmount, "0.0000166");
+    assert.equal(send.feeAmount, "0.00002");
     assert.equal(kept.baseAmount, "0.02");
     assert.ok(kept.description!.includes("0.98 BTC returned in tx-return"));
   });
 
   test("an L1 refund has a blank fee when THORNode has no record of the inbound", () => {
-    const action = refund([{ asset: "BTC.BTC", amount: "3735" }]);
+    const action = refund([{ asset: "BTC.BTC", amount: "4000" }]);
     action.in[0].coins[0].asset = "BTC.BTC";
     action.out[0].coins[0].asset = "BTC.BTC";
     const [send] = refundRows(action);
@@ -89,7 +89,7 @@ describe("refund", () => {
   });
 
   test("the refund of a partially filled swap, whose outputs include the swap output, has no row", () => {
-    const action = refund([{ asset: "ETH.ETH", amount: "4929" }]);
+    const action = refund([{ asset: "ETH.ETH", amount: "5000" }]);
     action.out.push({
       address: "0x-destination",
       txID: "tx-swap-out",
@@ -101,12 +101,12 @@ describe("refund", () => {
 
   test("a refunded affiliate-fee swap, which the wallet did not send, has no row", () => {
     const action = refund([]);
-    action.in[0].coins[0] = { asset: "ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48", amount: "99900026" };
+    action.in[0].coins[0] = { asset: "ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48", amount: "99000000" };
     const thornodeTx = {
       tx: {
         id: "tx-refund",
         coins: [{ asset: "ETH.ETH", amount: "800000" }],
-        gas: [{ asset: "ETH.ETH", amount: "4138" }],
+        gas: [{ asset: "ETH.ETH", amount: "4000" }],
       },
     } as any;
 
@@ -121,7 +121,7 @@ describe("refund", () => {
       tx: {
         id: "tx-refund",
         coins: [{ asset: "ETH.USDC-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", amount: "1" }],
-        gas: [{ asset: "ETH.ETH", amount: "4138" }],
+        gas: [{ asset: "ETH.ETH", amount: "4000" }],
       },
     } as any;
 

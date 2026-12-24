@@ -30,11 +30,11 @@ describe("CACAO to MAYA holders", () => {
   });
 
   test("a payout is CACAO, in base units of 1e10, with the MAYA held in base units of 1e4", () => {
-    const [activity] = interpretMayaDistribution(payout("12345678901", "15841"), MAYA);
+    const [activity] = interpretMayaDistribution(payout("12345678901", "12345"), MAYA);
 
     assert.equal(activity.legs[0].amount.base, 12345678901n);
     assert.equal(activity.legs[0].amount.decimals, 10);
-    assert.equal(activity.details.maya, "1.5841");
+    assert.equal(activity.details.maya, "1.2345");
   });
 
   test("payouts are at every height divisible by 14400, the first after the given height", () => {
