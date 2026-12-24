@@ -493,6 +493,17 @@ test("price helpers of older exports stay in Summ when the run has none; one set
     assert.deepEqual([left.delete, left.upload, left.report, left.adopted], [[], [], [], []], id);
     assert.equal(left.counts.priceHelpersLeft, 1);
 
+    // Another helper, kept in an extra folder, does not make the run one that has them
+    const kept = row({
+      id: "2024-03-02T10:00:10.000Z.price-helper.cccccccccccc",
+      type: "spam",
+      description: "Hand-kept",
+      txids: [],
+      extra: true,
+    });
+    const beside = plan({ rows: [r, kept], legs: [...legsOf(r), ...helper({ id })] }).plan;
+    assert.deepEqual([beside.delete, beside.counts.priceHelpersLeft], [[], 1], id);
+
     // Set to count, it is no helper
     const counted = plan({ rows: [r], legs: [...legsOf(r), ...helper({ id, trade: "deposit" })] }).plan;
     assert.equal(counted.delete.length, 1, id);

@@ -115,10 +115,13 @@ Enter a value by hand only where a row has no reference price:
 - **A position token left blank** (one holding an asset with no price or one
   whose pool was frozen with no market price found, an action that is not
   `success`, or a row of `all.csv` more than a day outside the run's periods)
-  takes the value of what went in or came out: add up the values of the
-  action's **Add Liquidity** or **Remove Liquidity** rows (for a TCY claim, the
-  TCY received), found by the txid in their descriptions.
-- **A Maya liquidity-auction position left blank** takes the value of the
+  takes the value of what went in or came out at that time: add up the values
+  of the action's **Add Liquidity** or **Remove Liquidity** rows. Find them in
+  `all.csv` by the txid in their descriptions: it has both sides, also one in
+  another wallet. For a TCY claim, take only the TCY row whose description names
+  the same position token, as one claim can pay for several positions.
+- **A Maya liquidity-auction position left blank** (its **Receive LP Token**
+  row; a later return is valued as above) takes the value of the
   deposits that stayed in it, when they were sent, plus, with
   `mayaLiquidityAuction = "income"`, what the auction supplied
   ([specs/maya.md](specs/maya.md#liquidity-auction-2023)).

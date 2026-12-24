@@ -840,8 +840,8 @@ export function makePlan(input: PlanInput): PlanResult {
   const legacy: [string, Leg[]][] = [];
   let outOfScope = 0;
   // A run without price helpers leaves those of older exports in Summ alone: they count nothing. A run that has them
-  // (an older exporter's) matches them as any other row.
-  const runHasHelpers = rows.some((r) => HELPER_ID.test(r.id));
+  // (an older exporter's) matches them as any other row. One kept in an extra folder says nothing about the run.
+  const runHasHelpers = rows.some((r) => !r.extra && HELPER_ID.test(r.id));
   let helpersLeft = 0;
   const deleteGroup = (summId: string, legs: Leg[], row: Row | null, reason: string) => {
     const actionIds = [...new Set(legs.map((l) => l.actionId))];

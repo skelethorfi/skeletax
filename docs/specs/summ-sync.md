@@ -673,8 +673,8 @@ token row a `spam` row to read its value from. Summ counts nothing for it, so
 when the run has no such row, those in Summ are left alone and counted
 (`priceHelpersLeft`), not deleted. A leg is one when it is still `spamIn` and
 its ID has the `price-helper` role or its description is a helper's; one
-recategorised by hand is a leg like any other. A run that has the rows is
-compared with them as usual.
+recategorised by hand is a leg like any other. A run that has the rows itself
+(not in an extra folder) is compared with them as usual.
 
 **Decisions.** The plan compares Summ with the run row by row, so it cannot tell that an old trade it deletes was what a
 kept entry sold from. `decisions.ts` reads the finished plan (after `--only`) and says what its deletes leave behind, as the
