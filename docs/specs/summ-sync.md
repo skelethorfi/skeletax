@@ -737,6 +737,10 @@ an amendment: listed under its own heading in each section and applied only
 with `--approve-filed`, in a separate apply from the current year. Under that
 heading the plan says that a change there to an amount, price or type also moves the cost bases of later
 disposals of those assets, in later years and the current one, once Summ recalculates.
+A currency the plan renames in filed and current years (its rows deleted and
+uploaded again under another name) is noted at the top of the plan: it takes
+both applies and both uploads, and until then a holding is split between the
+two names.
 
 **Drift and overrides.** A value the user changed in Summ is kept, never
 set back by default. Summ's change history labels every edit through the

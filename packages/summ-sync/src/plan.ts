@@ -1018,6 +1018,8 @@ export function makePlan(input: PlanInput): PlanResult {
   }
 
   const toUpload: Row[] = [];
+  /** The currencies a remade row changes: a leg's name in Summ, and the row's. */
+  const renames: { id: string; from: string; to: string }[] = [];
   for (const row of managedRows) {
     const legs = matched.get(row.id);
     if (!legs) {
@@ -1059,11 +1061,13 @@ export function makePlan(input: PlanInput): PlanResult {
     const { base, quote, fee } = shape;
     // An edit cannot set a description, an ID or a currency the MCP does not know (LP tokens), so a row
     // that changed in one of them is deleted and uploaded again. An adopted leg keeps its old wording.
-    const currencyChanged =
-      !sameCurrency(base.currency, row.baseCurrency) ||
-      (quote !== undefined && !sameCurrency(quote.currency, row.quoteCurrency)) ||
-      (fee !== undefined && !sameCurrency(fee.currency, row.feeCurrency));
-    if (currencyChanged) {
+    const renamed = [
+      { from: base.currency, to: row.baseCurrency },
+      ...(quote ? [{ from: quote.currency, to: row.quoteCurrency }] : []),
+      ...(fee ? [{ from: fee.currency, to: row.feeCurrency }] : []),
+    ].filter((c) => !sameCurrency(c.from, c.to));
+    if (renamed.length) {
+      renames.push(...renamed.map((c) => ({ id: row.id, ...c })));
       remake("currency changed");
       continue;
     }
@@ -2045,6 +2049,21 @@ export function makePlan(input: PlanInput): PlanResult {
       .filter((e) => e.changes.length || e.ignore?.length);
     if (scoped) plan.notes.push(`scope: ${scoped} entries putting a wrong token right wait for a full plan`);
   }
+
+  // An apply covers the filed years or the current ones, so a currency renamed in both has two names in between
+  const deletedRows = new Map(plan.delete.map((d) => [d.id, d.filed]));
+  const renameYears = new Map<string, Set<boolean>>();
+  for (const { id, from, to } of renames) {
+    const filed = deletedRows.get(id);
+    if (filed === undefined) continue;
+    const name = `${from} to ${to}`;
+    renameYears.set(name, (renameYears.get(name) ?? new Set()).add(filed));
+  }
+  const split = [...renameYears].filter(([, years]) => years.size > 1).map(([name]) => name);
+  if (split.length)
+    plan.notes.push(
+      `currency renamed in filed and current years (${split.join(", ")}): it takes two applies, one with --approve-filed, and the uploads of both. Until then a holding is split between the two names, so read no figures in between`,
+    );
 
   // After the scope: what this plan does is what it leaves behind
   const found = decisionsOf(plan, input.legs, rows, isFiled);
