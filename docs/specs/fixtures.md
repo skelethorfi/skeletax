@@ -206,10 +206,10 @@ back from each, and lists at most one tx per start, five in all.
   shape can still differ, e.g. a streamed swap's metadata, or an attribute
   that a later version of a contract adds. Check that the case still covers
   what it is for.
-- A search that fails (Midgard times out on some) is reported, and the next
-  start is tried. `--pages` sets how many pages are read in all (default 40).
-  After 10 minutes no more are read, as Midgard is slow on some contract
-  actions. Running it again tries other starts.
+- A search that fails is reported, and the next start is tried. So is a page
+  that takes over 15 s, as some of contract actions do. `--pages` sets how
+  many pages are read in all (default 40). After 10 minutes no more are read.
+  Running it again tries other starts.
 
 It searches by block `height`, because `timestamp` queries time out on the
 Liquify gateway.

@@ -185,7 +185,8 @@ async function fetchV1Input(txid: string): Promise<GoldenCaseInput> {
   );
 }
 
-// Some pages of contract actions take Midgard 30 s or more, or time out
+// Most pages take Midgard about 1 s, but some of contract actions 30 s or more: another start is quicker than waiting
+const PAGE_TIMEOUT_MS = 15_000;
 const SEARCH_MINUTES = 10;
 
 async function searchSimilar(input: GoldenCaseInput, pages: number, privateData: PrivateData): Promise<Match[]> {
@@ -220,6 +221,10 @@ async function searchSimilar(input: GoldenCaseInput, pages: number, privateData:
         token as unknown as number,
         undefined,
         token ? undefined : height + 1,
+        undefined,
+        undefined,
+        undefined,
+        { timeout: PAGE_TIMEOUT_MS },
       );
       return { actions: data.actions, nextPageToken: data.meta.nextPageToken || undefined };
     },
@@ -326,7 +331,7 @@ async function main() {
 
       if (matches.length === 0) {
         console.log(
-          "No public tx with the same shape found. Run it again, or with more --pages (default 40), or use anonymise.",
+          "No public tx with the same shape found. Run it again, which tries other starts, or use anonymise.",
         );
       }
       break;
