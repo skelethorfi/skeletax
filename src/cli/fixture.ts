@@ -33,7 +33,8 @@ import {
   writeCaseExpected,
 } from "../fixtures/GoldenCase.ts";
 import { getPrivateDir, mask, PrivateData } from "../fixtures/PrivateData.ts";
-import { describeShape, getActionIds, getActionShape, sameShape } from "../fixtures/Shape.ts";
+import { describeShape, getActionIds, getActionShape } from "../fixtures/Shape.ts";
+import { findSimilar, type Match, searchRange } from "../fixtures/Similar.ts";
 import { getProtocol, type Protocol, THORCHAIN } from "../domain/Protocol.ts";
 
 // Workflow for adding a golden test case without leaking private data:
@@ -184,50 +185,47 @@ async function fetchV1Input(txid: string): Promise<GoldenCaseInput> {
   );
 }
 
-async function findSimilar(input: GoldenCaseInput, maxPages: number, privateData: PrivateData): Promise<Action[]> {
-  const midgard = midgardFor(getProtocol(input.protocol));
+// Some pages of contract actions take Midgard 30 s or more, or time out
+const SEARCH_MINUTES = 10;
+
+async function searchSimilar(input: GoldenCaseInput, pages: number, privateData: PrivateData): Promise<Match[]> {
+  const protocol = getProtocol(input.protocol);
+  const midgard = midgardFor(protocol);
   const target = input.data as Action;
-  const shape = getActionShape(target);
-  const asset = shape.inAssets[0]?.[0];
-  const matches: Action[] = [];
-  // Search backwards from the original tx's block, so the API format is from the same era.
-  // (Querying by height is fast; by timestamp it times out on the Liquify gateway.)
-  // Midgard's token is a 64-bit integer, past what a JS number holds exactly: it is passed on as the string Midgard
-  // returned, though the client types it as a number
-  let nextPageToken: string | undefined;
-  const height = Number(target.height);
+  const { type, inAssets } = getActionShape(target);
+  const tip = Number((await midgard.getHealth()).data.lastAggregated.height);
+  const range = searchRange(protocol, type, Number(target.height), tip);
+  const end = Date.now() + SEARCH_MINUTES * 60_000;
+  console.log(
+    `Searching blocks ${range.from} to ${range.until - 1} from random starts, up to ${pages} pages or ${SEARCH_MINUTES} minutes`,
+  );
 
-  for (let page = 0; page < maxPages && matches.length < 5; page++) {
-    const response = await midgard.getActions(
-      undefined,
-      undefined,
-      shape.type === "contract" ? undefined : asset,
-      shape.type,
-      undefined,
-      undefined,
-      50,
-      undefined,
-      nextPageToken as unknown as number,
-      undefined,
-      nextPageToken ? undefined : height,
-    );
-
-    for (const action of response.data.actions) {
-      const isPrivate = getActionIds(action).some((id) => privateData.isPrivate(id));
-
-      if (!isPrivate && sameShape(getActionShape(action), shape)) {
-        matches.push(action);
-      }
-    }
-
-    nextPageToken = response.data.meta.nextPageToken || undefined;
-
-    if (!nextPageToken) {
-      break;
-    }
-  }
-
-  return matches;
+  return findSimilar(target, range, {
+    count: 5,
+    pages,
+    isPrivate: (action) => getActionIds(action).some((id) => privateData.isPrivate(id)),
+    // Midgard's token is a 64-bit integer, past what a JS number holds exactly: it is passed on as the string Midgard
+    // returned, though the client types it as a number.
+    // (Querying by height is fast; by timestamp it times out on the Liquify gateway. It gives the blocks below it.)
+    getPage: async (height, token) => {
+      const { data } = await midgard.getActions(
+        undefined,
+        undefined,
+        type === "contract" ? undefined : inAssets[0]?.[0],
+        type,
+        undefined,
+        undefined,
+        50,
+        undefined,
+        token as unknown as number,
+        undefined,
+        token ? undefined : height + 1,
+      );
+      return { actions: data.actions, nextPageToken: data.meta.nextPageToken || undefined };
+    },
+    onError: (error) => console.error(`  a search failed, trying another start: ${error.message}`),
+    expired: () => Date.now() >= end,
+  });
 }
 
 function assertNoPrivateData(input: GoldenCaseInput, privateData: PrivateData) {
@@ -313,15 +311,23 @@ async function main() {
     case "similar": {
       const [file] = positional;
       const input: GoldenCaseInput = fs.readJSONSync(file);
-      console.log(`Looking for: ${describeShape(getActionShape(input.data as Action))}`);
-      const matches = await findSimilar(input, Number(getFlag(args, "--pages") ?? 10), privateData);
 
-      for (const action of matches) {
-        console.log(`${new Date(Number(BigInt(action.date) / 1_000_000n)).toISOString()} ${action.in[0]?.txID}`);
+      if (input.source !== "midgard") {
+        throw new Error(`similar searches Midgard, and this case is from another source: ${input.source}`);
+      }
+
+      console.log(`Looking for: ${describeShape(getActionShape(input.data as Action))}`);
+      const matches = await searchSimilar(input, Number(getFlag(args, "--pages") ?? 40), privateData);
+
+      for (const { action, fields } of matches) {
+        const time = new Date(Number(BigInt(action.date) / 1_000_000n)).toISOString();
+        console.log(`${time} ${action.in[0]?.txID}${fields.length ? `  fields differ: ${fields.join(" ")}` : ""}`);
       }
 
       if (matches.length === 0) {
-        console.log("No public tx with the same shape found. Try --pages, or use anonymise.");
+        console.log(
+          "No public tx with the same shape found. Run it again, or with more --pages (default 40), or use anonymise.",
+        );
       }
       break;
     }
