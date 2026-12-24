@@ -156,7 +156,8 @@ USDC, or RUNE sent from a wallet not in the run), when the position's side is
 less than the deposits (what it cost is then not known), or when any of the
 prices is missing. In the first two cases the action's enter-by-hand note says
 what to value it at: the deposits that stayed in the position, when they were
-sent, and not the price helper. A missing price gives no note, as for any
+sent, plus, with `"income"`, what the auction supplied, and not the price
+helper. A missing price gives no note, as for any
 position. A replay of a run from before these prices leaves the token blank
 when a deposit is outside the run's periods, as that run did.
 

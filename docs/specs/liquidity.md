@@ -43,7 +43,9 @@ a token row has none (`prices.md`, or with `referencePrices = "swaps"`), the
 user copies the helper's fiat value onto it by hand (`../summ.md`).
 
 The liquidity-auction position's helper is the deposited asset's side, twice
-(`maya.md`).
+(`maya.md`), at the auction's end. That is not what the position cost, so its
+value is never copied: a blank auction position is valued by its deposits
+(`prices.md`, Position tokens).
 
 ## Golden cases
 
