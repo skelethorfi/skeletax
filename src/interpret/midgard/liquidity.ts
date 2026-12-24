@@ -215,8 +215,8 @@ function interpretAuction(bundle: RawBundle, protocol: Protocol): { activities: 
       : `the ${currency} deposits were sent on the ${chain} chain, which this tool does not read`;
   // The token's cost is the deposits' value when they were sent, which is not known here (docs/specs/prices.md)
   const valueByHand =
-    `The LP token's row has no price: give it the value of what was deposited, when it was sent` +
-    ` (plus, with mayaLiquidityAuction = "income", what the auction supplied), per unit`;
+    `The LP token's row has no price: give it the value of the deposits that stayed in the position, when they were` +
+    ` sent (plus, with mayaLiquidityAuction = "income", what the auction supplied), per unit`;
   const issues: Issue[] =
     sends.length === 0
       ? [

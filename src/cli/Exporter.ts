@@ -62,6 +62,9 @@ import { API_URLS } from "../config/apiUrls.ts";
 // files are missing and a plan would delete its rows in Summ (docs/specs/run-summary.md, Not fetched)
 export const NOT_FETCHED_FILE = "not-fetched.json";
 
+// How a replay's StoreMissError ends: the replayed run, not the store, lacks the record
+const IN_REPLAYED_RUN = " in the replayed run";
+
 // A wallet the run skipped: the source that failed, and its error
 export interface NotFetched {
   wallet: IWallet;
@@ -316,14 +319,28 @@ export class Exporter {
     const exported = new Set(unique.filter((bundle) => inPeriods(bundle) || auctionDeposits.has(bundle.data)));
     try {
       // A few at a time, so a slow answer does not hold up the next request (BUNDLE_CONCURRENCY)
-      return await mapConcurrent(bundles, BUNDLE_CONCURRENCY, async (bundle) =>
-        exported.has(bundle) ? prices.add(bundle) : bundle,
-      );
+      return await mapConcurrent(bundles, BUNDLE_CONCURRENCY, async (bundle) => {
+        if (!exported.has(bundle)) {
+          return bundle;
+        }
+
+        try {
+          return await prices.add(bundle);
+        } catch (error) {
+          // A replayed run from before these deposits were priced has no price of one outside its periods: it stays
+          // without, and so does the LP token, as in that run
+          if (!inPeriods(bundle) && error instanceof StoreMissError && error.message.endsWith(IN_REPLAYED_RUN)) {
+            return bundle;
+          }
+
+          throw error;
+        }
+      });
     } catch (error) {
       // A store, or a replayed run, from before reference prices has no price record (docs/specs/prices.md, The
       // option)
       if (error instanceof StoreMissError) {
-        const hint = error.message.endsWith(" in the replayed run")
+        const hint = error.message.endsWith(IN_REPLAYED_RUN)
           ? `. The replayed run has no reference price for this: set referencePrices = "swaps" to reproduce a run ` +
             "made before reference prices (docs/specs/prices.md)"
           : `. The store is missing a reference price record: run without --offline to fetch it, or set ` +
@@ -453,7 +470,7 @@ export class Exporter {
         }
       } catch (error: any) {
         // Offline with no balance stored, or a replayed run that fetched none for this wallet
-        const hint = error instanceof StoreMissError && !error.message.endsWith("in the replayed run");
+        const hint = error instanceof StoreMissError && !error.message.endsWith(IN_REPLAYED_RUN);
         entry.notChecked = `${error?.message}${hint ? " (run without --offline to fetch it)" : ""}`;
       }
     }

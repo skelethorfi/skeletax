@@ -160,7 +160,9 @@ exactly the `Income` and `AddLiquidity` rows of what the auction supplied.
 when it was sent. The LP token is valued by the deposits at those prices, plus
 what the auction supplied with `"income"`, per unit. Where the deposits were not
 found, or are more than the side, the token's price is blank and the
-enter-by-hand note says what to value it at.
+enter-by-hand note says what to value it at. Deposits only partly found are
+not noticed: the rest counts as supplied by the auction, so check that every
+deposit has a row.
 
 Golden cases: `maya/liquidity-auction-rune` (RUNE, deposits found),
 `maya/liquidity-auction-btc` and `maya/liquidity-auction-eth` (public

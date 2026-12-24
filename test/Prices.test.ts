@@ -331,6 +331,33 @@ describe("reference prices (docs/specs/prices.md)", () => {
     assert.equal(bundles[0].usdPrices?.["MAYA.CACAO"], "0.1");
   });
 
+  test("a replay of a run from before the deposits outside its periods were priced leaves them without", async () => {
+    const dir = tempDir();
+    const config = path.join(dir, "config.toml");
+    const today = new Date("2026-10-30T00:00:00Z");
+    fs.writeFileSync(
+      config,
+      'fromDate = "2023-04-01"\ntoDate = "2023-06-30"\nfrequency = "none"\n' +
+        'protocols = ["thorchain", "maya"]\nwallets = []\n',
+    );
+    const get = mock.method(
+      http,
+      "get",
+      historyGet((url) => (url.includes("/history/rune") ? { runePriceUSD: "2" } : { cacaoPriceUSD: "0.1" })),
+    );
+    const { inbounds, inboundUsdPrices, ...input } = readCaseInput("test/cases/maya/liquidity-auction-rune");
+    const { usdPrices, ...auction } = toBundle(input);
+    const deposits = inbounds!.map((data) => ({ ...auction, protocol: "thorchain" as const, data }));
+    const earlier = new Exporter(config, { today });
+    const [priced] = await earlier.withPrices([auction]);
+    get.mock.restore();
+    const replayed = path.join(dir, "snapshots.json");
+    earlier.snapshots.write(dir);
+
+    const replay = new Exporter(config, { replay: replayed, today });
+    assert.deepEqual(await replay.withPrices([auction, ...deposits]), [priced, ...deposits]);
+  });
+
   test("a run with referencePrices = 'swaps' fetches no price", async () => {
     const dir = tempDir();
     const config = path.join(dir, "config.toml");

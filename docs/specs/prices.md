@@ -154,8 +154,15 @@ price values each side at its own price.
 The token has no price when the deposits were not found (BTC, ETH, USDT and
 USDC, or RUNE sent from a wallet not in the run), when the position's side is
 less than the deposits (what it cost is then not known), or when any of the
-prices is missing. The action's enter-by-hand note then says what to value it
-at. The deposit rows carry RUNE's price at their own time, and the rows at the
+prices is missing. In the first two cases the action's enter-by-hand note says
+what to value it at: the deposits that stayed in the position, when they were
+sent, and not the price helper. A missing price gives no note, as for any
+position. A replay of a run from before these prices leaves the token blank
+when a deposit is outside the run's periods, as that run did.
+
+The token has one USD price, at the auction's end, while its deposits were
+weeks earlier: in another currency its cost base differs from the deposits'
+value by the exchange rate's move between the two dates. The deposit rows carry RUNE's price at their own time, and the rows at the
 auction's end are priced like any other: CACAO income at CACAO's price.
 
 ### bRUNE
@@ -187,7 +194,8 @@ closes were within a few percent of 1, so RUNE's price is the stand-in.
 - **Price-helper (`Spam`) rows never get one.** Summ prices them from its own
   market data, which is what they are for: the user can compare a position
   token's reference value with the helper's value, and fall back to the
-  helper's value where the two differ.
+  helper's value where the two differ (not for a Maya liquidity-auction
+  position, above).
 - Rows whose asset has no price (above), or whose pool was frozen (no swap in
   the day before the bucket or the day after) with no dated market price for its
   coin, stay blank.
@@ -242,7 +250,8 @@ history endpoints take times, not heights.
 A golden case carries the prices in `input.json` as `usdPrices` (and
 `frozenPools` and `inboundUsdPrices`), and its
 `treatment` sets `referencePrices: "all"` (`fixtures.md`). The fixture tool
-fetches them for every case it adds.
+fetches them for every case it adds, except `inboundUsdPrices`: it attaches no
+auction deposits, so both are added by hand.
 
 ## Summ sync
 
