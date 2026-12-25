@@ -181,10 +181,14 @@ test("a currency renamed in filed and current years is noted: it takes two appli
     plan({ rows: [old, current], legs, config, ...over }).plan.notes.filter((n) => n.startsWith("currency renamed"));
 
   assert.equal(notes({}).length, 1);
-  assert.match(notes({})[0], /\(OLD to NEW\): it takes two applies, one with --approve-filed/);
-  // One apply does it: only current years, or a scope that leaves the filed row out
+  assert.match(notes({})[0], /\(OLD to NEW\): it takes two applies and their uploads: .*pull and plan again/);
+  // Only current years: one apply does it. The note is about what this plan carries, so not with the filed row scoped out
   assert.deepEqual(notes({ config: CONFIG }), []);
   assert.deepEqual(notes({ scope: [current.id] }), []);
+  assert.equal(
+    notes({ legs: [...legsOf(old, { currency: "Old" }), ...legsOf(current, { currency: "OLD" }, "action2")] }).length,
+    1,
+  );
   // Another currency renamed in each: neither is split
   assert.deepEqual(
     notes({ legs: [...legsOf(old, { currency: "OTHER" }), ...legsOf(current, { currency: "OLD" }, "action2")] }),

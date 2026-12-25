@@ -2052,17 +2052,19 @@ export function makePlan(input: PlanInput): PlanResult {
 
   // An apply covers the filed years or the current ones, so a currency renamed in both has two names in between
   const deletedRows = new Map(plan.delete.map((d) => [d.id, d.filed]));
-  const renameYears = new Map<string, Set<boolean>>();
+  const renameYears = new Map<string, { name: string; years: Set<boolean> }>();
   for (const { id, from, to } of renames) {
     const filed = deletedRows.get(id);
     if (filed === undefined) continue;
     const name = `${from} to ${to}`;
-    renameYears.set(name, (renameYears.get(name) ?? new Set()).add(filed));
+    const entry = renameYears.get(name.toUpperCase()) ?? { name, years: new Set() };
+    entry.years.add(filed);
+    renameYears.set(name.toUpperCase(), entry);
   }
-  const split = [...renameYears].filter(([, years]) => years.size > 1).map(([name]) => name);
+  const split = [...renameYears.values()].filter(({ years }) => years.size > 1).map(({ name }) => name);
   if (split.length)
     plan.notes.push(
-      `currency renamed in filed and current years (${split.join(", ")}): it takes two applies, one with --approve-filed, and the uploads of both. Until then a holding is split between the two names, so read no figures in between`,
+      `currency renamed in filed and current years (${split.join(", ")}): it takes two applies and their uploads: this plan for one, then pull and plan again for the other, the filed years' with --approve-filed. Until both are uploaded a holding is split between the two names, so read no figures in between`,
     );
 
   // After the scope: what this plan does is what it leaves behind
