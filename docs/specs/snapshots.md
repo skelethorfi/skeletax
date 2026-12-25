@@ -199,7 +199,9 @@ from Keccak-256, `src/utils/Keccak.ts`). Queried as configured only, a
 checksummed wallet got back just the actions spelled that way, and missed, for
 example, its savers deposits and withdrawals on ETH. Other address formats
 (base58 BTC, DOGE and LTC addresses) are case-sensitive and are queried as
-given. What is fetched no longer depends on whether the config uses lowercase
+given. A `thor1` or `maya1` wallet address must be in lower case, as the chains
+write it: the config check refuses any other spelling, which would miss some of
+the wallet's rows. What is fetched no longer depends on whether the config uses lowercase
 or the checksum spelling, but the store keys a wallet's list by its address as
 configured, and a period file's name includes the last five characters of that
 address as configured. So to change a wallet's spelling anyway, change it in

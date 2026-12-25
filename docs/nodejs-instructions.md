@@ -41,6 +41,7 @@ The `blockchain` property for each wallet names its CSV files, e.g. "THOR", "BTC
 in upper case, letters and digits only (`bnb-chain` names files `BNBCHAIN`). It also decides which folder they go in:
 `csv/upload/thorchain/` for THOR, `csv/upload/maya/` for MAYA, `csv/wallets/` for any other chain. A `thor1` address
 is on `THOR` and a `maya1` address on `MAYA`, and only those: the run stops on a config that says otherwise.
+Write `thor1` and `maya1` addresses in lower case: the run stops on any other spelling.
 summ-sync reads the chain from the file names to tell the chains you upload from the ones Summ imports.
 
 The config is checked before anything is fetched, and a mistake (a misspelled `frequency`, a date not on the
