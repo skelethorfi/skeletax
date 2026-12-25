@@ -13,13 +13,16 @@ import { bucketEnd, bucketStart, type MidgardService } from "./thorchain/Midgard
 
 const RUNE = THORCHAIN.nativeAsset;
 const CACAO = MAYA.nativeAsset;
-// The key bRUNE's price is kept under in usdPrices. priceKey names an x/<name> denom as the pool THOR.<NAME>, which
-// RUJI has; Midgard has no pool THOR.BRUNE, so here the key is only a label for the price, and the price is RUNE's:
-// bRUNE is minted for one RUNE (prices.md, bRUNE). It is not a currency: the CSV's is Rujira.BRUNE (assets.md).
+// The key bRUNE's price is kept under in usdPrices. Midgard has no pool THOR.BRUNE, so the key is only a label for the
+// price, and the price is RUNE's: bRUNE is minted for one RUNE (prices.md, bRUNE). It is not a currency: the CSV's is
+// Rujira.BRUNE (assets.md).
 const BRUNE = "THOR.BRUNE";
 
+// The x/ denoms with a price. Any other has none: a contract chooses the name freely, so x/tcy need not be THOR.TCY
+const DENOM_KEYS: { [denom: string]: string } = { "X/RUJI": "THOR.RUJI", "X/BRUNE": BRUNE };
+
 // What an asset is priced as: RUNE, CACAO, or a pool (synths, trade and secured assets as their L1 asset's pool;
-// a Rujira denom x/<name> as THOR.<NAME>). None for a position, whose price is derived from its assets.
+// x/ruji as THOR.RUJI). None for a position, whose price is derived from its assets.
 export function priceKey(asset: Asset): string | undefined {
   if (asset.kind === "position") {
     return undefined;
@@ -27,9 +30,8 @@ export function priceKey(asset: Asset): string | undefined {
 
   const notation = asset.notation.toUpperCase();
 
-  // A denom with a path of its own (e.g. x/staking-x/ruji) is no pool
   if (notation.startsWith("X/")) {
-    return notation.slice(2).includes("/") ? undefined : `THOR.${notation.slice(2)}`;
+    return DENOM_KEYS[notation];
   }
 
   if (asset.kind === "synth" || asset.kind === "trade" || asset.kind === "secured") {

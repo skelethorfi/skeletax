@@ -1,0 +1,281 @@
+{
+  "description": "contract/wasm-rujira-staking/liquid.bond success: [] -> [] funds [tcy]",
+  "source": "midgard",
+  "wallet": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8",
+  "data": {
+    "date": "1798043397801316619",
+    "height": "29224197",
+    "in": [
+      {
+        "address": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8",
+        "coins": [],
+        "txID": "2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9"
+      }
+    ],
+    "metadata": {
+      "contract": {
+        "attributes": {
+          "amount": "13652140362",
+          "owner": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8",
+          "shares": "12516572227"
+        },
+        "contractType": "wasm-rujira-staking/liquid.bond",
+        "funds": "13652140362tcy",
+        "msg": {
+          "liquid": {
+            "bond": {}
+          }
+        }
+      }
+    },
+    "out": [
+      {
+        "address": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0",
+        "coins": [],
+        "txID": "2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "contract"
+  },
+  "cosmosTxs": [
+    {
+      "txhash": "2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9",
+      "height": "29224197",
+      "timestamp": "2026-12-23T16:29:57Z",
+      "code": 0,
+      "fee": [
+        {
+          "denom": "rune",
+          "amount": "0"
+        }
+      ],
+      "events": [
+        {
+          "type": "message",
+          "attributes": [
+            {
+              "key": "action",
+              "value": "/cosmwasm.wasm.v1.MsgExecuteContract"
+            },
+            {
+              "key": "sender",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "module",
+              "value": "wasm"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "amount",
+              "value": "13652140362tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0"
+            },
+            {
+              "key": "amount",
+              "value": "13652140362tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0"
+            },
+            {
+              "key": "sender",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "amount",
+              "value": "13652140362tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "execute",
+          "attributes": [
+            {
+              "key": "_contract_address",
+              "value": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "wasm-rujira-staking/liquid.bond",
+          "attributes": [
+            {
+              "key": "_contract_address",
+              "value": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0"
+            },
+            {
+              "key": "owner",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "amount",
+              "value": "13652140362"
+            },
+            {
+              "key": "shares",
+              "value": "12516572227"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor18afpdapfxxlvxcf95a3rd6p0fsw37mnf5tmtf6"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coinbase",
+          "attributes": [
+            {
+              "key": "minter",
+              "value": "thor18afpdapfxxlvxcf95a3rd6p0fsw37mnf5tmtf6"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "thor18afpdapfxxlvxcf95a3rd6p0fsw37mnf5tmtf6"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8"
+            },
+            {
+              "key": "sender",
+              "value": "thor18afpdapfxxlvxcf95a3rd6p0fsw37mnf5tmtf6"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "type": "mint",
+          "attributes": [
+            {
+              "key": "mint_to_address",
+              "value": "thor1z7ejlk5wk2pxh9nfwjzkkdnrq4p2f5rjcpudltv0gh282dwfz6nq9g2cr0"
+            },
+            {
+              "key": "amount",
+              "value": "12516572227x/staking-tcy"
+            },
+            {
+              "key": "msg_index",
+              "value": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usdPrices": {
+    "THOR.TCY": "0.11983932841709358"
+  }
+}

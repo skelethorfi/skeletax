@@ -94,10 +94,56 @@ const ASSET_KINDS: { [type: number]: { separator: string; name: string; prefixed
 // Cosmos denoms on THORChain such as x/ruji parse as a synth of chain X, but are native tokens
 const NATIVE_DENOM_CHAIN = "X";
 
-// Rujira's tokens that Summ's catalogue lacks, or lists under an unrelated token (BRUNE is BitRunes there): exported
-// as Rujira.<ticker>, so Summ never prices them as another token. RUJI keeps its ticker: Summ lists the real token
-// (docs/specs/assets.md)
-const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI"]);
+// The one x/<name> token exported by its ticker: Summ lists the real token. Any other is Rujira.<ticker>, also one not
+// seen yet, so Summ never prices it as another token (BRUNE is BitRunes there; docs/specs/assets.md)
+const LISTED_DENOM_TICKER = "RUJI";
+
+// The Rujira tokens whose name must stay the same should THORChain list one as a native asset (THOR.BRUNE)
+const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI", "STCY", "SNAMI"]);
+
+// A liquid bond's receipt token is the staking contract's `staking-<bond denom>` TokenFactory denom. Named by the
+// symbol in its on-chain denom metadata (`/cosmos/bank/v1beta1/denoms_metadata`).
+export const RECEIPT_TOKENS: { [denom: string]: string } = {
+  "x/staking-x/ruji": "X/SRUJI",
+  "x/staking-x/brune": "X/YBRUNE",
+  "x/staking-tcy": "X/STCY",
+  "x/staking-thor.nami": "X/SNAMI",
+};
+
+// Rujira's share denoms hold the denoms of the assets they are a share of: rune, x/ruji, thor.nami, btc-btc,
+// eth-usdc-0x… A contract address is 20 characters or more, which no chain or ticker is
+const SHARE_ASSET = "(?:rune|tcy|x/[a-z0-9]+|thor\\.[a-z0-9]+|[a-z]+-[a-z0-9]+(?:-[a-z0-9]{20,})?)";
+
+// A share of a lending vault (x/ghost-vault/btc-btc) or of a pool (x/bow-xyk-x/ruji-rune), and the name it gets
+const SHARE_DENOMS: [RegExp, string][] = [
+  [new RegExp(`^x/ghost-vault/(${SHARE_ASSET})$`, "i"), "RujiraLend"],
+  [new RegExp(`^x/bow-xyk-(${SHARE_ASSET})-(${SHARE_ASSET})$`, "i"), "RujiraLP"],
+];
+
+// x/bow-xyk-x/ruji-eth-usdc-0x… → RujiraLP.THOR.RUJI.ETH.USDC, x/ghost-vault/btc-btc → RujiraLend.BTC.BTC: the shape
+// of ThorLP.BTC.BTC
+function shareCurrency(denom: string): string | undefined {
+  for (const [pattern, prefix] of SHARE_DENOMS) {
+    const assets = denom.match(pattern)?.slice(1);
+
+    if (assets) {
+      return [prefix, ...assets.map(shareAsset)].join(".");
+    }
+  }
+
+  return undefined;
+}
+
+// btc-btc → BTC.BTC, eth-usdc-0x… → ETH.USDC, and THORChain's own rune, x/ruji, thor.nami → THOR.RUNE, THOR.RUJI, THOR.NAMI
+function shareAsset(denom: string): string {
+  const [chain, ticker] = denom.toUpperCase().split("-");
+  return ticker ? `${chain}.${ticker}` : `THOR.${chain.replace(/^(X\/|THOR\.)/, "")}`;
+}
+
+// Any other denom made of several parts (x/nami-index-…-rcpt, x/<creator>/<name>). Read as an asset it gives one part's
+// name, so different tokens would share a name: the whole denom names it instead. Not its on-chain symbol, which is not
+// unique either (two index tokens are RJI)
+const COMPOUND_DENOM = /^x\/.*[^a-z0-9]/i;
 
 // currency is what the CSV exports; displayCurrency is for descriptions, in Midgard's notation.
 // See docs/specs/assets.md.
@@ -109,10 +155,22 @@ export function parseMidgardAsset(
   currency: string;
   displayCurrency: string;
 } {
+  const notation = RECEIPT_TOKENS[assetStr.toLowerCase()] ?? assetStr;
+
+  if (COMPOUND_DENOM.test(notation)) {
+    const denom = notation.toUpperCase();
+    // Without a slash, which breaks Summ's ledger view
+    return {
+      blockchain: protocol.nativeChain,
+      currency: shareCurrency(notation) ?? denom.replaceAll("/", "."),
+      displayCurrency: denom,
+    };
+  }
+
   let asset;
 
   try {
-    asset = assetFromStringEx(assetStr);
+    asset = assetFromStringEx(notation);
   } catch (e) {
     throw new Error(`Failed to parse asset string: "${assetStr}"`);
   }
@@ -120,18 +178,20 @@ export function parseMidgardAsset(
   // Update ticker if it has been renamed
   const ticker = tickerRename(asset.ticker);
 
-  // A Rujira token, as a denom (X/BRUNE) or, should THORChain ever list it as a native asset (THOR.BRUNE, as x/ruji
-  // became THOR.RUJI; none today): one name either way, so a holding never splits
-  const rujira = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : undefined;
+  const denomTicker = asset.ticker.toUpperCase();
+  const rujira = `Rujira.${denomTicker}`;
 
   if (asset.type === AssetType.SYNTH && asset.chain.toUpperCase() === NATIVE_DENOM_CHAIN) {
-    return { blockchain: protocol.nativeChain, currency: rujira ?? ticker, displayCurrency: ticker };
+    const currency = denomTicker === LISTED_DENOM_TICKER ? LISTED_DENOM_TICKER : rujira;
+    return { blockchain: protocol.nativeChain, currency, displayCurrency: ticker };
   }
 
   const kind = ASSET_KINDS[asset.type];
 
   if (!kind) {
-    const native = rujira && asset.chain.toUpperCase() === THORCHAIN.nativeChain;
+    // Should THORChain ever list a Rujira token as a native asset (THOR.BRUNE, as x/ruji became THOR.RUJI; none
+    // today): the denom's name, so a holding never splits
+    const native = asset.chain.toUpperCase() === THORCHAIN.nativeChain && RUJIRA_TOKENS.has(denomTicker);
     return { blockchain: asset.chain, currency: native ? rujira : ticker, displayCurrency: ticker };
   }
 

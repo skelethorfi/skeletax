@@ -2,7 +2,6 @@ import { type Fetched, type RecordRules, RecordStore } from "../store/RecordStor
 import { http } from "../http.ts";
 import type { Protocol } from "../../domain/Protocol.ts";
 import { parseMidgardAsset } from "./MidgardUtils.ts";
-import { RECEIPT_TOKENS } from "../../interpret/midgard/rujira.ts";
 
 // A THORChain or Maya wallet's bank balances now (/cosmos/bank/v1beta1/balances/<address>), for the balance check
 // (docs/specs/run-summary.md, Balance check). Amounts are in base units of each denom.
@@ -45,14 +44,13 @@ export class BankBalanceService {
 // A bank denom as the CSV names its currency (docs/specs/assets.md), and the decimals of its amounts: rune → RUNE,
 // btc/btc → ThorSynth.BTC.BTC, btc-btc → BTC (or ThorSecured.BTC.BTC), x/ruji → RUJI, x/staking-x/ruji → Rujira.SRUJI. A
 // denom that is no asset Midgard names keeps the denom as its name: an IBC denom (ibc/<hash>, which Midgard's parser
-// would read as a synth), a receipt token with no entry in RECEIPT_TOKENS (x/...-rcpt, which would be named by its
-// first symbol alone, so two of them would be added together), or one that does not parse.
+// would read as a synth), or one that does not parse.
 export function bankCurrency(denom: string, protocol: Protocol): { currency: string; decimals: number } {
-  if (denom.toLowerCase().startsWith("ibc/") || (!RECEIPT_TOKENS[denom] && /^x\/.*-rcpt$/i.test(denom))) {
+  if (denom.toLowerCase().startsWith("ibc/")) {
     return { currency: denom, decimals: protocol.decimals(denom) };
   }
 
-  const notation = RECEIPT_TOKENS[denom] ?? (/[/\-~.]/.test(denom) ? denom : `${protocol.nativeChain}.${denom}`);
+  const notation = /[/\-~.]/.test(denom) ? denom : `${protocol.nativeChain}.${denom}`;
 
   try {
     return {

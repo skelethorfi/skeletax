@@ -1,0 +1,12 @@
+wallet: thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq
+timestamp: 2026-01-19T15:37:45.731Z
+type: send
+baseCurrency: RujiraLP.THOR.LQDY.ETH.USDC
+baseAmount: "0.04"
+feeCurrency: RUNE
+feeAmount: "0.02"
+from: thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq
+to: thor1s5alvamzr3ye06mxh0ez863t5496fjhl8g395h
+blockchain: THORChain
+description: Send 0.04 X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48; 14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876
+id: 2026-01-19T15:37:45.731Z.out.ad5923a1efb5

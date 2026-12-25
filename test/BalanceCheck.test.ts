@@ -216,11 +216,13 @@ describe("balance check: bank denoms", () => {
       currency: "ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2",
       decimals: 8,
     });
-    // A receipt token RECEIPT_TOKENS does not know keeps its full denom, so two of them are never added together
+    // An index token is named by the whole denom, so two of them are never added together
     assert.deepEqual(name("x/nami-index-nav-thor1abc-rcpt"), {
-      currency: "x/nami-index-nav-thor1abc-rcpt",
+      currency: "X.NAMI-INDEX-NAV-THOR1ABC-RCPT",
       decimals: 8,
     });
+    assert.deepEqual(name("x/staking-thor.nami"), { currency: "Rujira.SNAMI", decimals: 8 });
+    assert.deepEqual(name("x/ghost-vault/btc-btc"), { currency: "RujiraLend.BTC.BTC", decimals: 8 });
     assert.deepEqual(name("cacao", MAYA), { currency: "CACAO", decimals: 10 });
     assert.deepEqual(name("maya", MAYA), { currency: "MAYA", decimals: 4 });
   });

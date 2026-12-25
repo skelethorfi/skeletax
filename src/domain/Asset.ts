@@ -30,8 +30,9 @@ const KINDS: { [type in AssetType]: AssetKind } = {
   [AssetType.SECURED]: "secured",
 };
 
-// Cosmos denoms on THORChain such as x/ruji parse as a synth of chain X, but are native tokens
-const NATIVE_DENOM_CHAIN = "X";
+// Cosmos denoms on THORChain such as x/ruji parse as a synth of chain X (x/bow-xyk-thor.nami-… as an L1 token), but
+// are native tokens
+const NATIVE_DENOM = /^x\//i;
 
 export function toAsset(notation: string): Asset {
   let parsed;
@@ -42,7 +43,5 @@ export function toAsset(notation: string): Asset {
     throw new Error(`Failed to parse asset string: "${notation}"`);
   }
 
-  const isDenom = parsed.type === AssetType.SYNTH && parsed.chain.toUpperCase() === NATIVE_DENOM_CHAIN;
-
-  return { notation, kind: isDenom ? "native" : KINDS[parsed.type] };
+  return { notation, kind: NATIVE_DENOM.test(notation) ? "native" : KINDS[parsed.type] };
 }

@@ -1,0 +1,14 @@
+wallet: thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8
+timestamp: 2026-12-23T16:29:57.801Z
+type: sell
+baseCurrency: TCY
+baseAmount: "136.52140362"
+quoteCurrency: Rujira.STCY
+quoteAmount: "125.16572227"
+from: thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8
+to: thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8
+blockchain: THORChain
+description: 1/1 - Rujira Liquid bond 136.52140362 TCY to 125.16572227 STCY; 2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9
+referencePricePerUnit: "0.11983932841709358"
+referencePriceCurrency: USD
+id: 2026-12-23T16:29:57.801Z.out.7d18e17af763

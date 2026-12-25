@@ -1,0 +1,52 @@
+{
+  "description": "send success: [X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48] -> [X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48]",
+  "source": "midgard",
+  "wallet": "thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq",
+  "data": {
+    "date": "1768837065731608076",
+    "height": "24593710",
+    "in": [
+      {
+        "address": "thor1zgmsl5g25mfrtyuyrgdxh7r35wyyreh3p89jgq",
+        "coins": [
+          {
+            "amount": "4000000",
+            "asset": "X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48"
+          }
+        ],
+        "txID": "14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876"
+      }
+    ],
+    "metadata": {
+      "send": {
+        "code": "0",
+        "memo": "",
+        "networkFees": [
+          {
+            "amount": "20000000",
+            "asset": "X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48"
+          }
+        ],
+        "reason": ""
+      }
+    },
+    "out": [
+      {
+        "address": "thor1s5alvamzr3ye06mxh0ez863t5496fjhl8g395h",
+        "coins": [
+          {
+            "amount": "4000000",
+            "asset": "X/BOW-XYK-THOR.LQDY-ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48"
+          }
+        ],
+        "txID": "14F06A6F024CCE8DA85BBD5FA297D8F17217FA06B88A1B99D9198FE8C5438876"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "send"
+  },
+  "usdPrices": {
+    "THOR.RUNE": "0.629953346234706"
+  }
+}
