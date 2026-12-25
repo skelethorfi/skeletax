@@ -15,6 +15,7 @@ const DESCRIPTION = "Description (Optional)";
 const TIMESTAMP = "Timestamp (UTC)";
 // A removed and an added row that agree on these are one changed row
 const PAIR_COLUMNS = [TIMESTAMP, "Type", "Base Currency", "From (Optional)", "To (Optional)"];
+const FEE_COLUMNS = ["Fee Currency (Optional)", "Fee Amount (Optional)"];
 const TXID = /[0-9a-f]{64}/gi;
 
 export interface RecordChange {
@@ -286,11 +287,11 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
 
   // A file's differing rows are listed only when all.csv has them unchanged: a row moved between files
   const columns = columnsOf([...oldRows, ...newRows]);
-  const listed = new Set(
-    [...rows.removed, ...rows.added, ...rows.changed.flatMap((change) => [change.old, change.new])].map((row) =>
-      rowKey(row, columns),
-    ),
-  );
+  const differing = [...rows.removed, ...rows.added, ...rows.changed.flatMap((change) => [change.old, change.new])];
+  const listed = new Set(differing.map((row) => rowKey(row, columns)));
+  // An L1 upload file's row has no fee (docs/specs/periods.md): it is all.csv's row without it
+  const columnsWithoutFee = columns.filter((column) => !FEE_COLUMNS.includes(column));
+  const listedWithoutFee = new Set(differing.map((row) => rowKey(row, columnsWithoutFee)));
   const oldFiles = csvFilesOf(oldRun);
   const newFiles = csvFilesOf(newRun);
   // A run from before the upload/ and wallets/ folders has no L1 upload files: their rows are in its L1 wallet files
@@ -304,7 +305,8 @@ export function diffRuns(oldRun: string, newRun: string): { lines: string[]; dif
     const olds = readRows(path.join(oldRun, "csv", oldFiles.get(name) ?? name));
     const news = readRows(path.join(newRun, "csv", newFiles.get(name) ?? name));
     const { removed, added } = rowsOnlyIn(olds, news);
-    const unlisted = (row: Row) => !listed.has(rowKey(row, columns));
+    const unlisted = (row: Row) =>
+      !(isL1Upload(name) ? listedWithoutFee.has(rowKey(row, columnsWithoutFee)) : listed.has(rowKey(row, columns)));
     const moved = [
       ...removed.filter(unlisted).map((row) => `- ${describeRow(row)}`),
       ...added.filter(unlisted).map((row) => `+ ${describeRow(row)}`),

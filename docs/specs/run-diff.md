@@ -45,7 +45,9 @@ For each file whose rows differ, the report gives both row counts (0 for a
 file a run did not write) and how many rows are in only one run. Under it, it
 lists the file's differing rows that `all.csv` has unchanged, so a row that
 moves between period or wallet files (e.g. a timezone change) shows where it
-left and where it landed, and every other change is listed once.
+left and where it landed, and every other change is listed once. An L1
+wallet's upload file holds its rows without their fee, so there the fee is
+left out of that comparison.
 
 Files are listed through `csv/`'s folders (`periods.md`, Files). A wallet file
 is compared by its name wherever it sits, so a run from before the `upload/`

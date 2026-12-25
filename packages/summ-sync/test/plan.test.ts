@@ -821,6 +821,30 @@ test("an L1 wallet's rows to upload go into a file per protocol, by their counte
   );
 });
 
+test("rows of two files with different headers are not put into one upload file", () => {
+  const named = BTC_FILE.replace("_BTC_", "_BTC_thorchain_");
+  const lp = {
+    type: "receive-lp-token",
+    baseCurrency: "ThorLP.BTC.BTC",
+    from: "thorchain",
+    feeCurrency: "",
+    feeAmount: "",
+  };
+  const rows = [
+    btcRow({ ...lp, id: "2030-03-01T10:00:00.000Z.in.111111111111" }),
+    btcRow({ ...lp, id: "2030-03-02T10:00:00.000Z.in.222222222222", file: named }),
+  ];
+  const files = (header: string): RunFile[] => [...FILES, { name: named, chain: "BTC", period: PERIOD, header }];
+  assert.throws(() => plan({ rows, files: files("OTHER") }), new RegExp(`${named}.*different headers`));
+  assert.deepEqual(
+    plan({ rows, files: files("HEADER") }).plan.upload.map((u) => [u.file, u.ids.length]),
+    [[named, 2]],
+  );
+  // Files that go into upload files of their own can differ
+  const thor = row({ id: "2024-03-01T10:00:00.000Z.out.333333333333" });
+  assert.equal(plan({ rows: [thor, rows[1]], files: files("OTHER") }).plan.upload.length, 2);
+});
+
 function ownLeg(over: Partial<Leg> = {}): Leg {
   return {
     legId: legId(),

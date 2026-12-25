@@ -227,7 +227,8 @@ would delete those rows as old IDs. Only a file whose period is one of the
 run's counts: another period would widen the plan's scope to a year the run
 does not hold. An extra file named like a run file goes into the same
 upload file, so it must have the same header; plan refuses one that does
-not.
+not. The same holds for an extra L1 file named with the protocol: its rows go
+into the upload file plan makes of the run's L1 rows of that protocol.
 
 An extra row can be overtaken: an amendment made while the exporter could
 not map an event, which the run now exports itself under a stable ID. Plan
