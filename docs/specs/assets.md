@@ -52,14 +52,17 @@ Why:
   `THOR.RUJI`.
 - Rujira's tokens that Summ's catalogue lacks are `Rujira.<SYMBOL>`: bRUNE,
   ybRUNE, sRUJI, sTCY and sNAMI. Summ matches a CSV currency to its catalogue
-  by symbol, and its `BRUNE` is an unrelated token (BitRunes), whose market price it
-  would use wherever a row gives none (a send, a balance at the end of a
-  year). A symbol it does not know stays its own currency, valued only by the
+  by symbol, and its `BRUNE` is an unrelated token (BitRunes), whose market
+  price it would use wherever a row gives none (a send, a balance at the end of
+  a year). A symbol it does not know stays its own currency, valued only by the
   rows' prices, as `ThorLP.*` and `ThorSynth.*` are; the prefix keeps it so
   if Summ ever lists another token under that symbol. RUJI keeps its ticker:
-  Summ lists the real token. Should THORChain one day list one of them as a native
+  Summ lists the real token. Every other `x/<name>` is `Rujira.<NAME>`, also one
+  that does not exist yet: a contract chooses the name freely, so `x/usdc` must
+  not become `USDC`. Should THORChain one day list one of them as a native
   asset (Midgard's `THOR.BRUNE`, as `x/ruji` became `THOR.RUJI`), it keeps the
-  same name, so a holding never splits. (Today Midgard has no such asset.)
+  same name, so a holding never splits. (Today Midgard has no such asset; a
+  token not listed above is added to `RUJIRA_TOKENS` when it happens.)
 - Midgard lists a send of a liquid staking receipt token by its denom
   (`X/STAKING-X/RUJI`). It gets the name its bond gives it (`Rujira.SRUJI`), so
   a bond and a later send are one holding.
@@ -77,7 +80,10 @@ Why:
   as an asset, each would give one of its parts: an index token would be
   `NAMI`, the name of a real token. The symbol in the on-chain metadata is no
   better: two index tokens are both `RJI`. The name is long, but no two tokens
-  share it.
+  on the chain share it.
+- A name is permanent once exported, also a long one: a nicer name later would
+  split every open holding. A new kind of token gets its short name before it
+  is first exported, or keeps the whole denom.
 - Midgard has no pool for a denom made of several parts, so such a row carries
   no price of its own (`prices.md`).
 - Descriptions keep Midgard's notation (`BTC/BTC`, `BTC~BTC`, `ETH-USDC`).

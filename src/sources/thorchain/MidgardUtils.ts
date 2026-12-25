@@ -94,9 +94,11 @@ const ASSET_KINDS: { [type: number]: { separator: string; name: string; prefixed
 // Cosmos denoms on THORChain such as x/ruji parse as a synth of chain X, but are native tokens
 const NATIVE_DENOM_CHAIN = "X";
 
-// Rujira's tokens that Summ's catalogue lacks, or lists under an unrelated token (BRUNE is BitRunes there): exported
-// as Rujira.<ticker>, so Summ never prices them as another token. RUJI keeps its ticker: Summ lists the real token
-// (docs/specs/assets.md)
+// The one x/<name> token exported by its ticker: Summ lists the real token. Any other is Rujira.<ticker>, also one not
+// seen yet, so Summ never prices it as another token (BRUNE is BitRunes there; docs/specs/assets.md)
+const LISTED_DENOM_TICKER = "RUJI";
+
+// The Rujira tokens whose name must stay the same should THORChain list one as a native asset (THOR.BRUNE)
 const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI", "STCY", "SNAMI"]);
 
 // A liquid bond's receipt token is the staking contract's `staking-<bond denom>` TokenFactory denom. Named by the
@@ -176,18 +178,20 @@ export function parseMidgardAsset(
   // Update ticker if it has been renamed
   const ticker = tickerRename(asset.ticker);
 
-  // A Rujira token, as a denom (X/BRUNE) or, should THORChain ever list it as a native asset (THOR.BRUNE, as x/ruji
-  // became THOR.RUJI; none today): one name either way, so a holding never splits
-  const rujira = RUJIRA_TOKENS.has(ticker.toUpperCase()) ? `Rujira.${ticker.toUpperCase()}` : undefined;
+  const denomTicker = asset.ticker.toUpperCase();
+  const rujira = `Rujira.${denomTicker}`;
 
   if (asset.type === AssetType.SYNTH && asset.chain.toUpperCase() === NATIVE_DENOM_CHAIN) {
-    return { blockchain: protocol.nativeChain, currency: rujira ?? ticker, displayCurrency: ticker };
+    const currency = denomTicker === LISTED_DENOM_TICKER ? LISTED_DENOM_TICKER : rujira;
+    return { blockchain: protocol.nativeChain, currency, displayCurrency: ticker };
   }
 
   const kind = ASSET_KINDS[asset.type];
 
   if (!kind) {
-    const native = rujira && asset.chain.toUpperCase() === THORCHAIN.nativeChain;
+    // Should THORChain ever list a Rujira token as a native asset (THOR.BRUNE, as x/ruji became THOR.RUJI; none
+    // today): the denom's name, so a holding never splits
+    const native = asset.chain.toUpperCase() === THORCHAIN.nativeChain && RUJIRA_TOKENS.has(denomTicker);
     return { blockchain: asset.chain, currency: native ? rujira : ticker, displayCurrency: ticker };
   }
 

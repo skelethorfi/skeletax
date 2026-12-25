@@ -14,10 +14,14 @@ describe("parseMidgardAsset names (docs/specs/assets.md)", () => {
     ["BTC-BTC", "THOR", "BTC", "BTC-BTC"],
     ["ETH-USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48", "THOR", "USDC", "ETH-USDC"],
     ["X/RUJI", "THOR", "RUJI", "RUJI"],
+    ["x/ruji", "THOR", "RUJI", "ruji"],
     // Rujira's tokens Summ's catalogue lacks or names after another token: prefixed
     ["X/BRUNE", "THOR", "Rujira.BRUNE", "BRUNE"],
     ["X/YBRUNE", "THOR", "Rujira.YBRUNE", "YBRUNE"],
     ["X/SRUJI", "THOR", "Rujira.SRUJI", "SRUJI"],
+    // One not seen yet, e.g. one that shares its ticker with another token
+    ["X/USDC", "THOR", "Rujira.USDC", "USDC"],
+    ["x/perpusdc", "THOR", "Rujira.PERPUSDC", "perpusdc"],
     // The same tokens as Midgard lists them in a send: one name, so a bond's receipt and its send are one holding
     ["X/STAKING-X/RUJI", "THOR", "Rujira.SRUJI", "SRUJI"],
     ["X/STAKING-X/BRUNE", "THOR", "Rujira.YBRUNE", "YBRUNE"],
