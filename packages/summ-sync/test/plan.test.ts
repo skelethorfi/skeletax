@@ -166,6 +166,36 @@ test("a row whose currency was renamed (BRUNE to Rujira.BRUNE) is deleted and up
   assert.deepEqual(p.edit, []);
 });
 
+test("a currency renamed in filed and current years is noted: it takes two applies", () => {
+  const config = { ...CONFIG, filedBefore: "2024-03-01" };
+  const old = row({
+    id: "2024-02-01T10:00:00.000Z.out.bbbbbbbbbbbb",
+    timestamp: "2024-02-01T10:00:00.000Z",
+    baseCurrency: "NEW",
+    description: `Sent 1.5 RUNE; ${TX2}`,
+    txids: [TX2],
+  });
+  const current = row({ baseCurrency: "NEW" });
+  const legs = [...legsOf(old, { currency: "OLD" }), ...legsOf(current, { currency: "OLD" }, "action2")];
+  const notes = (over: Partial<PlanInput>) =>
+    plan({ rows: [old, current], legs, config, ...over }).plan.notes.filter((n) => n.startsWith("currency renamed"));
+
+  assert.equal(notes({}).length, 1);
+  assert.match(notes({})[0], /\(OLD to NEW\): it takes two applies and their uploads: .*pull and plan again/);
+  // Only current years: one apply does it. The note is about what this plan carries, so not with the filed row scoped out
+  assert.deepEqual(notes({ config: CONFIG }), []);
+  assert.deepEqual(notes({ scope: [current.id] }), []);
+  assert.equal(
+    notes({ legs: [...legsOf(old, { currency: "Old" }), ...legsOf(current, { currency: "OLD" }, "action2")] }).length,
+    1,
+  );
+  // Another currency renamed in each: neither is split
+  assert.deepEqual(
+    notes({ legs: [...legsOf(old, { currency: "OTHER" }), ...legsOf(current, { currency: "OLD" }, "action2")] }),
+    [],
+  );
+});
+
 test("a sell paying its fee in the asset sold matches Summ's amount with the fee added; another amount is an edit", () => {
   const r = row({
     type: "sell",
