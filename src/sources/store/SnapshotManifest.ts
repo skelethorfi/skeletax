@@ -148,7 +148,7 @@ export class SnapshotManifest {
       `Snapshot: ${records.length} records from ${lists.length} wallet lists. ` +
         `Fetched: ${count((e) => e.fetched === "new")} new, ${count((e) => e.fetched === "changed")} changed, ${count((e) => e.fetched === "unchanged")} unchanged. ` +
         `Using: ${count((e) => e.choice === "finalised")} finalised, ${count((e) => e.choice === "revised")} revised, ` +
-        `${count((e) => e.choice === "kept-over-pruned")} kept over a pruned copy, ${count((e) => !!e.missing)} missing from the source`,
+        `${count((e) => e.choice === "kept-over-pruned")} kept over a copy with less in it, ${count((e) => !!e.missing)} missing from the source`,
     ];
 
     // Changes this run found, and records the sources no longer return; earlier choices are in the manifest. A bank

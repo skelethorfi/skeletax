@@ -49,6 +49,9 @@ export interface RecordRules<T = any> {
   isPending?: (data: T) => boolean;
   // More is better; a copy with less (e.g. a THORNode tx pruned of its gas) is not used
   completeness?: (data: T) => number;
+  // The source's last word: once any copy is, the record is not fetched again as pending, even if a fuller copy
+  // that is not final is the one used (e.g. a dated price later answered with none)
+  isLastAnswer?: (data: T) => boolean;
   // Drops what changes on every fetch but is not source data (e.g. a value at today's price), before
   // a copy is compared and stored
   normalise?: (data: T) => T;
@@ -404,9 +407,9 @@ export class RecordStore {
   }
 
   // A record not stored yet is always fetched, and one still pending is fetched again, as it may since be
-  // finalised, unless it is stuck (pending since before the cut-off; THORNode reports a tx it pruned as not
-  // yet observed). A stuck one is fetched again by 'stuck' (a source may since serve it, e.g. THORChain's v1 archive),
-  // and a finalised or stuck one by 'all'. date: of the action the record belongs to
+  // finalised, unless the source's last answer is stored or it is stuck (pending since before the cut-off; THORNode
+  // reports a tx it pruned as not yet observed). A stuck one is fetched again by 'stuck' (a source may since serve it,
+  // e.g. THORChain's v1 archive), and any by 'all'. date: of the action the record belongs to
   private shouldFetchRecord<T>(source: string, key: string, rules: RecordRules<T>, date?: Date): boolean {
     const copies = this.copies<T>(source, key);
 
@@ -417,7 +420,9 @@ export class RecordStore {
     const wanted =
       copies.length === 0 ||
       this.fetchMode === "all" ||
-      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) && (this.fetchMode === "stuck" || !this.isStuck(date)));
+      (!!rules.isPending?.(chooseCopy(copies, rules).copy.data) &&
+        !copies.some((copy) => rules.isLastAnswer?.(copy.data)) &&
+        (this.fetchMode === "stuck" || !this.isStuck(date)));
 
     return wanted && this.firstFetchThisRun(`records/${source}/${key}`);
   }
@@ -522,7 +527,7 @@ export class RecordStore {
 
     if (fetchedNow && ignored.some((c) => c.sha256 === fetchedNow.copy.sha256)) {
       console.log(
-        `[Store] ${source} ${key}: fetched a copy with less in it (pruned?); using the copy of ${copy.fetchedAt ?? "the first fetch"}`,
+        `[Store] ${source} ${key}: fetched a copy with less in it (pruned, or no price); using the copy of ${copy.fetchedAt ?? "the first fetch"}`,
       );
     }
 

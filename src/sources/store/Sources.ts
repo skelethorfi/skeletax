@@ -173,10 +173,11 @@ export interface CoinPrice {
   final: boolean;
 }
 
-// A later answer with no price is not used over one with a price
+// A later answer with no price is not used over one with a price, but if final it ends the asking
 export const COIN_PRICE_RULES: RecordRules<CoinPrice> = {
   ...(RUNE_PRICE_RULES as RecordRules<any>),
   completeness: (price) => (price.priceUSD === null ? 0 : 1),
+  isLastAnswer: (price) => price.final,
 };
 
 // Viewblock adds each amount's value at today's price (usdNew), which changes on every fetch and would make
