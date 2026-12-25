@@ -90,8 +90,9 @@ bond is not made from an account bond.
   (`x/staking-x/ruji`, "Auto-Compounding RUJI"), ybRUNE (`x/staking-x/brune`,
   "Yield-Bearing Staked BRUNE"), sTCY (`x/staking-tcy`) and sNAMI
   (`x/staking-thor.nami`); names from the on-chain denom metadata. A bond of
-  any other asset fails until its receipt token is added. The contract keeps no record of who bonded: whoever sends shares to
-  `liquid.unbond` gets their pro-rata part of the pool. Revenue is swapped
+  any other asset fails until its receipt token is added. The contract keeps no
+  record of who bonded: whoever sends shares to `liquid.unbond` gets their
+  pro-rata part of the pool. Revenue is swapped
   into the bond asset and added to the pool, so each share redeems for more
   over time (auto-compounding). The shares are an ordinary bank token, so
   they can be sent and traded.

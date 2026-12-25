@@ -60,7 +60,10 @@ describe("reference prices (docs/specs/prices.md)", () => {
     assert.equal(priceKey(toAsset("THOR.TCY")), "THOR.TCY");
     assert.equal(priceKey(toAsset("MAYA.CACAO")), "MAYA.CACAO");
     assert.equal(priceKey(toAsset("x/ruji")), "THOR.RUJI");
+    assert.equal(priceKey(toAsset("X/BRUNE")), "THOR.BRUNE");
     assert.equal(priceKey(toAsset("x/staking-x/ruji")), undefined);
+    // A contract chooses the name freely: not the pool of that ticker
+    assert.equal(priceKey(toAsset("X/TCY")), undefined);
     assert.equal(priceKey(toAsset("x/staking-tcy")), undefined);
     assert.equal(priceKey(toAsset("x/bow-xyk-thor.nami-btc-btc")), undefined);
     assert.equal(priceKey({ notation: "ibc/ABCDEF", kind: "native" }), undefined);
