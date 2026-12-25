@@ -268,9 +268,9 @@ the acquisition's cost base, from the observed swap price; the local value is Su
   price, not RUNE's), and a withdrawal from each of Terra's halted pools (the
   other asset at its dated market price), from public transactions, mapped with
   `referencePrices = "all"`.
-- `test/Prices.test.ts`: which pool or index an asset is priced from (a
-  denom with a path, `x/…/…`, `ibc/…`, is none); no token price for an action
-  that is not `success`; the
+- `test/Prices.test.ts`: which pool or index an asset is priced from (an
+  `ibc/…` denom, or an `x/…` one but `x/ruji` and `x/brune`, is none); no token
+  price for an action that is not `success`; the
   frozen-pool check (no swap in the day before or after: the coin's dated
   market price, or none; only a priced pool is checked, and only a frozen one
   asks for a market price; a replay of a run from before them has none); the stored records (open bucket fetched again, unknown pool stored as no

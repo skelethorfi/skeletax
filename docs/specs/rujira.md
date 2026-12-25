@@ -111,9 +111,10 @@ The CSV names the receipt tokens `Rujira.SRUJI`, `Rujira.YBRUNE`,
 Summ's catalogue has none of them, and its `BRUNE` is an unrelated token).
 Summ prices a trade from whichever side it knows: RUJI and TCY have a market
 price, so `RUJI` → `Rujira.SRUJI` is valued at the RUJI and `TCY` →
-`Rujira.STCY` at the TCY. NAMI has no Midgard pool, so the row of a NAMI bond
-has no price: check it in Summ. Summ has no price for `Rujira.BRUNE` or
-`Rujira.YBRUNE`, so a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
+`Rujira.STCY` at the TCY. Midgard had a NAMI pool only in September
+2025, so the row of a NAMI bond at any other time has no price: check it in
+Summ. Summ has no price for `Rujira.BRUNE` or `Rujira.YBRUNE`, so a
+`Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
 for RUNE (the `rujira-brune` contract asks 1 RUNE per bRUNE), so its price is
 taken as RUNE's USD price at the time, as is every other bRUNE leg's, except a
 FIN sale of bRUNE for RUNE, which takes the trade's own rate (`prices.md`,
