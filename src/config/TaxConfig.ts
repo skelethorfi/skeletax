@@ -158,7 +158,7 @@ export class TaxConfig {
           );
         }
         // Bech32 also allows all upper case, but wallets are matched by the exact address in places, so some of the
-        // wallet's rows would be missing with no error. Mixed case is not a valid address.
+        // wallet's rows would be missing, some with no error. Mixed case is not a valid address.
         if (native && wallet.address !== wallet.address.toLowerCase()) {
           throw new InputError(
             `Config: wallet ${wallet.name}: write its ${native.nativeAddressPrefix} address in lower case (got ${wallet.address}). If an earlier run used this spelling, move its lists (lists/<source>/<address>.*.json) out of the store first: docs/specs/snapshots.md`,
