@@ -122,8 +122,8 @@ found changed.
 The bank balance is `/cosmos/bank/v1beta1/balances/<address>` now, each denom
 named as the rows name its asset (`assets.md`): `rune` is `RUNE`, `btc/btc`
 `ThorSynth.BTC.BTC`, `btc-btc` `BTC` (or `ThorSecured.BTC.BTC`), `x/ruji`
-`RUJI`, `x/staking-x/ruji` `Rujira.SRUJI`, `x/staking-tcy` `X.STAKING-TCY`. A
-denom that is no asset Midgard names keeps its denom: an IBC denom
+`RUJI`, `x/staking-x/ruji` `Rujira.SRUJI`, `x/ghost-vault/btc-btc`
+`RujiraLend.BTC.BTC`. A denom that is no asset Midgard names keeps its denom: an IBC denom
 (`ibc/<hash>`). Amounts have 8 decimals, CACAO 10 and MAYA 4.
 It is stored like any record (`snapshots.md`, sources `thornode-balance` and
 `mayanode-balance`, keyed by the address): every run that fetches asks again,

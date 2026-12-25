@@ -1,0 +1,33 @@
+id: midgard/contract.2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9.wasm-rujira-staking/liquid.bond
+protocol: thorchain
+kind: rujira.liquid.bond
+status: success
+time: 2026-12-23T16:29:57.801Z
+legs:
+  - direction: out
+    wallet: thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8
+    asset:
+      notation: THOR.TCY
+      kind: native
+    role: principal
+    basis: observed
+    txid: 2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9
+    amount: "136.52140362"
+    decimals: 8
+  - direction: in
+    wallet: thor1qkzqdx4l2r6gf0nmw3n0jmv2dust2kc4d0dcg8
+    asset:
+      notation: X/STCY
+      kind: native
+    role: principal
+    basis: observed
+    txid: 2755A28AA635EA48CDC6E286CC9A6BC464899B999C8201B697DC8ED78B416BB9
+    amount: "125.16572227"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.TCY
+      kind: native
+    usd: "0.11983932841709358"
+    source: midgard:history.depths
+details: {}

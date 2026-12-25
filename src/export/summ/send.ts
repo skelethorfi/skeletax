@@ -200,7 +200,7 @@ export function noopDepositRows(activity: Activity, protocol: Protocol): SummRow
 }
 
 function label(coin: Leg): string {
-  // A Cosmos denom (x/ruji, x/staking-tcy)
+  // A Cosmos denom (x/ruji, x/ghost-vault/btc-btc)
   if (/^x\//i.test(coin.asset.notation)) {
     return parseMidgardAsset(coin.asset.notation).displayCurrency;
   }

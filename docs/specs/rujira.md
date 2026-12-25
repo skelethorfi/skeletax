@@ -48,14 +48,14 @@ actions, and the received side is booked at zero, with no cost base. The pair
 is for a THORChain swap, whose L1 side Summ imports itself. Merges still use
 the pair; a merge position has no price, so set its prices in Summ.
 
-| Contract event                                                | Rows                                                                                                            | Amounts                                                                | Why                                                                                                                           |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `wasm-rujira-staking/liquid.bond`                             | one `sell` of the bonded asset (`RUJI`, `Rujira.BRUNE`) for its receipt token (`Rujira.SRUJI`, `Rujira.YBRUNE`) | sent: `funds`; receipt: the `shares` attribute                         | The asset goes into a shared pool and the wallet holds a different, transferable token instead (see Liquid and account bonds) |
-| `wasm-rujira-staking/account.bond`                            | one `staking-deposit`                                                                                           | `funds`                                                                | The asset stays the wallet's, recorded against its address; no token comes back                                               |
-| `wasm-rujira-fin/trade` (a FIN market swap)                   | one `sell` of the asset sent for the asset received, from the swap's first fill (see FIN fills)                 | sent: `funds`; received: the `transfer` to the wallet in the Cosmos tx | A trade: one asset disposed of for another                                                                                    |
-| `wasm-rujira-merge/deposit`                                   | `bridge-trade-out` of `KUJI` and `bridge-trade-in` of the merge position `RujiraMerge.THOR.KUJI`                | sent: `funds`; position: the `shares` attribute                        | Merging is one-way: the KUJI is gone at the deposit, and only RUJI can come out. The position carries the cost                |
-| `wasm-rujira-merge/withdraw`                                  | `bridge-trade-out` of `RujiraMerge.THOR.KUJI` and `bridge-trade-in` of `RUJI`                                   | shares: `shares`; RUJI: `amount`                                       | The position is disposed of for RUJI                                                                                          |
-| Levana perps (`wasm-crank-fee` with `levana_protocol: perps`) | none                                                                                                            | –                                                                      | Levana is discontinued. A position is entered by hand (see below)                                                             |
+| Contract event                                                | Rows                                                                                                                                                          | Amounts                                                                | Why                                                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `wasm-rujira-staking/liquid.bond`                             | one `sell` of the bonded asset (`RUJI`, `TCY`, `NAMI`, `Rujira.BRUNE`) for its receipt token (`Rujira.SRUJI`, `Rujira.STCY`, `Rujira.SNAMI`, `Rujira.YBRUNE`) | sent: `funds`; receipt: the `shares` attribute                         | The asset goes into a shared pool and the wallet holds a different, transferable token instead (see Liquid and account bonds) |
+| `wasm-rujira-staking/account.bond`                            | one `staking-deposit`                                                                                                                                         | `funds`                                                                | The asset stays the wallet's, recorded against its address; no token comes back                                               |
+| `wasm-rujira-fin/trade` (a FIN market swap)                   | one `sell` of the asset sent for the asset received, from the swap's first fill (see FIN fills)                                                               | sent: `funds`; received: the `transfer` to the wallet in the Cosmos tx | A trade: one asset disposed of for another                                                                                    |
+| `wasm-rujira-merge/deposit`                                   | `bridge-trade-out` of `KUJI` and `bridge-trade-in` of the merge position `RujiraMerge.THOR.KUJI`                                                              | sent: `funds`; position: the `shares` attribute                        | Merging is one-way: the KUJI is gone at the deposit, and only RUJI can come out. The position carries the cost                |
+| `wasm-rujira-merge/withdraw`                                  | `bridge-trade-out` of `RujiraMerge.THOR.KUJI` and `bridge-trade-in` of `RUJI`                                                                                 | shares: `shares`; RUJI: `amount`                                       | The position is disposed of for RUJI                                                                                          |
+| Levana perps (`wasm-crank-fee` with `levana_protocol: perps`) | none                                                                                                                                                          | –                                                                      | Levana is discontinued. A position is entered by hand (see below)                                                             |
 
 ### FIN fills
 
@@ -87,9 +87,10 @@ bond is not made from an account bond.
   the same asset.
 - **Liquid bond.** The asset joins one shared pool and the contract mints pool
   shares to the wallet, a TokenFactory denom `staking-<bond denom>`: sRUJI
-  (`x/staking-x/ruji`, "Auto-Compounding RUJI") and ybRUNE (`x/staking-x/brune`,
-  "Yield-Bearing Staked BRUNE"; names from the on-chain denom metadata). The
-  contract keeps no record of who bonded: whoever sends shares to
+  (`x/staking-x/ruji`, "Auto-Compounding RUJI"), ybRUNE (`x/staking-x/brune`,
+  "Yield-Bearing Staked BRUNE"), sTCY (`x/staking-tcy`) and sNAMI
+  (`x/staking-thor.nami`); names from the on-chain denom metadata. A bond of
+  any other asset fails until its receipt token is added. The contract keeps no record of who bonded: whoever sends shares to
   `liquid.unbond` gets their pro-rata part of the pool. Revenue is swapped
   into the bond asset and added to the pool, so each share redeems for more
   over time (auto-compounding). The shares are an ordinary bank token, so
@@ -104,12 +105,14 @@ So an account bond is a `staking-deposit`, and a liquid bond is a trade. The
 receipt amount is the bond event's `shares`, which equals the coin minted to
 the wallet in the Cosmos tx.
 
-The CSV names the receipt tokens `Rujira.SRUJI` and `Rujira.YBRUNE`, and
-bRUNE `Rujira.BRUNE` (`assets.md`: Summ's catalogue has none of them, and its
-`BRUNE` is an unrelated token). Summ prices a trade from whichever side it
-knows: RUJI has a market price, so `RUJI` → `Rujira.SRUJI` is valued at the
-RUJI. Summ has no price for `Rujira.BRUNE` or `Rujira.YBRUNE`, so
-a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
+The CSV names the receipt tokens `Rujira.SRUJI`, `Rujira.YBRUNE`,
+`Rujira.STCY` and `Rujira.SNAMI`, and bRUNE `Rujira.BRUNE` (`assets.md`:
+Summ's catalogue has none of them, and its `BRUNE` is an unrelated token).
+Summ prices a trade from whichever side it knows: RUJI and TCY have a market
+price, so `RUJI` → `Rujira.SRUJI` is valued at the RUJI and `TCY` →
+`Rujira.STCY` at the TCY. NAMI has no Midgard pool, so the row of a NAMI bond
+has no price: check it in Summ. Summ has no price for `Rujira.BRUNE` or
+`Rujira.YBRUNE`, so a `Rujira.BRUNE` → `Rujira.YBRUNE` sell carries a reference price: bRUNE is minted 1:1
 for RUNE (the `rujira-brune` contract asks 1 RUNE per bRUNE), so its price is
 taken as RUNE's USD price at the time, as is every other bRUNE leg's, except a
 FIN sale of bRUNE for RUNE, which takes the trade's own rate (`prices.md`,
@@ -165,6 +168,11 @@ fees.
   on `liquid.unbond` (receipt token traded back for more of the asset). An
   account bond's revenue is paid when claimed. Neither the unbond nor the
   claim is mapped yet.
+- **Concentrated liquidity (CCL ranges).** `wasm-rujira-fin/range.*` (create,
+  deposit, claim, withdraw, close, transfer) is not mapped. The position is an
+  entry in the FIN contract, named by its pair and `idx`, and no token comes
+  back. It replaced BOW pools, whose deposits and withdrawals are not mapped
+  either.
 
 ## Golden cases
 

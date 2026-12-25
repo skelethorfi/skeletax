@@ -97,17 +97,50 @@ const NATIVE_DENOM_CHAIN = "X";
 // Rujira's tokens that Summ's catalogue lacks, or lists under an unrelated token (BRUNE is BitRunes there): exported
 // as Rujira.<ticker>, so Summ never prices them as another token. RUJI keeps its ticker: Summ lists the real token
 // (docs/specs/assets.md)
-const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI"]);
+const RUJIRA_TOKENS = new Set(["BRUNE", "YBRUNE", "SRUJI", "STCY", "SNAMI"]);
 
 // A liquid bond's receipt token is the staking contract's `staking-<bond denom>` TokenFactory denom. Named by the
 // symbol in its on-chain denom metadata (`/cosmos/bank/v1beta1/denoms_metadata`).
 export const RECEIPT_TOKENS: { [denom: string]: string } = {
   "x/staking-x/ruji": "X/SRUJI",
   "x/staking-x/brune": "X/YBRUNE",
+  "x/staking-tcy": "X/STCY",
+  "x/staking-thor.nami": "X/SNAMI",
 };
 
-// A denom made of several parts (x/nami-index-…-rcpt, x/bow-xyk-thor.nami-…, x/staking-tcy, x/<creator>/<name>). Read
-// as an asset it gives one part's name, so different tokens would share a name: the whole denom names it instead
+// Rujira's share denoms hold the denoms of the assets they are a share of: rune, x/ruji, thor.nami, btc-btc,
+// eth-usdc-0x… A contract address is 20 characters or more, which no chain or ticker is
+const SHARE_ASSET = "(?:rune|tcy|x/[a-z0-9]+|thor\\.[a-z0-9]+|[a-z]+-[a-z0-9]+(?:-[a-z0-9]{20,})?)";
+
+// A share of a lending vault (x/ghost-vault/btc-btc) or of a pool (x/bow-xyk-x/ruji-rune), and the name it gets
+const SHARE_DENOMS: [RegExp, string][] = [
+  [new RegExp(`^x/ghost-vault/(${SHARE_ASSET})$`, "i"), "RujiraLend"],
+  [new RegExp(`^x/bow-xyk-(${SHARE_ASSET})-(${SHARE_ASSET})$`, "i"), "RujiraLP"],
+];
+
+// x/bow-xyk-x/ruji-eth-usdc-0x… → RujiraLP.THOR.RUJI.ETH.USDC, x/ghost-vault/btc-btc → RujiraLend.BTC.BTC: the shape
+// of ThorLP.BTC.BTC
+function shareCurrency(denom: string): string | undefined {
+  for (const [pattern, prefix] of SHARE_DENOMS) {
+    const assets = denom.match(pattern)?.slice(1);
+
+    if (assets) {
+      return [prefix, ...assets.map(shareAsset)].join(".");
+    }
+  }
+
+  return undefined;
+}
+
+// btc-btc → BTC.BTC, eth-usdc-0x… → ETH.USDC, and THORChain's own rune, x/ruji, thor.nami → THOR.RUNE, THOR.RUJI, THOR.NAMI
+function shareAsset(denom: string): string {
+  const [chain, ticker] = denom.toUpperCase().split("-");
+  return ticker ? `${chain}.${ticker}` : `THOR.${chain.replace(/^(X\/|THOR\.)/, "")}`;
+}
+
+// Any other denom made of several parts (x/nami-index-…-rcpt, x/<creator>/<name>). Read as an asset it gives one part's
+// name, so different tokens would share a name: the whole denom names it instead. Not its on-chain symbol, which is not
+// unique either (two index tokens are RJI)
 const COMPOUND_DENOM = /^x\/.*[^a-z0-9]/i;
 
 // currency is what the CSV exports; displayCurrency is for descriptions, in Midgard's notation.
@@ -125,7 +158,11 @@ export function parseMidgardAsset(
   if (COMPOUND_DENOM.test(notation)) {
     const denom = notation.toUpperCase();
     // Without a slash, which breaks Summ's ledger view
-    return { blockchain: protocol.nativeChain, currency: denom.replaceAll("/", "."), displayCurrency: denom };
+    return {
+      blockchain: protocol.nativeChain,
+      currency: shareCurrency(notation) ?? denom.replaceAll("/", "."),
+      displayCurrency: denom,
+    };
   }
 
   let asset;
