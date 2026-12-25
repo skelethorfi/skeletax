@@ -189,6 +189,31 @@ found in it, or any entry in its `private-denylist.txt`. It prints only an
 Without `TCT_PRIVATE_DIR` there is nothing to check against, so the tool
 warns, and `fetch` needs an explicit `--out` file.
 
+### Search for a public tx
+
+`similar` searches a wide range of blocks from random starts, a few pages
+back from each, and lists at most one tx per start, five in all.
+
+- **Range:** the blocks where a tx maps by the same rules as the given one:
+  between the cutoffs around it in `heightCutoffs`, and on the same side of
+  THORChain v1's last block, as another THORNode serves the txs before it. A
+  contract action's range is the last 30 days instead, because it needs its
+  Cosmos tx and the gateway's node keeps only recent ones.
+- **Left out:** 30 days on each side of the given tx, or a sixth of the range
+  when that is shorter.
+- **Order:** txs with the same fields as the given one come first. For
+  another, the fields only it has (`+`) or lacks (`-`) are listed: txs of one
+  shape can still differ, e.g. a streamed swap's metadata, or an attribute
+  that a later version of a contract adds. Check that the case still covers
+  what it is for.
+- A search that fails is reported, and the next start is tried. So is a page
+  that takes over 15 s, as some of contract actions do. `--pages` sets how
+  many pages are read in all (default 40). After 10 minutes no more are read.
+  Running it again tries other starts.
+
+It searches by block `height`, because `timestamp` queries time out on the
+Liquify gateway.
+
 ## Workflow
 
 ```
@@ -202,8 +227,6 @@ npm run fixture -- show test/cases/<group/name>       # print rows; add --write 
 Notes:
 
 - Midgard contract actions carry their amounts in `metadata.contract.funds`, not in `coins`.
-- `similar` pages back by block `height` from the original transaction, because
-  `timestamp` queries time out on the Liquify gateway.
 - `similar` skips a candidate that shares any private value: an input or output
   address or txid, or any field of its memo split on `:` and `/` (so a refund
   address, THORName or affiliate named only in the memo is checked too).
