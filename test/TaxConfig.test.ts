@@ -51,7 +51,7 @@ describe("TaxConfig", () => {
   test("a THORChain or Maya address is on its own blockchain: the chain decides which upload folder holds its rows", () => {
     const wallet = (address: string, blockchain: string) => ({ name: "Example", address, blockchain }) as any;
     assert.equal(
-      TaxConfig.applyDefaults({ ...base, wallets: [wallet("THOR1example", "thor")] }, new Date()).wallets[0].blockchain,
+      TaxConfig.applyDefaults({ ...base, wallets: [wallet("thor1example", "thor")] }, new Date()).wallets[0].blockchain,
       "THOR",
     );
     assert.throws(
@@ -195,6 +195,18 @@ describe("TaxConfig checks, before anything is fetched", () => {
     );
     const { frequency, ...noFrequency } = base;
     assert.throws(() => TaxConfig.applyDefaults(noFrequency, today), /frequency must be/);
+  });
+
+  test("a THORChain or Maya wallet address is written in lower case; other chains' addresses keep their case", () => {
+    const apply = (address: string, blockchain: string) =>
+      TaxConfig.applyDefaults({ ...base, wallets: [{ name: "Example", address, blockchain }] }, today).wallets[0]
+        .address;
+    assert.throws(() => apply("THOR1EXAMPLE", "THOR"), /wallet Example: write its thor1 address in lower case/);
+    assert.throws(() => apply("thor1Example", "THOR"), /wallet Example: write its thor1 address in lower case/);
+    assert.throws(() => apply("MAYA1EXAMPLE", "MAYA"), /wallet Example: write its maya1 address in lower case/);
+    assert.equal(apply("maya1example", "MAYA"), "maya1example");
+    assert.equal(apply("0xExample", "ETH"), "0xExample");
+    assert.equal(apply("1Example", "BTC"), "1Example");
   });
 
   test("wallets is a list of wallets, each with a name, its own address and a blockchain", () => {

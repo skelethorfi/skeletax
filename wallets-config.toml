@@ -67,7 +67,7 @@ frequency = "yearly"
 # 'name' is a descriptive name for the wallet which will be added to the CSV filename
 name = "Sample"
 
-# wallet address
+# wallet address (a thor1 or maya1 address in lower case)
 address = "thor1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 # 'blockchain' names the wallet's CSV files, e.g. "THOR", "BTC", "ETH" (written in upper case, letters and digits only),
