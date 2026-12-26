@@ -1,0 +1,78 @@
+{
+  "description": "tcy_claim success: [] -> [THOR.TCY]",
+  "source": "midgard",
+  "wallet": "bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq",
+  "data": {
+    "date": "1748235390115308939",
+    "height": "21255653",
+    "in": [
+      {
+        "address": "bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq",
+        "coins": [],
+        "txID": "2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D"
+      }
+    ],
+    "metadata": {
+      "tcy": {
+        "memo": "tcy:thor1hnz7hl4ffaw3wcee2p2upw0t7zsya9emcz6sfg"
+      }
+    },
+    "out": [
+      {
+        "address": "thor1hnz7hl4ffaw3wcee2p2upw0t7zsya9emcz6sfg",
+        "coins": [
+          {
+            "amount": "70143836269",
+            "asset": "THOR.TCY"
+          }
+        ],
+        "txID": "2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "tcy_claim"
+  },
+  "usdPrices": {
+    "THOR.TCY": "0.4199715834925736"
+  },
+  "tcyClaim": {
+    "claims": [
+      {
+        "asset": "BTC.BTC",
+        "amount": "70143836269"
+      }
+    ],
+    "savers": [],
+    "loans": [
+      {
+        "collateralAsset": "BTC.BTC",
+        "collateralDeposited": "999990",
+        "collateralWithdrawn": "0"
+      }
+    ],
+    "openLoans": [
+      {
+        "collateralAsset": "BTC.BTC",
+        "debtIssued": "33078210000",
+        "debtRepaid": "0",
+        "opens": [
+          {
+            "txid": "0E3D7005FFB48227F6ED8D57D74DCF53287FE955972359C89995E190E8BF1589",
+            "date": "1712146651531193596",
+            "amount": "500000"
+          },
+          {
+            "txid": "30DFF8C3F0C5BF21C180B3EB69FE73139A1D8E94CF509E303E53DEB9ACE26D5B",
+            "date": "1712193638487249253",
+            "amount": "500000"
+          }
+        ]
+      }
+    ]
+  },
+  "loanOpenUsdPrices": {
+    "0E3D7005FFB48227F6ED8D57D74DCF53287FE955972359C89995E190E8BF1589": "66115.31654412748",
+    "30DFF8C3F0C5BF21C180B3EB69FE73139A1D8E94CF509E303E53DEB9ACE26D5B": "66268.89542978271"
+  }
+}

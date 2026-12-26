@@ -1,0 +1,42 @@
+id: midgard/tcy_claim.2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
+protocol: thorchain
+kind: tcy.claim
+status: success
+time: 2025-05-26T04:56:30.115Z
+legs:
+  - direction: out
+    wallet: bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq
+    asset:
+      notation: BTC.BTC
+      kind: native
+    role: principal
+    basis: observed
+    txid: 2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
+    amount: "0.01"
+    decimals: 8
+  - direction: in
+    wallet: thor1hnz7hl4ffaw3wcee2p2upw0t7zsya9emcz6sfg
+    asset:
+      notation: THOR.TCY
+      kind: native
+    role: principal
+    basis: observed
+    txid: 2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
+    amount: "701.43836269"
+    decimals: 8
+prices:
+  - asset:
+      notation: BTC.BTC
+      kind: native
+    usd: "66192.1059869551"
+    source: midgard:history.depths at the loan's opens
+  - asset:
+      notation: THOR.TCY
+      kind: native
+    usd: "0.4199715834925736"
+    source: midgard:history.depths
+details:
+  claimedFor: bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq
+  claimFor: loan
+  asset: BTC.BTC
+  debtTor: "330.7821"

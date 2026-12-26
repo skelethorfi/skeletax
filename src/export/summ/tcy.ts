@@ -1,9 +1,10 @@
-import type { Activity } from "../../domain/Activity.ts";
-import { formatAmount } from "../../domain/Amount.ts";
+import type { Activity, Leg } from "../../domain/Activity.ts";
+import { formatAmount, formatPrice } from "../../domain/Amount.ts";
 import { type SummRow, SummRowType } from "./csv/index.ts";
 import { parseMidgardAsset } from "../../sources/thorchain/MidgardUtils.ts";
-import type { Protocol } from "../../domain/Protocol.ts";
-import { findLeg, leg, legTrace, named, plusSeconds } from "./common.ts";
+import { formatBlockchain, type Protocol } from "../../domain/Protocol.ts";
+import { LOAN_OPENS_PRICE } from "../../interpret/midgard/tcy.ts";
+import { findLeg, leg, legTrace, named, plusSeconds, referencePrice } from "./common.ts";
 import { getLpTokenName } from "./ThorchainUtils.ts";
 
 // The fee columns from the gas leg, or no fee columns at all when there is none (as these rows always had)
@@ -16,7 +17,7 @@ function feeIfAny(activity: Activity, protocol: Protocol): Pick<SummRow, "feeCur
 
 // A claim: the TCY received, then staked, since a claim stakes it (docs/specs/thorfi-collapse.md). A savers claim
 // gives up the position for the TCY: the position returned, and the TCY received as what the position paid out. A synth
-// claim gives up the synth held for the TCY, as a trade.
+// claim gives up the synth held for the TCY, as a trade. A loan's claim ends the loan (loanClaimRows).
 // The claim tx paid the native fee once, whichever entries it paid (docs/specs/thorfi-collapse.md, The claim tx and its fee): its own
 // row, on the action that carries the gas leg, and none on the claim's rows
 export function tcyClaimRows(activity: Activity, protocol: Protocol): SummRow[] {
@@ -78,6 +79,10 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
       },
       staked,
     ];
+  }
+
+  if (activity.details.claimFor === "loan") {
+    return loanClaimRows(activity, protocol, position, staked);
   }
 
   if (activity.details.claimFor === "synth") {
@@ -147,6 +152,96 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
     },
     staked,
   ];
+}
+
+// A loan's claim (docs/specs/loans.md, Loans open at the ThorFi collapse): the collateral comes back at its value when
+// deposited, and is given up for the debt (a repayment) and the TCY (a trade), shared by their value. No tx of the
+// collateral's chain moved it, so its rows have roles of their own, which say to upload them (files.ts, UPLOAD_ROLES)
+function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, staked: SummRow): SummRow[] {
+  const tcy = leg(activity, "principal", "in");
+  const tcyUsd = activity.prices.find((price) => price.asset.notation === tcy.asset.notation)?.usd;
+
+  if (!tcyUsd) {
+    throw new Error(`${activity.id}: no TCY price for a loan's claim`);
+  }
+
+  const { base, decimals } = position.amount;
+  const debt = Number(activity.details.debtTor);
+  const tcyValue = Number(formatAmount(tcy.amount)) * Number(tcyUsd);
+  const traded = { base: BigInt(Math.round((Number(base) * tcyValue) / (tcyValue + debt))), decimals };
+  const repaid = { base: base - traded.base, decimals };
+  const collateral = named(position, protocol);
+  const received = named(tcy, protocol);
+  const txid = tcy.txid ?? "";
+  const loan = `${collateral.displayCurrency} loan of address ${activity.details.claimedFor}`;
+  const trade = `Give up ${formatAmount(traded)} ${collateral.displayCurrency} collateral for ${received.amount} TCY (TCY claim, ThorFi collapse)`;
+  const givenUp: Omit<SummRow, "timestamp" | "type" | "baseAmount"> = {
+    wallet: position.wallet,
+    baseCurrency: collateral.currency,
+    from: position.wallet,
+    to: protocol.counterparty,
+    blockchain: formatBlockchain(collateral.blockchain),
+    referencePricePerUnit: formatPrice((tcyValue + debt) / Number(collateral.amount)),
+    referencePriceCurrency: "USD",
+  };
+
+  const rows: SummRow[] = [
+    {
+      wallet: position.wallet,
+      timestamp: activity.time,
+      type: SummRowType.CollateralWithdrawal,
+      baseCurrency: collateral.currency,
+      baseAmount: collateral.amount,
+      from: protocol.counterparty,
+      to: position.wallet,
+      blockchain: formatBlockchain(collateral.blockchain),
+      trace: { ...legTrace(position), role: "loan-end-collateral" },
+      ...referencePrice(activity, LOAN_OPENS_PRICE, position.asset.notation),
+      description: `Release the collateral of the ${loan}, at its value when deposited`,
+    },
+    // No debt left: the whole collateral is for the TCY
+    ...(repaid.base > 0n
+      ? [
+          {
+            ...givenUp,
+            timestamp: activity.time,
+            type: SummRowType.LoanRepayment,
+            baseAmount: formatAmount(repaid),
+            trace: { ...legTrace(position), role: "loan-end-repayment" },
+            description: `Give up ${formatAmount(repaid)} ${collateral.displayCurrency} collateral for the debt of ${activity.details.debtTor} TOR of the ${loan}`,
+          },
+        ]
+      : []),
+    {
+      ...givenUp,
+      timestamp: activity.time,
+      type: SummRowType.BridgeTradeOut,
+      baseAmount: formatAmount(traded),
+      quoteCurrency: received.currency,
+      quoteAmount: received.amount,
+      trace: { ...legTrace(position), role: "loan-end-trade" },
+      description: trade,
+    },
+    {
+      wallet: tcy.wallet,
+      timestamp: activity.time,
+      type: SummRowType.BridgeTradeIn,
+      baseCurrency: received.currency,
+      baseAmount: received.amount,
+      from: protocol.counterparty,
+      to: tcy.wallet,
+      blockchain: protocol.blockchain,
+      trace: legTrace(tcy),
+      description: trade,
+    },
+    { ...staked, description: `Stake ${received.amount} TCY claimed (a claim stakes it)` },
+  ];
+
+  return rows.map((row, i) => ({
+    ...row,
+    timestamp: plusSeconds(activity.time, i * 10),
+    description: `${i + 1}/${rows.length} - ${row.description}; ${txid}`,
+  }));
 }
 
 export function tcyStakeRows(activity: Activity, protocol: Protocol): SummRow[] {

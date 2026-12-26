@@ -635,6 +635,27 @@ describe("Anonymiser: TCY claim data (docs/specs/fixtures.md)", () => {
     assert.deepEqual(runCaseLayers(trimmed), runCaseLayers(withLoan));
   });
 
+  test("keeps the opens and prices of the loan in the paid asset only, under new txids", () => {
+    const input: any = readCaseInput(path.join(import.meta.dirname, "cases", "tcy", "claim-loan"));
+    const [loan] = input.tcyClaim.openLoans;
+    const txid = "E".repeat(64);
+    const other = { ...loan, collateralAsset: "ETH.ETH", opens: [{ ...loan.opens[0], txid }] };
+    const withOther = {
+      ...input,
+      tcyClaim: { ...input.tcyClaim, openLoans: [loan, other] },
+      loanOpenUsdPrices: { ...input.loanOpenUsdPrices, [txid]: "3000" },
+    };
+    const trimmed = trimTcyClaim(withOther);
+    assert.deepEqual(trimmed.tcyClaim.openLoans, [loan]);
+    assert.deepEqual(trimmed.loanOpenUsdPrices, input.loanOpenUsdPrices);
+
+    const out: any = new Anonymiser().anonymise(withOther);
+    const txids = out.tcyClaim.openLoans[0].opens.map((open: any) => open.txid);
+    assert.deepEqual(Object.keys(out.loanOpenUsdPrices), txids);
+    assert.ok(!txids.some((id: string) => id in input.loanOpenUsdPrices));
+    assert.deepEqual(new Set(Object.values(out.loanOpenUsdPrices)), new Set(["1"]));
+  });
+
   test("placeholder assets survive anonymising as they are", () => {
     const input: any = readCaseInput(path.join(import.meta.dirname, "cases", "tcy", "claim-several-eth"));
     const claims = new Anonymiser().anonymise(input).tcyClaim.claims;

@@ -1,12 +1,13 @@
 import { assetFromStringEx } from "@xchainjs/xchain-util";
 import type { Activity, Price } from "../domain/Activity.ts";
 import { formatPrice } from "../domain/Amount.ts";
-import type { Asset } from "../domain/Asset.ts";
+import { type Asset, toAsset } from "../domain/Asset.ts";
 import { getProtocol, MAYA, THORCHAIN } from "../domain/Protocol.ts";
 import { interpret } from "../interpret/registry.ts";
 import type { DefiLlamaService } from "./defillama/DefiLlamaService.ts";
 import { getBundleDate, type RawBundle } from "./RawBundle.ts";
 import { midgardActionKey } from "./store/Sources.ts";
+import { parseMidgardDate } from "./thorchain/MidgardUtils.ts";
 import { bucketEnd, bucketStart, type MidgardService } from "./thorchain/MidgardService.ts";
 
 // Reference prices (docs/specs/prices.md): each asset's USD price at the 5-minute Midgard bucket of its action
@@ -132,9 +133,32 @@ export class PriceSource {
       }
     }
 
-    return Object.keys(usdPrices).length
-      ? { ...bundle, usdPrices, ...(frozenPools.length ? { frozenPools } : {}) }
-      : bundle;
+    const loanOpenUsdPrices = await this.loanOpenPrices(bundle);
+    return {
+      ...bundle,
+      ...(Object.keys(usdPrices).length ? { usdPrices, ...(frozenPools.length ? { frozenPools } : {}) } : {}),
+      ...(Object.keys(loanOpenUsdPrices).length ? { loanOpenUsdPrices } : {}),
+    };
+  }
+
+  // What the collateral of the loans behind a TCY claim was worth at each open, as on the open's own rows
+  // (docs/specs/loans.md)
+  private async loanOpenPrices(bundle: RawBundle): Promise<Record<string, string>> {
+    const prices: Record<string, string> = {};
+
+    for (const loan of bundle.tcyClaim?.openLoans ?? []) {
+      const key = priceKey(toAsset(loan.collateralAsset));
+
+      for (const open of key ? loan.opens : []) {
+        const { usd } = await this.price(key!, bundle.protocol, parseMidgardDate(open.date));
+
+        if (usd) {
+          prices[open.txid] = usd;
+        }
+      }
+    }
+
+    return prices;
   }
 
   // A USD price, or none: '0' (no pool yet), '' (unknown pool), no Midgard for the protocol, or a frozen pool whose

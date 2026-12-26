@@ -24,7 +24,7 @@ import { CosmosTxService } from "../../src/sources/thorchain/CosmosTxService.ts"
 import { EvmReceipts } from "../../src/sources/evm/EvmReceipts.ts";
 import { TcyDistributionService } from "../../src/sources/tcy/TcyDistributionService.ts";
 import { TcyClaimService } from "../../src/sources/tcy/TcyClaimService.ts";
-import { getActionDate } from "../../src/sources/thorchain/MidgardUtils.ts";
+import { getActionDate, parseMidgardDate } from "../../src/sources/thorchain/MidgardUtils.ts";
 import { runBundle } from "../../src/pipeline/run.ts";
 import { getProtocol } from "../../src/domain/Protocol.ts";
 import type { ViewblockTx } from "../../src/sources/viewblock/index.ts";
@@ -136,6 +136,29 @@ function recordsOf(input: GoldenCaseInput): Map<string, any> {
     return records;
   }
 
+  // A pool's price at a bucket, swapped on both sides of it unless the case says the pool was frozen
+  const addPoolPrice = (pool: string, start: number, usd: string | undefined, frozen = false) => {
+    if (usd === undefined) {
+      return;
+    }
+
+    // A frozen pool's own price is not in the case, and is not used: any will do
+    add("midgard-pool-price", `${pool}.${start}`, {
+      pool,
+      startTime: String(start),
+      endTime: String(start + 300),
+      final: true,
+      assetPriceUSD: frozen ? "1" : usd,
+    });
+    add("midgard-pool-swaps", `${pool}.${start}`, {
+      pool,
+      startTime: String(start),
+      before: frozen ? "0" : "1",
+      after: frozen ? "0" : "1",
+      final: true,
+    });
+  };
+
   const action = input.data as Action;
   // Inbound statuses are fetched in getInboundTxs' order, Cosmos txs in getCosmosTxIds'
   getInboundTxs(action).forEach(({ txId }, i) => add("thornode", txId, input.thornodeTxs?.[i]));
@@ -149,9 +172,16 @@ function recordsOf(input: GoldenCaseInput): Map<string, any> {
   }
 
   if (input.tcyClaim) {
-    const { synths, ...claim } = input.tcyClaim;
+    const { synths, openLoans, ...claim } = input.tcyClaim;
     add("tcy-claim", `${action.in[0].address}.${action.height}`, claim);
     add("tcy-claim-synths", `${action.in[0].address}.${action.height}`, synths);
+    add("tcy-claim-loans", `${action.in[0].address}.${action.height}`, openLoans);
+    openLoans?.forEach((loan) =>
+      loan.opens.forEach((open) => {
+        const start = bucketStart(parseMidgardDate(open.date));
+        addPoolPrice(loan.collateralAsset, start, input.loanOpenUsdPrices?.[open.txid]);
+      }),
+    );
   }
 
   const start = bucketStart(getActionDate(action));
@@ -164,16 +194,7 @@ function recordsOf(input: GoldenCaseInput): Map<string, any> {
     if (key === "THOR.RUNE") {
       add("midgard-rune-price", String(start), { ...bucket, runePriceUSD: usd });
     } else {
-      // A frozen pool's own price is not in the case, and is not used: any will do
-      add("midgard-pool-price", `${key}.${start}`, { pool: key, ...bucket, assetPriceUSD: frozen ? "1" : usd });
-      // Swapped on both sides of the bucket, unless the case says the pool was frozen
-      add("midgard-pool-swaps", `${key}.${start}`, {
-        pool: key,
-        startTime: String(start),
-        before: frozen ? "0" : "1",
-        after: frozen ? "0" : "1",
-        final: true,
-      });
+      addPoolPrice(key, start, usd, frozen);
 
       if (frozen) {
         const coin = COINS[key];
@@ -244,6 +265,7 @@ class CaseRecords {
       case "tcy-claim":
         return { claims: [], savers: [], loans: [] };
       case "tcy-claim-synths":
+      case "tcy-claim-loans":
         return [];
       default:
         throw new Error(`No stand-in for ${source} ${key}`);
