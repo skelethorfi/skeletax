@@ -417,28 +417,42 @@ describe("TCY claim: a loan's debt and opens, as fetched", () => {
     ]);
   });
 
-  test("an answer without the open loan is an error, and is not stored", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "tc-ct-tcy-claim-"));
-    const service = new TcyClaimService(new RecordStore(dir));
-    (service as any).claimList = Promise.resolve([]);
-    const get = http.get;
-    let asked = 0;
-    (http as any).get = async (url: string) => {
-      if (!url.includes("/v2/borrower/")) return { data: { pools: [] } };
-      if (++asked === 1) return { data: { pools: [pool("BTC.BTC", "0")] } };
-      throw Object.assign(new Error("not found"), { response: { status: 404 } });
-    };
+  // What Midgard answers for the borrower the second time, and for its loan actions
+  const incomplete: [string, object[] | undefined, object[]][] = [
+    ["without the open loan", undefined, actions],
+    ["with the loan closed", [pool("BTC.BTC", "290")], actions],
+    ["without the loan's opens", [pool("BTC.BTC", "0")], []],
+  ];
 
-    try {
-      await assert.rejects(service.getClaim(borrower, 7, new Date("2030-01-01T00:00:00Z")), /no BTC\.BTC loan/);
-    } finally {
-      (http as any).get = get;
-    }
+  for (const [name, second, loanActions] of incomplete) {
+    test(`an answer ${name} is an error, and is not stored`, async () => {
+      const dir = mkdtempSync(join(tmpdir(), "tc-ct-tcy-claim-"));
+      const service = new TcyClaimService(new RecordStore(dir));
+      (service as any).claimList = Promise.resolve([]);
+      const get = http.get;
+      let asked = 0;
+      (http as any).get = async (url: string) => {
+        if (url.includes("/v2/actions?")) return { data: { actions: loanActions, meta: {} } };
+        if (!url.includes("/v2/borrower/")) return { data: { pools: [] } };
+        if (++asked === 1) return { data: { pools: [pool("BTC.BTC", "0")] } };
+        if (second) return { data: { pools: second } };
+        throw Object.assign(new Error("not found"), { response: { status: 404 } });
+      };
 
-    // The next run fetches it
-    const { claim } = await claimFrom(new RecordStore(dir), borrower, [pool("BTC.BTC", "0")]);
-    assert.equal(claim?.openLoans?.length, 1);
-  });
+      try {
+        await assert.rejects(
+          service.getClaim(borrower, 7, new Date("2030-01-01T00:00:00Z")),
+          /no open loan of BTC\.BTC/,
+        );
+      } finally {
+        (http as any).get = get;
+      }
+
+      // The next run fetches it
+      const { claim } = await claimFrom(new RecordStore(dir), borrower, [pool("BTC.BTC", "0")]);
+      assert.equal(claim?.openLoans?.length, 1);
+    });
+  }
 
   test("no open loan: none fetched; a stored claim gets them once, then from the store", async () => {
     const none = await claimFrom(newStore(), borrower, [pool("BTC.BTC", "290")]);

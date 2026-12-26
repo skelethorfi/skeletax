@@ -4272,12 +4272,12 @@ test("a loan ended by its TCY claim is uploaded, not looked for in the L1 import
   ];
   // The claim's tx sent dust only
   const dust = ownLeg({ id: TX1, side: "outgoing", quantity: 0.0001 });
-  const up = plan({ rows: ended, legs: [dust] });
+  const { plan: up } = plan({ rows: ended, legs: [dust] });
   assert.deepEqual(up.upload, [
     { file: "2023-07-01_2024-06-30_BTC_thorchain_fghij_Example.csv", filed: false, ids: ended.map((r) => r.id) },
   ]);
   assert.deepEqual([up.edit, up.categorise], [[], []]);
   assert.equal(up.report.filter((r) => r.kind === "no-leg").length, 0);
   // The same types on an open loan have a tx of their own: categorised
-  assert.deepEqual(plan({ rows: [{ ...ended[1], id: at("out") }], legs: [] }).upload, []);
+  assert.deepEqual(plan({ rows: [{ ...ended[1], id: at("out") }], legs: [] }).plan.upload, []);
 });

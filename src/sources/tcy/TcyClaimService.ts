@@ -112,29 +112,27 @@ export class TcyClaimService {
     return { ...claim, ...(synths ? { synths } : {}), ...(openLoans ? { openLoans } : {}) };
   }
 
-  // loans: the claim's open ones. An answer without one of them is an error, so it is not kept
+  // loans: the claim's open ones. An answer without one of them, or without its opens, is an error, so it is not kept
   private async fetchOpenLoans(address: string, loans: TcyClaimData["loans"]) {
     const pools: any[] = (await this.midgard(`/v2/borrower/${address}`))?.pools ?? [];
-    const missing = loans.filter((loan) => !pools.some((pool) => pool.collateral_asset === loan.collateralAsset));
+    const actions = await this.fetchLoanActions(address);
+    const openLoans: OpenLoan[] = pools
+      .filter((pool) => BigInt(pool.collateral_deposited) > BigInt(pool.collateral_withdrawn))
+      .map((pool) => ({
+        collateralAsset: pool.collateral_asset,
+        debtIssued: String(pool.debt_issued_tor),
+        debtRepaid: String(pool.debt_repaid_tor),
+        opens: opensOf(actions, address, pool.collateral_asset),
+      }));
+    const missing = loans
+      .map((loan) => loan.collateralAsset)
+      .filter((asset) => !openLoans.some((loan) => loan.collateralAsset === asset && loan.opens.length > 0));
 
     if (missing.length > 0) {
-      throw new Error(
-        `[Midgard] borrower ${address}: no ${missing.map((loan) => loan.collateralAsset).join(", ")} loan`,
-      );
+      throw new Error(`[Midgard] borrower ${address}: no open loan of ${missing.join(", ")}, or none of its opens`);
     }
 
-    const actions = await this.fetchLoanActions(address);
-    return {
-      data: pools
-        .filter((pool) => BigInt(pool.collateral_deposited) > BigInt(pool.collateral_withdrawn))
-        .map((pool) => ({
-          collateralAsset: pool.collateral_asset,
-          debtIssued: String(pool.debt_issued_tor),
-          debtRepaid: String(pool.debt_repaid_tor),
-          opens: opensOf(actions, address, pool.collateral_asset),
-        })),
-      url: `${API_URLS.midgard}/v2/borrower/${address}`,
-    };
+    return { data: openLoans, url: `${API_URLS.midgard}/v2/borrower/${address}` };
   }
 
   private async fetchLoanActions(address: string): Promise<Action[]> {
