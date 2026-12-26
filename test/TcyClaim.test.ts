@@ -454,6 +454,26 @@ describe("TCY claim: a loan's debt and opens, as fetched", () => {
     });
   }
 
+  test("a loan whose only open is pending with no output is stored, without opens", async () => {
+    const service = new TcyClaimService(newStore());
+    (service as any).claimList = Promise.resolve([]);
+    const get = http.get;
+    const only = [loanAction("loanOpen", "7", { status: "pending", out: [] })];
+    (http as any).get = async (url: string) => {
+      if (url.includes("/v2/actions?")) return { data: { actions: only, meta: {} } };
+      return { data: { pools: url.includes("/v2/borrower/") ? [pool("BTC.BTC", "0")] : [] } };
+    };
+
+    try {
+      const claim = await service.getClaim(borrower, 7, new Date("2030-01-01T00:00:00Z"));
+      assert.deepEqual(claim?.openLoans, [
+        { collateralAsset: "BTC.BTC", debtIssued: "70", debtRepaid: "20", opens: [] },
+      ]);
+    } finally {
+      (http as any).get = get;
+    }
+  });
+
   test("no open loan: none fetched; a stored claim gets them once, then from the store", async () => {
     const none = await claimFrom(newStore(), borrower, [pool("BTC.BTC", "290")]);
     assert.equal("openLoans" in none.claim!, false);

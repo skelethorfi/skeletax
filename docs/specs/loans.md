@@ -159,7 +159,9 @@ deposited (deposited less withdrawn).
 Checked on 2026-12-26 against 129 public addresses with an open loan (Midgard,
 via Liquify): the opens since the last repayment that paid collateral back cover
 the collateral in all 129, by at most 1.1% more, usually about 0.05%. All of
-them still had a debt.
+them still had a debt. Over every address of the claim list with a BTC or ETH
+loan still open, 1,688, they cover it in all but one, whose only open is
+`pending` with no output.
 
 **When something is missing**, the claim is a `Receive` and a
 `StakingDeposit`, with a warning naming what is missing, and the loan stays
@@ -173,3 +175,8 @@ open in the export:
   of the withdrawal is known without them;
 - the address also had a savers position in the asset: one claim for both
   (`thorfi-collapse.md`).
+
+An answer from Midgard that cannot be right (the loan the claim was for is
+missing or closed, or no open of it is listed at all) is an error instead, and
+is not stored: the wallet is listed under Not fetched (`run-summary.md`), and
+the next run asks again.

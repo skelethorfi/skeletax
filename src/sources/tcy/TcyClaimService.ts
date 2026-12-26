@@ -48,19 +48,28 @@ export function isOpenLoan(loan: TcyClaimData["loans"][number]): boolean {
   return BigInt(loan.collateralDeposited) > BigInt(loan.collateralWithdrawn);
 }
 
+const same = (a: string | undefined, b: string) => a?.toUpperCase() === b.toUpperCase();
+
+const ofType = (actions: Action[], type: string) =>
+  actions.filter((action) => (action.metadata as any).swap?.txType === type);
+
+// Every open of a borrower's loans of a collateral asset. The memo names the borrowed asset, so the collateral is the
+// inbound's
+const allOpens = (actions: Action[], borrower: string, asset: string) =>
+  ofType(actions, "loanOpen").filter(
+    (action) => same(action.in[0]?.address, borrower) && same(action.in[0].coins[0]?.asset, asset),
+  );
+
 // The opens behind a borrower's open loan of a collateral asset (docs/specs/loans.md): those since the last repayment
 // that paid the borrower that asset back. An open counts when the export gives its rows: success, or pending with an
-// output. Its memo names the borrowed asset, so the collateral is the inbound's.
+// output.
 function opensOf(actions: Action[], borrower: string, asset: string): OpenLoan["opens"] {
-  const same = (a: string | undefined, b: string) => a?.toUpperCase() === b.toUpperCase();
-  const ofType = (type: string) => actions.filter((action) => (action.metadata as any).swap?.txType === type);
-  const closed = ofType("loanRepayment")
+  const closed = ofType(actions, "loanRepayment")
     .filter((action) => action.out.some((out) => same(out.address, borrower) && same(out.coins[0]?.asset, asset)))
     .reduce((last, action) => (BigInt(action.date) > last ? BigInt(action.date) : last), 0n);
 
-  return ofType("loanOpen")
+  return allOpens(actions, borrower, asset)
     .filter((action) => action.status === "success" || action.out.length > 0)
-    .filter((action) => same(action.in[0]?.address, borrower) && same(action.in[0].coins[0]?.asset, asset))
     .filter((action) => BigInt(action.date) > closed)
     .sort((a, b) => (BigInt(a.date) < BigInt(b.date) ? -1 : 1))
     .map((action) => ({
@@ -112,7 +121,8 @@ export class TcyClaimService {
     return { ...claim, ...(synths ? { synths } : {}), ...(openLoans ? { openLoans } : {}) };
   }
 
-  // loans: the claim's open ones. An answer without one of them, or without its opens, is an error, so it is not kept
+  // loans: the claim's open ones. An answer without one of them, or with no open of it at all, is incomplete: an
+  // error, so it is not kept. Opens that do not count (opensOf) are an answer: the claim is a receive, with a warning
   private async fetchOpenLoans(address: string, loans: TcyClaimData["loans"]) {
     const pools: any[] = (await this.midgard(`/v2/borrower/${address}`))?.pools ?? [];
     const actions = await this.fetchLoanActions(address);
@@ -126,10 +136,13 @@ export class TcyClaimService {
       }));
     const missing = loans
       .map((loan) => loan.collateralAsset)
-      .filter((asset) => !openLoans.some((loan) => loan.collateralAsset === asset && loan.opens.length > 0));
+      .filter(
+        (asset) =>
+          !openLoans.some((loan) => loan.collateralAsset === asset) || allOpens(actions, address, asset).length === 0,
+      );
 
     if (missing.length > 0) {
-      throw new Error(`[Midgard] borrower ${address}: no open loan of ${missing.join(", ")}, or none of its opens`);
+      throw new Error(`[Midgard] borrower ${address}: no open loan of ${missing.join(", ")}, or no open of it`);
     }
 
     return { data: openLoans, url: `${API_URLS.midgard}/v2/borrower/${address}` };
