@@ -62,6 +62,8 @@ export interface RawBundle {
   depositSwap?: Action;
   // A TCY claim's claim-list entries, and the claiming address's savers positions and loans (docs/specs/thorfi-collapse.md)
   tcyClaim?: TcyClaimData;
+  // The USD price of a loan's collateral at each open behind a TCY claim, by the open's txid (docs/specs/prices.md)
+  loanOpenUsdPrices?: Record<string, string>;
   // The pending add a Viewblock withdrawal pays back (docs/specs/fees.md, Pending adds that are withdrawn)
   pendingAdd?: ViewblockTx;
 }

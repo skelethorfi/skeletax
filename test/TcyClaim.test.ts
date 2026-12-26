@@ -39,7 +39,7 @@ describe("TCY claim: what it was for (docs/specs/thorfi-collapse.md)", () => {
     });
   });
 
-  test("a loan's claim is the TCY alone, with a warning", () => {
+  test("a loan's claim without the loan's debt and opens is the TCY alone, with a warning", () => {
     const saversNone = [{ asset: "DOGE.DOGE", units: "0" }];
     assert.deepEqual(legsAndIssues(claimWith({ claims: [entry], savers: saversNone, loans: [loan] })), {
       legs: ["in THOR.TCY"],
@@ -247,5 +247,191 @@ describe("the claim tx's fee row (docs/specs/thorfi-collapse.md, The claim tx an
     const expected = (Number(btc.amount) * tcyPrice) / Number(heldBtc.amount);
     const given = Number(out.find((row) => row.type === "bridge-trade-out")?.referencePricePerUnit);
     assert.ok(Math.abs(given - expected) < expected * 1e-9, `${given} ≈ ${expected}`);
+  });
+});
+
+describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans open at the ThorFi collapse)", () => {
+  const asset = "BTC.BTC";
+  const { tcyClaim: _, loanOpenUsdPrices: __, ...input } = readCaseInput("test/cases/tcy/claim-loan");
+  const amount = (input.data as any).out[0].coins[0].amount;
+  const claimed = Number(amount) / 1e8;
+  const opens = [
+    { txid: "A1", date: "1900000000000000000", amount: "100000000" },
+    { txid: "A2", date: "1900086400000000000", amount: "300000000" },
+  ];
+
+  // Two opens of 1 and 3 BTC at 10 and 20 USD; the TCY is priced to be worth 300 USD in all
+  function run(change: { debtIssued?: string; debtRepaid?: string; deposited?: string } = {}, more: object = {}) {
+    const { debtIssued = "10000000000", debtRepaid = "0", deposited = "399000000" } = change;
+    return runCaseLayers({
+      ...input,
+      usdPrices: { "THOR.TCY": String(300 / claimed) },
+      loanOpenUsdPrices: { A1: "10", A2: "20" },
+      tcyClaim: {
+        claims: [{ asset, amount }],
+        savers: [],
+        loans: [{ collateralAsset: asset, collateralDeposited: deposited, collateralWithdrawn: "0" }],
+        openLoans: [{ collateralAsset: asset, debtIssued, debtRepaid, opens }],
+      },
+      ...more,
+    });
+  }
+  const rowsOf = (result: { rows: object[] }) => result.rows as Record<string, string>[];
+  const brief = (result: { rows: object[] }) => rowsOf(result).map((row) => [row.type, row.baseAmount]);
+
+  test("the collateral is split between the debt and the TCY by value, and adds up", () => {
+    const rows = rowsOf(run());
+    assert.deepEqual(
+      rows.map((row) => [row.type, row.baseCurrency, row.baseAmount]),
+      [
+        ["collateral-withdrawal", "BTC", "4"],
+        ["loan-repayment", "BTC", "1"],
+        ["bridge-trade-out", "BTC", "3"],
+        ["bridge-trade-in", "TCY", rows[3].baseAmount],
+        ["staking-deposit", "TCY", rows[3].baseAmount],
+      ],
+    );
+    // Deposited at (1 × 10 + 3 × 20) ÷ 4; given up for (300 + 100) ÷ 4
+    assert.equal(rows[0].referencePricePerUnit, "17.5");
+    assert.deepEqual(
+      rows.slice(1, 3).map((row) => Number(row.referencePricePerUnit)),
+      [100, 100],
+    );
+    assert.equal(new Set(rows.map((row) => row.id)).size, 5);
+  });
+
+  test("what was repaid is not debt", () => {
+    assert.deepEqual(brief(run({ debtIssued: "30000000000", debtRepaid: "20000000000" })).slice(1, 3), [
+      ["loan-repayment", "1"],
+      ["bridge-trade-out", "3"],
+    ]);
+  });
+
+  test("no debt, or more repaid than issued: the whole collateral is for the TCY, and no repayment row", () => {
+    for (const debtRepaid of ["10000000000", "10000000001"]) {
+      const rows = rowsOf(run({ debtRepaid }));
+      assert.deepEqual(
+        rows.map((row) => row.type),
+        ["collateral-withdrawal", "bridge-trade-out", "bridge-trade-in", "staking-deposit"],
+      );
+      assert.equal(rows[1].baseAmount, "4");
+      assert.equal(Number(rows[1].referencePricePerUnit), 75);
+      assert.match(rows[3].description, /^4\/4 - /);
+    }
+  });
+
+  test("opens that do not cover the collateral, or a missing price: a receive, with a warning", () => {
+    const results = [
+      run({ deposited: "400000001" }),
+      run({}, { usdPrices: undefined }),
+      run({}, { loanOpenUsdPrices: { A1: "10" } }),
+      run({}, { loanOpenUsdPrices: undefined }),
+    ];
+    for (const result of results) {
+      assert.deepEqual(
+        rowsOf(result).map((row) => row.type),
+        ["receive", "staking-deposit"],
+      );
+      assert.deepEqual(
+        result.issues.map((issue) => issue.kind),
+        ["warning"],
+      );
+    }
+  });
+});
+
+describe("TCY claim: a loan's debt and opens, as fetched", () => {
+  const borrower = "bc1-borrower";
+  const loanAction = (txType: string, date: string, more: object = {}) => ({
+    type: "swap",
+    status: "success",
+    date,
+    metadata: { swap: { txType } },
+    in: [{ address: borrower.toUpperCase(), txID: `IN${date}`, coins: [{ asset: "BTC.BTC", amount: "100" }] }],
+    out: [{ address: "thor1-other", txID: "OUT", coins: [{ asset: "THOR.RUNE", amount: "5" }] }],
+    ...more,
+  });
+  const paidBack = (address: string) => ({
+    out: [{ address, txID: "OUT", coins: [{ asset: "BTC.BTC", amount: "90" }] }],
+  });
+  const actions = [
+    loanAction("loanOpen", "9"),
+    loanAction("loanOpen", "8", { status: "pending" }),
+    loanAction("loanOpen", "7", { status: "pending", out: [] }),
+    loanAction("loanOpen", "6", {
+      in: [{ address: borrower, txID: "ETH", coins: [{ asset: "ETH.ETH", amount: "1" }] }],
+    }),
+    // A repayment that paid nothing back, and one that paid another address, do not close the loan
+    loanAction("loanRepayment", "5", { out: [] }),
+    loanAction("loanRepayment", "4", paidBack("bc1-another")),
+    loanAction("loanOpen", "3"),
+    loanAction("loanRepayment", "2", paidBack(borrower)),
+    loanAction("loanOpen", "1"),
+  ];
+  const pool = (asset: string, withdrawn: string) => ({
+    collateral_asset: asset,
+    collateral_deposited: "290",
+    collateral_withdrawn: withdrawn,
+    debt_issued_tor: "70",
+    debt_repaid_tor: "20",
+  });
+
+  async function claimFrom(store: RecordStore, address: string, loans: object[]) {
+    const service = new TcyClaimService(store);
+    (service as any).claimList = Promise.resolve([]);
+    const get = http.get;
+    const urls: string[] = [];
+    (http as any).get = async (url: string) => {
+      urls.push(url);
+      if (url.includes("/v2/borrower/")) return { data: { pools: loans } };
+      // Two pages: a full one, and the rest
+      if (url.includes("nextPageToken=77")) return { data: { actions, meta: {} } };
+      if (url.includes("/v2/actions?"))
+        return { data: { actions: Array(50).fill(loanAction("other", "0")), meta: { nextPageToken: "77" } } };
+      return { data: { pools: [], coins: [] } };
+    };
+
+    try {
+      return { claim: await service.getClaim(address, 7, new Date("2030-01-01T00:00:00Z")), urls };
+    } finally {
+      (http as any).get = get;
+    }
+  }
+  const newStore = () => new RecordStore(mkdtempSync(join(tmpdir(), "tc-ct-tcy-claim-")));
+
+  test("the opens since the last repayment that paid the collateral back, oldest first, of the open loans", async () => {
+    const { claim } = await claimFrom(newStore(), borrower, [pool("BTC.BTC", "0"), pool("ETH.ETH", "290")]);
+    assert.deepEqual(claim?.openLoans, [
+      {
+        collateralAsset: "BTC.BTC",
+        debtIssued: "70",
+        debtRepaid: "20",
+        opens: ["3", "8", "9"].map((date) => ({ txid: `IN${date}`, date, amount: "100" })),
+      },
+    ]);
+  });
+
+  test("no open loan: none fetched; a stored claim gets them once, then from the store", async () => {
+    const none = await claimFrom(newStore(), borrower, [pool("BTC.BTC", "290")]);
+    assert.equal("openLoans" in none.claim!, false);
+    assert.equal(
+      none.urls.some((url) => url.includes("/v2/actions?")),
+      false,
+    );
+
+    const store = newStore();
+    const first = await claimFrom(store, borrower, [pool("BTC.BTC", "0")]);
+    const second = await claimFrom(store, borrower, []);
+    assert.deepEqual(second.claim, first.claim);
+    assert.deepEqual(second.urls, []);
+  });
+
+  test("a replay of a run made before they were kept has none", async () => {
+    const store = newStore();
+    await claimFrom(store, borrower, [pool("BTC.BTC", "0")]);
+    (store as any).addedSinceReplay = (source: string) => source === "tcy-claim-loans";
+    const { claim } = await claimFrom(store, borrower, []);
+    assert.equal(claim?.loans.length, 1);
+    assert.equal("openLoans" in claim!, false);
   });
 });

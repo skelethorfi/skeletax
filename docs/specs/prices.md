@@ -138,8 +138,19 @@ each asset at its price at that time:
   synth was frozen, so its pool's price no longer says what it was worth; the
   TCY paid for it is the proceeds.
 
-If any of those assets has no price, or the action is not `success`, the
-token row has none. Each side is valued at its own price.
+**A TCY claim of a loan** (`loans.md`, Loans open at the ThorFi collapse) has
+two prices of its own for the collateral, neither of them its market price at
+the claim:
+
+- the `CollateralWithdrawal`: what the collateral was worth when it was
+  deposited, Σ amount sent × price at each loan open's own bucket, divided by
+  the collateral;
+- the `LoanRepayment` and the `BridgeTradeOut`, which give it up: (the TCY's
+  value at its pool price + the debt in TOR, one US dollar each), divided by the
+  collateral.
+
+If any of those assets has no price, or the action is not `success`, a position
+token's row has none. Each side is valued at its own price.
 
 **A Maya liquidity-auction position** (`maya.md`) is valued by its
 `AddLiquidity` rows, each at the price of its own time, divided by the units:
@@ -195,7 +206,9 @@ closes were within a few percent of 1, so RUNE's price is the stand-in.
 - A row that already has a price keeps it (a swap's own price is used over
   the pool's).
 - `"swaps"` never takes a price from `usdPrices`, even when a bundle carries
-  them (a golden case fetched by the fixture tool does).
+  them (a golden case fetched by the fixture tool does). A loan's TCY claim is
+  the exception: its rows are made from its prices. A run with `"swaps"`
+  fetches none, so there it is a `Receive` (`loans.md`).
 
 ## Fetching and the store
 
@@ -216,7 +229,9 @@ takes a while; later runs read the store. The bundle carries them as `usdPrices`
 that have a price are kept. `frozenPools` lists those of them whose price is a
 frozen pool's dated market price. An auction's deposits are priced as the
 sends they are; attached to the auction's bundle, their prices go with them as
-`inboundUsdPrices`, one entry per inbound. The interpreter's activity gets them as `prices`
+`inboundUsdPrices`, one entry per inbound. The loan opens behind a TCY claim are
+priced too, each at its own bucket, whatever their date (`loanOpenUsdPrices`, by the
+open's txid). The interpreter's activity gets them as `prices`
 (`activity.md`), with their source: `midgard:history.rune`,
 `maya-midgard:history.cacao`, `<midgard>:history.depths` or
 `defillama:prices.historical`.

@@ -102,7 +102,10 @@ Each row's `ID` column says what the row is, never its amounts or wording:
   in its base columns: `out` or `in` for what the wallet sent or received,
   `reward` for income the protocol paid (e.g. a TCY distribution), `gas` when
   the network fee is all the row records (a THORName update). A row that
-  records no single leg is `unreturned` (what a refund did not give back,
+  records part of a leg, or a leg another row already has, is `stake` (the TCY a
+  claim stakes), or `collateral` or `repayment` (a loan's collateral released,
+  and the part of it that repaid the debt, `loans.md`). A row that records no
+  single leg is `unreturned` (what a refund did not give back,
   exported as `Fee` or `Lost`), or, in runs before late December 2026,
   `price-helper` (the market-price row of an LP add or withdraw). So a change
   of treatment, e.g. a swap exported as a bridge instead of a trade, a

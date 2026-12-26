@@ -98,7 +98,73 @@ add up to the swap's 3,444.45 ETH out less the two outbound fees).
 ## Loans open at the ThorFi collapse
 
 Lending was suspended in January 2025. A loan still open then was never
-repaid or closed on chain. Its owner could claim TCY equal to the
-collateral's value less the debt, one TCY per dollar; the claim ends the loan
-in substance (`thorfi-collapse.md`). Not exported yet: the claim is a
-`Receive` and the debt stays open.
+repaid or closed on chain. Its owner could claim TCY for the collateral's
+value less the debt, one TCY per dollar (`thorfi-collapse.md`, Loans). The
+claim is exported as the end of the loan, at the claim tx:
+
+| Seconds | Row                    | Amount                                          | Price per unit (USD)                       | Wallet               |
+| ------- | ---------------------- | ----------------------------------------------- | ------------------------------------------ | -------------------- |
+| +0      | `CollateralWithdrawal` | all the collateral sent                         | its value when deposited                   | the claiming address |
+| +10     | `LoanRepayment`        | the part of the collateral worth the debt       | (TCY value + debt) ÷ the collateral amount | the claiming address |
+| +20     | `BridgeTradeOut`       | the rest of the collateral, quote the TCY       | the same                                   | the claiming address |
+| +30     | `BridgeTradeIn`        | the TCY                                         | TCY's pool price                           | the THORChain wallet |
+| +40     | `StakingDeposit`       | the TCY (a claim stakes it, as for every claim) | TCY's pool price                           | the THORChain wallet |
+
+In tax terms:
+
+- **Disposal of the collateral.** The collateral was given up for two things:
+  the TCY, and a debt no longer owed. The proceeds are the sum of the two, and
+  the two rows that give it up share them by value: the traded part is
+  collateral × TCY value ÷ (TCY value + debt), and the repayment is the
+  remainder, so the two add up to the collateral exactly.
+- **Cost base.** A `CollateralDeposit` takes the collateral out of the
+  wallet at its value that day, so the withdrawal brings it back at that same
+  value. The collateral's rise or fall while it was deposited was never
+  received, and is in no gain or loss. The withdrawal has one USD price at the
+  claim's time, while the deposits were earlier: in another currency its cost
+  base differs from the deposits' value by the exchange rate's move between
+  the dates.
+- **Acquisition of the TCY**, at its market value at the claim.
+- No income and no fee: the claim's own fee is its tx's (`thorfi-collapse.md`).
+
+What is observed and what is assumed:
+
+- Observed: the TCY and its price, the debt, and each deposit and its price.
+- Assumed: that the collateral settled the debt, that it did so at the claim
+  (no chain event closed the loan), and the split between the two rows, which
+  changes neither the total proceeds nor the total given up.
+
+This is a treatment, not tax advice: whether a debt that is no longer owed is
+proceeds, and whether the freeze or the claim is the event, are questions for
+an adviser. A loan that was repaid is not affected: its rows are those above.
+
+**The debt** is what Midgard's borrower record shows as issued less repaid for
+the collateral asset, in TOR (one TOR is one US dollar). The borrowed asset
+does not matter: THORChain kept the debt in TOR. If no more was issued
+than repaid, there is no debt: no `LoanRepayment` row, and the whole collateral
+is given up for the TCY (a safeguard: no public open loan was seen to need it).
+
+**The collateral** is what the wallet sent, as on the `CollateralDeposit` rows,
+not Midgard's collateral figure, which is after the swap's and an affiliate's
+fees. A borrower has one loan per collateral asset, and an open adds to it, so
+the loan's deposits are the opens since the last repayment that paid
+collateral back. An open counts when its rows are exported (`success`, or
+`pending` with an output). Together they have to cover the collateral still
+deposited (deposited less withdrawn).
+
+Checked on 2026-12-26 against 129 public addresses with an open loan (Midgard,
+via Liquify): the opens since the last repayment that paid collateral back cover
+the collateral in all 129, by at most 1.1% more, usually about 0.05%. All of
+them still had a debt.
+
+**When something is missing**, the claim is a `Receive` and a
+`StakingDeposit`, with a warning naming what is missing, and the loan stays
+open in the export:
+
+- the opens or the debt are not in the bundle (a replay of a run made before
+  they were fetched), or the opens do not cover the collateral;
+- the price of TCY or of a deposit is missing, as it always is with
+  `referencePrices = "swaps"` (`prices.md`): neither the split nor the value
+  of the withdrawal is known without them;
+- the address also had a savers position in the asset: one claim for both
+  (`thorfi-collapse.md`).

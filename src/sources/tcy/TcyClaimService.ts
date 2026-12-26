@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
+import type { Action } from "@xchainjs/xchain-midgard";
 import { API_URLS } from "../../config/apiUrls.ts";
 import { http } from "../http.ts";
 import { RecordStore } from "../store/RecordStore.ts";
-import { TCY_CLAIM_RULES, TCY_CLAIM_SYNTHS_RULES } from "../store/Sources.ts";
+import { TCY_CLAIM_LOANS_RULES, TCY_CLAIM_RULES, TCY_CLAIM_SYNTHS_RULES } from "../store/Sources.ts";
 
 // THORNode's claim list, as embedded since TCY was added (thornode c979858d8; unchanged since), and its SHA-256:
 // a fixed list of {asset, address, tcy_claim}. THORNode serves no past heights through the public gateway, and
@@ -25,6 +26,48 @@ export interface TcyClaimData {
   // A THORChain address's synths in the block before the claim (Midgard's balance at that height), synth notation
   // ('BTC/BTC', 'ETH/USDC-0X…'); absent for an L1 address, and for a run replayed from before it was kept
   synths?: { asset: string; amount: string }[];
+  // The debt and opens of each loan still open, when there is one; absent for a run replayed from before it was kept
+  openLoans?: OpenLoan[];
+}
+
+// A loan open at the collapse (docs/specs/loans.md): what the claim ended
+export interface OpenLoan {
+  collateralAsset: string;
+  // Midgard borrower's debt, in TOR base units
+  debtIssued: string;
+  debtRepaid: string;
+  // The opens since the last repayment that paid collateral back, oldest first: the collateral sent, in base units,
+  // and Midgard's date (nanoseconds)
+  opens: { txid: string; date: string; amount: string }[];
+}
+
+// Midgard's page size for a borrower's loan actions
+const LOAN_ACTIONS_PAGE = 50;
+
+export function isOpenLoan(loan: TcyClaimData["loans"][number]): boolean {
+  return BigInt(loan.collateralDeposited) > BigInt(loan.collateralWithdrawn);
+}
+
+// The opens behind a borrower's open loan of a collateral asset (docs/specs/loans.md): those since the last repayment
+// that paid the borrower that asset back. An open counts when the export gives its rows: success, or pending with an
+// output. Its memo names the borrowed asset, so the collateral is the inbound's.
+function opensOf(actions: Action[], borrower: string, asset: string): OpenLoan["opens"] {
+  const same = (a: string | undefined, b: string) => a?.toUpperCase() === b.toUpperCase();
+  const ofType = (type: string) => actions.filter((action) => (action.metadata as any).swap?.txType === type);
+  const closed = ofType("loanRepayment")
+    .filter((action) => action.out.some((out) => same(out.address, borrower) && same(out.coins[0]?.asset, asset)))
+    .reduce((last, action) => (BigInt(action.date) > last ? BigInt(action.date) : last), 0n);
+
+  return ofType("loanOpen")
+    .filter((action) => action.status === "success" || action.out.length > 0)
+    .filter((action) => same(action.in[0]?.address, borrower) && same(action.in[0].coins[0]?.asset, asset))
+    .filter((action) => BigInt(action.date) > closed)
+    .sort((a, b) => (BigInt(a.date) < BigInt(b.date) ? -1 : 1))
+    .map((action) => ({
+      txid: action.in[0].txID,
+      date: String(action.date),
+      amount: String(action.in[0].coins[0].amount),
+    }));
 }
 
 export class TcyClaimService {
@@ -44,20 +87,71 @@ export class TcyClaimService {
     const key = `${address}.${height}`;
     const claim = await this.store.record("tcy-claim", key, () => this.fetchClaim(address), TCY_CLAIM_RULES, date);
 
-    // Synths a THORChain address held are frozen with ThorFi and can be what a claim was for: kept as their own
-    // record, so claims stored before it get it too
-    if (!address.toLowerCase().startsWith("thor1") || this.store.addedSinceReplay("tcy-claim-synths")) {
-      return claim;
-    }
+    // What was added later is a record of its own, so claims stored before it get it too: the synths a THORChain
+    // address held (frozen with ThorFi, they can be what a claim was for), and an open loan's debt and opens
+    const synths =
+      address.toLowerCase().startsWith("thor1") && !this.store.addedSinceReplay("tcy-claim-synths")
+        ? await this.store.record(
+            "tcy-claim-synths",
+            key,
+            () => this.fetchSynths(address, height),
+            TCY_CLAIM_SYNTHS_RULES,
+            date,
+          )
+        : undefined;
+    const openLoans =
+      claim.loans.some(isOpenLoan) && !this.store.addedSinceReplay("tcy-claim-loans")
+        ? await this.store.record(
+            "tcy-claim-loans",
+            key,
+            () => this.fetchOpenLoans(address),
+            TCY_CLAIM_LOANS_RULES,
+            date,
+          )
+        : undefined;
+    return { ...claim, ...(synths ? { synths } : {}), ...(openLoans ? { openLoans } : {}) };
+  }
 
-    const synths = await this.store.record(
-      "tcy-claim-synths",
-      key,
-      () => this.fetchSynths(address, height),
-      TCY_CLAIM_SYNTHS_RULES,
-      date,
-    );
-    return { ...claim, synths };
+  private async fetchOpenLoans(address: string) {
+    const pools: any[] = (await this.midgard(`/v2/borrower/${address}`))?.pools ?? [];
+    const actions = await this.fetchLoanActions(address);
+    return {
+      data: pools
+        .filter((pool) => BigInt(pool.collateral_deposited) > BigInt(pool.collateral_withdrawn))
+        .map((pool) => ({
+          collateralAsset: pool.collateral_asset,
+          debtIssued: String(pool.debt_issued_tor),
+          debtRepaid: String(pool.debt_repaid_tor),
+          opens: opensOf(actions, address, pool.collateral_asset),
+        })),
+      url: `${API_URLS.midgard}/v2/borrower/${address}`,
+    };
+  }
+
+  private async fetchLoanActions(address: string): Promise<Action[]> {
+    const actions: Action[] = [];
+    let token = "";
+
+    do {
+      const page = await this.midgard(
+        `/v2/actions?address=${address}&type=swap&txType=loanOpen,loanRepayment&limit=${LOAN_ACTIONS_PAGE}${token ? `&nextPageToken=${token}` : ""}`,
+      );
+
+      if (!Array.isArray(page?.actions)) {
+        throw new Error(`[Midgard] loan actions of ${address}: no actions in the answer`);
+      }
+
+      const next = page.actions.length === LOAN_ACTIONS_PAGE ? (page.meta?.nextPageToken ?? "") : "";
+
+      if (next && next === token) {
+        throw new Error(`[Midgard] loan actions of ${address}: the same nextPageToken ${next} again`);
+      }
+
+      actions.push(...page.actions);
+      token = next;
+    } while (token);
+
+    return actions;
   }
 
   // The address's synth balances in the block before the claim
