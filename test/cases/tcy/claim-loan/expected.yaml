@@ -9,7 +9,7 @@ blockchain: BTC
 referencePricePerUnit: "66192.1059869551"
 referencePriceCurrency: USD
 description: 1/5 - Release the collateral of the BTC loan of address bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq, at its value when deposited; 2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
-id: 2025-05-26T04:56:30.115Z.collateral.c78a42d7f39f
+id: 2025-05-26T04:56:30.115Z.loan-end-collateral.7fc39da08012
 ---
 wallet: bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq
 baseCurrency: BTC
@@ -22,7 +22,7 @@ timestamp: 2025-05-26T04:56:40.115Z
 type: loan-repayment
 baseAmount: "0.00528941"
 description: 2/5 - Give up 0.00528941 BTC collateral for the debt of 330.7821 TOR of the BTC loan of address bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq; 2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
-id: 2025-05-26T04:56:30.115Z.repayment.2bc28d83fdc0
+id: 2025-05-26T04:56:30.115Z.loan-end-repayment.0b45194e1926
 ---
 wallet: bc1q88mhge8xvlpzk0hjfzre3lky7qu8lw3t9rr0zq
 baseCurrency: BTC
@@ -37,7 +37,7 @@ baseAmount: "0.00471059"
 quoteCurrency: TCY
 quoteAmount: "701.43836269"
 description: 3/5 - Give up 0.00471059 BTC collateral for 701.43836269 TCY (TCY claim, ThorFi collapse); 2F43E78ACD58F4B9EE50469174FA8C76540E75EC6A4E15E610E4F2732D911C2D
-id: 2025-05-26T04:56:30.115Z.out.b86e959bee1c
+id: 2025-05-26T04:56:30.115Z.loan-end-trade.ae65593f601c
 ---
 wallet: thor1hnz7hl4ffaw3wcee2p2upw0t7zsya9emcz6sfg
 timestamp: 2025-05-26T04:57:00.115Z

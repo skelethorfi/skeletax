@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { csvFiles, isInRange, UPLOAD_TYPES, uploadNotes } from "../src/export/summ/files.ts";
-import { PROTOCOL_TYPES } from "../packages/summ-sync/src/plan.ts";
+import { csvFiles, isInRange, UPLOAD_ROLES, UPLOAD_TYPES, uploadNotes } from "../src/export/summ/files.ts";
+import { PROTOCOL_ROLES, PROTOCOL_TYPES } from "../packages/summ-sync/src/plan.ts";
 
 const wallets = [{ name: "Main", address: "thor1-user-wallet-11111", blockchain: "THOR" }];
 let rowCount = 0;
@@ -145,6 +145,23 @@ describe("CSV file layout", () => {
       assert.equal(returned("upload/maya/")!.id, returned("wallets/")!.id);
     });
 
+    test("a loan ended by its TCY claim is uploaded; an open loan's rows of the same types are not", () => {
+      const loan = (type: string, role: string) =>
+        btc("2030-01-02T00:00:00.000Z", type, "thorchain", { trace: { role, protocol: "thorchain" } });
+      const ended = [
+        loan("collateral-withdrawal", "loan-end-collateral"),
+        loan("loan-repayment", "loan-end-repayment"),
+        loan("bridge-trade-out", "loan-end-trade"),
+      ];
+      const others = [loan("collateral-withdrawal", "in"), loan("loan-repayment", "out")];
+      const { files } = csvFiles([...ended, ...others], [year], l1);
+      const upload = files.find((file) => file.name.startsWith("upload/thorchain/"))!;
+      assert.deepEqual(
+        upload.rows.map((r) => r.trace!.role),
+        ended.map((r) => r.trace.role),
+      );
+    });
+
     test("a row to upload with no protocol, or paying a native fee, is an error", () => {
       assert.throws(
         () => csvFiles([btc("2030-01-02T00:00:00.000Z", "lost", undefined)], [year], l1),
@@ -159,14 +176,15 @@ describe("CSV file layout", () => {
       assert.deepEqual(uploadNotes(csvFiles(rows, [year], l1).files.map((file) => file.name)), [
         "Upload every file in csv/upload/thorchain/ (1) into Summ's THORChain account",
         "csv/wallets/ (1): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. " +
-          "Its LP token, fee and lost rows are already in csv/upload/",
+          "Its LP token, fee, lost and ended loan rows are already in csv/upload/",
       ]);
     });
   });
 
-  test("the exporter uploads the row types summ-sync manages on an L1 file, and no others", () => {
+  test("the exporter uploads the row types and roles summ-sync manages on an L1 file, and no others", () => {
     // summ-sync also takes the price helpers (spam) in older runs' files
     assert.deepEqual([...UPLOAD_TYPES, "spam"].sort(), [...PROTOCOL_TYPES].sort());
+    assert.deepEqual([...UPLOAD_ROLES].sort(), [...PROTOCOL_ROLES].sort());
   });
 
   test("a row in a period with no wallet is an error", () => {

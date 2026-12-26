@@ -110,6 +110,10 @@ claim is exported as the end of the loan, at the claim tx:
 | +30     | `BridgeTradeIn`        | the TCY                                         | TCY's pool price                           | the THORChain wallet |
 | +40     | `StakingDeposit`       | the TCY (a claim stakes it, as for every claim) | TCY's pool price                           | the THORChain wallet |
 
+The claim's own L1 tx moves only dust, so Summ's import of the collateral's
+chain holds none of the first three rows: they are uploaded with the THORChain
+rows (`periods.md`, Files). Together they leave the wallet's balance as it was.
+
 In tax terms:
 
 - **Disposal of the collateral.** The collateral was given up for two things:
@@ -164,7 +168,8 @@ open in the export:
 - the opens or the debt are not in the bundle (a replay of a run made before
   they were fetched), or the opens do not cover the collateral;
 - the price of TCY or of a deposit is missing, as it always is with
-  `referencePrices = "swaps"` (`prices.md`): neither the split nor the value
+  `referencePrices = "swaps"`, and for a claim outside the run's periods, whose
+  rows are in `all.csv` only (`prices.md`): neither the split nor the value
   of the withdrawal is known without them;
 - the address also had a savers position in the asset: one claim for both
   (`thorfi-collapse.md`).

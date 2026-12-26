@@ -91,7 +91,7 @@ function fateOf(plan: Plan, l: LegValues): string {
   return l.importType === "assumed-fee" ? "stays; Summ-made, its id does not last" : "stays";
 }
 
-/** Where a file on an unmanaged chain goes: its rows have no tx of that chain (PROTOCOL_TYPES), so not into its wallet,
+/** Where a file on an unmanaged chain goes: its rows have no tx of that chain (isOffChain), so not into its wallet,
  * but into the account of the protocol its name gives; a file without one (rows naming neither THORChain nor Maya as
  * From or To, e.g. hand-made, or a plan from before) into either. */
 function uploadNote(plan: Plan, file: string): string {

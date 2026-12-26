@@ -5,6 +5,7 @@ import type { RawBundle } from "../src/sources/RawBundle.ts";
 import type { TcyClaimData } from "../src/sources/tcy/TcyClaimService.ts";
 import { THORCHAIN } from "../src/domain/Protocol.ts";
 import { readCaseInput, runCaseLayers, toBundle } from "../src/fixtures/GoldenCase.ts";
+import { isOffChain } from "../packages/summ-sync/src/plan.ts";
 import { TcyClaimService } from "../src/sources/tcy/TcyClaimService.ts";
 import { RecordStore } from "../src/sources/store/RecordStore.ts";
 import { MIDGARD_LIST, midgardActionBaseKey, midgardActionKey } from "../src/sources/store/Sources.ts";
@@ -298,6 +299,11 @@ describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans ope
       [100, 100],
     );
     assert.equal(new Set(rows.map((row) => row.id)).size, 5);
+    // No tx of the collateral's chain moved it: its rows are uploaded, by their role
+    assert.deepEqual(
+      rows.map((row) => isOffChain(row as any)),
+      [true, true, true, false, false],
+    );
   });
 
   test("what was repaid is not debt", () => {
@@ -409,6 +415,29 @@ describe("TCY claim: a loan's debt and opens, as fetched", () => {
         opens: ["3", "8", "9"].map((date) => ({ txid: `IN${date}`, date, amount: "100" })),
       },
     ]);
+  });
+
+  test("an answer without the open loan is an error, and is not stored", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tc-ct-tcy-claim-"));
+    const service = new TcyClaimService(new RecordStore(dir));
+    (service as any).claimList = Promise.resolve([]);
+    const get = http.get;
+    let asked = 0;
+    (http as any).get = async (url: string) => {
+      if (!url.includes("/v2/borrower/")) return { data: { pools: [] } };
+      if (++asked === 1) return { data: { pools: [pool("BTC.BTC", "0")] } };
+      throw Object.assign(new Error("not found"), { response: { status: 404 } });
+    };
+
+    try {
+      await assert.rejects(service.getClaim(borrower, 7, new Date("2030-01-01T00:00:00Z")), /no BTC\.BTC loan/);
+    } finally {
+      (http as any).get = get;
+    }
+
+    // The next run fetches it
+    const { claim } = await claimFrom(new RecordStore(dir), borrower, [pool("BTC.BTC", "0")]);
+    assert.equal(claim?.openLoans?.length, 1);
   });
 
   test("no open loan: none fetched; a stored claim gets them once, then from the store", async () => {

@@ -153,8 +153,9 @@ base when the export never saw it arrive).
 The exporter stores this per claim (`tcy-claim`, and a THORChain address's
 synths as `tcy-claim-synths`, a borrower's open loans as `tcy-claim-loans`,
 `snapshots.md`), so an
-`--offline` run over a period with a claim needs one run online first, also
-when the store has the claim but not yet its loans; a
+`--offline` run that lists a claim, whatever the run's periods or
+`referencePrices`, needs one run online first, also when the store has the
+claim but not yet its loans; a
 replay of a run made before one of them existed gets nothing from it, and the
 claim is a `Receive`.
 

@@ -9,7 +9,7 @@ import { ROW_IDS_FILE, txToCsv } from "../src/export/summ/csv/index.ts";
 import { MANIFEST_FILE, SnapshotManifest } from "../src/sources/store/SnapshotManifest.ts";
 import { SUMMARY_FILE } from "../src/cli/RunSummary.ts";
 import { readCaseInput } from "../src/fixtures/GoldenCase.ts";
-import { UPLOAD_TYPES } from "../src/export/summ/files.ts";
+import { isOffChain } from "../packages/summ-sync/src/plan.ts";
 import { readRun, rowProtocol } from "../packages/summ-sync/src/run.ts";
 
 // The whole export, offline: a store made from the golden cases, the CLI run on it, then replayed
@@ -124,7 +124,7 @@ describe("offline export of the golden cases", () => {
 
         add(`wallets/${name()}`, row);
 
-        if (UPLOAD_TYPES.has(row.type)) {
+        if (isOffChain(row)) {
           // summ-sync reads the protocol from the counterparty: the same as the exporter's
           assert.equal(rowProtocol({ from: row.from ?? "", to: row.to ?? "" }), protocol, row.id);
           const { feeAmount: _amount, feeCurrency: _currency, ...upload } = row;

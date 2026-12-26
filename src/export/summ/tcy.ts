@@ -155,7 +155,8 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
 }
 
 // A loan's claim (docs/specs/loans.md, Loans open at the ThorFi collapse): the collateral comes back at its value when
-// deposited, and is given up for the debt (a repayment) and the TCY (a trade), shared by their value
+// deposited, and is given up for the debt (a repayment) and the TCY (a trade), shared by their value. No tx of the
+// collateral's chain moved it, so its rows have roles of their own, which say to upload them (files.ts, UPLOAD_ROLES)
 function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, staked: SummRow): SummRow[] {
   const tcy = leg(activity, "principal", "in");
   const tcyUsd = activity.prices.find((price) => price.asset.notation === tcy.asset.notation)?.usd;
@@ -194,7 +195,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
       from: protocol.counterparty,
       to: position.wallet,
       blockchain: formatBlockchain(collateral.blockchain),
-      trace: { ...legTrace(position), role: "collateral" },
+      trace: { ...legTrace(position), role: "loan-end-collateral" },
       ...referencePrice(activity, LOAN_OPENS_PRICE, position.asset.notation),
       description: `Release the collateral of the ${loan}, at its value when deposited`,
     },
@@ -206,7 +207,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
             timestamp: activity.time,
             type: SummRowType.LoanRepayment,
             baseAmount: formatAmount(repaid),
-            trace: { ...legTrace(position), role: "repayment" },
+            trace: { ...legTrace(position), role: "loan-end-repayment" },
             description: `Give up ${formatAmount(repaid)} ${collateral.displayCurrency} collateral for the debt of ${activity.details.debtTor} TOR of the ${loan}`,
           },
         ]
@@ -218,7 +219,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
       baseAmount: formatAmount(traded),
       quoteCurrency: received.currency,
       quoteAmount: received.amount,
-      trace: legTrace(position),
+      trace: { ...legTrace(position), role: "loan-end-trade" },
       description: trade,
     },
     {

@@ -104,7 +104,7 @@ export class TcyClaimService {
         ? await this.store.record(
             "tcy-claim-loans",
             key,
-            () => this.fetchOpenLoans(address),
+            () => this.fetchOpenLoans(address, claim.loans.filter(isOpenLoan)),
             TCY_CLAIM_LOANS_RULES,
             date,
           )
@@ -112,8 +112,17 @@ export class TcyClaimService {
     return { ...claim, ...(synths ? { synths } : {}), ...(openLoans ? { openLoans } : {}) };
   }
 
-  private async fetchOpenLoans(address: string) {
+  // loans: the claim's open ones. An answer without one of them is an error, so it is not kept
+  private async fetchOpenLoans(address: string, loans: TcyClaimData["loans"]) {
     const pools: any[] = (await this.midgard(`/v2/borrower/${address}`))?.pools ?? [];
+    const missing = loans.filter((loan) => !pools.some((pool) => pool.collateral_asset === loan.collateralAsset));
+
+    if (missing.length > 0) {
+      throw new Error(
+        `[Midgard] borrower ${address}: no ${missing.map((loan) => loan.collateralAsset).join(", ")} loan`,
+      );
+    }
+
     const actions = await this.fetchLoanActions(address);
     return {
       data: pools

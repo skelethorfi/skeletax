@@ -4260,3 +4260,24 @@ test("exchange-copy: a fee held on the leg counts like a fee leg, and a line tha
   });
   assert.match(named.detail, /count nowhere/);
 });
+
+test("a loan ended by its TCY claim is uploaded, not looked for in the L1 import, and leaves the claim's own tx alone", () => {
+  const at = (role: string) => `2024-03-01T10:00:00.000Z.${role}.aaaaaaaaaaaa`;
+  const btc = (role: string, type: string, baseAmount: string, from: string, to: string) =>
+    row({ file: BTC_FILE, chain: "BTC", id: at(role), type, baseCurrency: "BTC", baseAmount, from, to });
+  const ended = [
+    btc("loan-end-collateral", "collateral-withdrawal", "4", "thorchain", "wallet-b"),
+    btc("loan-end-repayment", "loan-repayment", "1", "wallet-b", "thorchain"),
+    btc("loan-end-trade", "bridge-trade-out", "3", "wallet-b", "thorchain"),
+  ];
+  // The claim's tx sent dust only
+  const dust = ownLeg({ id: TX1, side: "outgoing", quantity: 0.0001 });
+  const up = plan({ rows: ended, legs: [dust] });
+  assert.deepEqual(up.upload, [
+    { file: "2023-07-01_2024-06-30_BTC_thorchain_fghij_Example.csv", filed: false, ids: ended.map((r) => r.id) },
+  ]);
+  assert.deepEqual([up.edit, up.categorise], [[], []]);
+  assert.equal(up.report.filter((r) => r.kind === "no-leg").length, 0);
+  // The same types on an open loan have a tx of their own: categorised
+  assert.deepEqual(plan({ rows: [{ ...ended[1], id: at("out") }], legs: [] }).upload, []);
+});
