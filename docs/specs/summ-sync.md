@@ -558,8 +558,8 @@ it was.
 | Two rows of a swap, both managed                                                     | each its own price, from its own pool; the gap between them is what the swap cost                                                                                                                         |
 | A managed row and the import's leg of its other side, or two imports' legs of a swap | the import's leg takes its categorised row's USD price, in one edit with its category if that differs too                                                                                                 |
 
-Other categorised rows keep Summ's market price, unless one is set (Set prices), and so does an import's fee leg. An
-import's amount and fee are never edited. Its leg follows the same recorded price and
+Other categorised rows keep Summ's market price, unless one is set (Set prices) or it is collateral
+paid back (below), and so does an import's fee leg. An import's amount and fee are never edited. Its leg follows the same recorded price and
 override rules as a managed leg, and is planned under categorise, so it waits as a
 categorisation does while the plan has uploads. A partial snapshot allows it only as above (State dir, Pull).
 
@@ -634,8 +634,8 @@ value before and after, Summ's price and the new one. No rate is given, as both 
 
 **Collateral paid back.** A deposit takes a loan's collateral out of the wallet at its value that
 day, and the withdrawal brings it back with a cost base of its own (`loans.md`). At the market price
-of the day it comes back, its rise while deposited is in the new cost base, and in no gain. (A loan ended by its TCY claim already has its deposits'
-value, in USD: there the setting only takes out the exchange rate's move since the deposits.) With
+of the day it comes back, its rise while deposited is in the new cost base, and in no gain.
+A loan ended by its TCY claim already has its deposits' value, in USD: there the setting only takes out the exchange rate's move since the deposits. With
 
     "collateralAtDepositValue": true
 
@@ -664,8 +664,8 @@ The price of a `collateral-withdrawal` row, per unit, is
 The row keeps the price it has, with a note saying why, while the deposits give none:
 
 - They are less than the amount paid back: the run starts after some of them.
-- Over 10% of them did not come back, more than THORChain keeps: a repayment between them is missing
-  from the run (one paid to a THORName has no collateral row), and some are another loan's.
+- Over 10% of them did not come back, more than THORChain keeps of all but a very small loan: a
+  repayment between them is missing from the run (one paid to a THORName has no collateral row), and some are another loan's.
   A smaller loan than that goes unseen, so check the deposits `plan.md` lists.
 - A deposit is uploaded first, has a price edit of its own to wait for (planned or held), is not
   matched to just one leg, or has no price in Summ.

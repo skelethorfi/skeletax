@@ -4771,7 +4771,15 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
   }
   // A withdrawal with no leg has no price to keep
   assert.match(loanPlan([deposit, { row: back.row }]).notes.join(), /has no one leg of its own in Summ, so its price/);
-  // An override to decide is still listed
+  // Nor has one uploaded first, and the next plan would set none
+  const up = loanPlan([{ row: claimEnd(null).row }]);
+  assert.match(up.notes.join(), /is uploaded first, and its deposits give it no price: .* 0 BTC, less than the 2/);
+  // Beside a manual entry, with nothing held back: not under Held, so it has its note
+  const manual = ownLeg({ actionId: back.leg.actionId, side: "incoming", id: "m", importType: "manual" });
+  const beside = plan({ files: LOANS, rows: [back.row], legs: [back.leg, manual], config: DEPOSITED }).plan;
+  assert.deepEqual(beside.held, []);
+  assert.match(beside.notes.join(), /keeps the price it has in Summ/);
+  // An override to decide is still listed, while Summ shows the price it was made on
   const override: Override = {
     id: back.row.id,
     leg: "base",
@@ -4786,6 +4794,16 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
     loanPlan([back], { overrides: [override] }).overridden.map((o) => o.kind),
     ["undecided"],
   );
+  assert.deepEqual(loanPlan([back], { overrides: [{ ...override, summ: 800 }] }).overridden, []);
+  // Also when that price is the deposits' value; one not kept then has nothing to change
+  const same = [collateral("deposit", 1, 1, 900), back];
+  const at = (retainUserEdit: Override["retainUserEdit"]) =>
+    loanPlan(same, { overrides: [{ ...override, run: 900, retainUserEdit }] });
+  assert.deepEqual(
+    at("undecided").overridden.map((o) => o.kind),
+    ["undecided"],
+  );
+  assert.ok(empty(at("no")));
   // A held row is listed under Held
   const config = { ...DEPOSITED, hold: [{ id: back.row.id, reason: "pending" }] };
   assert.ok(!loanPlan([back], { config }).notes.some((n) => n.startsWith("collateralAtDepositValue")));
@@ -4794,6 +4812,9 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
 test("collateral paid back: what THORChain keeps of it is no missing repayment", () => {
   const parts = [collateral("deposit", 1, 1, 90), collateral("withdrawal", 3, 0.9, 900)];
   assert.deepEqual(loanPrices(loanPlan(parts)), [[parts[1].row.id, 900, 100, true]]);
+  const more = loanPlan([parts[0], collateral("withdrawal", 3, 0.89, 900)]);
+  assert.deepEqual(loanPrices(more), []);
+  assert.match(more.notes.join(), /are 1 BTC, far more than the 0.89 paid back/);
 });
 
 test("collateral paid back: a filed row is an amendment, and a scope takes only its own", () => {

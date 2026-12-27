@@ -1450,8 +1450,8 @@ export function makePlan(input: PlanInput): PlanResult {
     return price ? leg : "has no price in Summ";
   }
   if (config.collateralAtDepositValue) {
-    // What THORChain keeps of the collateral (outbound fee, slip) is far less than this share: with more left over, a
-    // deposit is another loan's, whose repayment the run lacks
+    // What THORChain keeps of the collateral (outbound fee, slip) is less than this share, but for a very small loan:
+    // with more left over, a deposit is probably another loan's, whose repayment the run lacks
     const MOST_KEPT = 0.1;
     const ofLoans = (type: string, wallet: "from" | "to") =>
       rows
@@ -2224,10 +2224,16 @@ export function makePlan(input: PlanInput): PlanResult {
       plan.notes.push(`setPrices: row ${id} has no one leg of its own in Summ, so its price is not set (see Report)`);
   }
 
+  const heldIds = new Set(plan.held.map((h) => h.id));
   for (const [id, found] of collateral) {
-    if (holdOf.has(id) || (input.scope && !scopeMatch(input.scope, runRows.get(id) as Row))) continue;
+    if (heldIds.has(id) || (input.scope && !scopeMatch(input.scope, runRows.get(id) as Row))) continue;
     const note = (text: string) => plan.notes.push(`collateralAtDepositValue: row ${id} ${text}`);
-    if (uploading.has(id)) note("is uploaded first; the plan after the next pull sets its price");
+    if (uploading.has(id))
+      note(
+        typeof found === "string"
+          ? `is uploaded first, and its deposits give it no price: ${found}`
+          : "is uploaded first; the plan after the next pull sets its price",
+      );
     else if (!collateralSeen.has(id)) note("has no one leg of its own in Summ, so its price is not set (see Report)");
     else if (typeof found === "string") note(`keeps the price it has in Summ: ${found}`);
   }
