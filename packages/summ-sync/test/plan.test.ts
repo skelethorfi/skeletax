@@ -4359,6 +4359,47 @@ test("set price: once removed, the run's USD price goes back, also after a crash
   assert.equal(priceEdits(plan({ rows: [same], legs, applyLog: lines }).plan).length, 1);
 });
 
+test("set price: once removed, one whose result was not logged is not taken as the user's", () => {
+  const r = priced();
+  const legs = pricedLegs(r, { price: 100 });
+  const [intent, failedRead] = localLine(legs[0].legId, 100, null);
+  for (const applyLog of [[intent], [intent, failedRead]]) {
+    const back = [{ leg: "base", legId: legs[0].legId, field: "price", summ: 100, desired: 2.5 }];
+    for (const retain of ["yes", "no", "undecided"] as const) {
+      const { plan: p } = plan({ rows: [r], legs, applyLog, overrides: [priceOverride(r, retain)] });
+      assert.deepEqual(priceEdits(p), back, retain);
+      assert.deepEqual(p.overridden, []);
+    }
+    const history = priceHistory(USER_PRICE, USER_PRICE);
+    const { plan: p } = plan({ rows: [r], legs, applyLog, history });
+    assert.deepEqual(priceEdits(p), back);
+    assert.deepEqual(p.overridden, []);
+    // Another price is still the user's
+    const moved = plan({ rows: [r], legs: [{ ...legs[0], price: 120 }], applyLog, history }).plan;
+    assert.deepEqual(priceEdits(moved), []);
+    assert.deepEqual(
+      moved.overridden.map((o) => o.kind),
+      ["captured"],
+    );
+  }
+});
+
+test("set price: one changed after an apply plans the new price, and is reported once removed if that never landed", () => {
+  const r = row();
+  const legs = pricedLegs(r, { price: 100 });
+  const applied = localLine(legs[0].legId, 100, 100);
+  assert.deepEqual(priceEdits(plan({ rows: [r], legs, applyLog: applied, config: setting(r, 200) }).plan), [
+    { leg: "base", legId: legs[0].legId, field: "price", summ: 100, desired: 200, local: true },
+  ]);
+  const applyLog = [...applied, localLine(legs[0].legId, 200, null)[0]];
+  const { plan: p } = plan({ rows: [r], legs, applyLog });
+  assert.deepEqual(
+    p.report.map((x) => [x.kind, x.id]),
+    [["price-blank", r.id]],
+  );
+  assert.match(p.report[0].detail, /still holds 100 \(local currency\)/);
+});
+
 test("set price: once removed from a row the run gives no price, the plan reports it, until Summ's price moves", () => {
   const r = row();
   const legs = pricedLegs(r, { price: 100 });
@@ -4443,7 +4484,7 @@ test("set price: one that plans nothing says why", () => {
   const l1 = btcRow();
   assert.ok(
     plan({ rows: [l1], config: setting(l1) }).plan.notes.includes(
-      `setPrices: no leg in Summ matches row ${l1.id}, so its price is not set (see Report)`,
+      `setPrices: row ${l1.id} has no one leg of its own in Summ, so its price is not set (see Report)`,
     ),
   );
 

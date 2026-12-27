@@ -613,13 +613,18 @@ named once.
   the edit (Trades above).
 - A row before `filedBefore` needs `--approve-filed`, as any edit does.
 
-Once the line is removed, the run's USD price goes back by an ordinary price edit. If the run gives
-the row no price (or not to an import's leg that is not a swap's), and the leg still holds the set
-price, it is reported (`price-blank`).
+Once the line is removed, the run's USD price goes back by an ordinary price edit, also when the
+edit's result was never logged: a leg on the last set price the sync sent holds the sync's price, not the
+user's. If the run gives the row no price (or not to an import's leg that is not a swap's), and the
+leg still holds a price set before, it is reported (`price-blank`). Two things do not come back:
+
+- An override's price that the set one replaced. The run's price takes its place.
+- The run's price, on a leg where the user had typed the set price in Summ. The sync made no edit there,
+  so the price is captured as an override (Drift and overrides), to be decided.
 
 A set price that plans no edit for want of a leg has a note: no row has the ID in the run's
-periods; the row is uploaded first, with the run's price, so the plan after the next pull sets it; or no
-leg matches the row. A held row is under Held.
+periods; the row is uploaded first, with the run's price, so the plan after the next pull sets it; or the
+row has no one leg of its own (none matches, or one that fits two rows). A held row is under Held.
 
 `plan.md` lists set prices in a section of their own, left out when there are none: the leg's
 value before and after, Summ's price and the set price. No rate is given, as both are in one currency.

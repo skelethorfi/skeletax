@@ -219,7 +219,8 @@ optional:
   Summ shows prices in), whichever it is. Use it when the run's USD price,
   which Summ converts at the rate of the row's day, gives the wrong value. It
   goes before the run's price and before any price edited in Summ. Remove the
-  line to have the run's price put back.
+  line to have the run's price put back; a row the run gives no price keeps
+  the set one, and the plan reports it.
 
 ## Tests
 

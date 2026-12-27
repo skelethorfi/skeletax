@@ -697,22 +697,27 @@ export function makePlan(input: PlanInput): PlanResult {
     const users = count("user");
     const own = lastPriceLine(base.legId);
     const summ = base.price ?? null;
-    const stands = own?.after != null && same("price", own.after, summ);
+    // A set price is in the currency Summ shows, so it can be told by its own value when no result was logged
+    const stands =
+      own?.after != null
+        ? same("price", own.after, summ)
+        : own?.local === true && sameValue(summ ?? 0, Number(own.value));
     const found = overrides.find((o) => o.id === row.id && o.leg === "base" && o.field === "price");
     const decided = found && same("price", found.summ, summ);
     // A decision on this very price says the price is not the sync's, whatever the mark says
     // A set price's line holds no USD price
-    const recorded = stands
-      ? own.local
-        ? null
-        : Number(own.value)
-      : !own && !decided && users === 0
-        ? base.createdAt && managedSources.has(base.source)
-          ? priceUploadedBefore(input.uploadFiles?.get(row.id), base.createdAt)
-          : base.priceValueCurrency === "USD"
-            ? (input.uploadedPrices?.get(row.id) ?? null)
-            : null
-        : null;
+    const recorded =
+      own && stands
+        ? own.local
+          ? null
+          : Number(own.value)
+        : !own && !decided && users === 0
+          ? base.createdAt && managedSources.has(base.source)
+            ? priceUploadedBefore(input.uploadFiles?.get(row.id), base.createdAt)
+            : base.priceValueCurrency === "USD"
+              ? (input.uploadedPrices?.get(row.id) ?? null)
+              : null
+          : null;
     // Not the sync's price: its edit no longer stands, a price other than the one decided on, or more edits in the
     // action's history than the sync's own edits of its legs. A read-back that failed (after null) says no more than
     // that, so the edit is made again
@@ -724,13 +729,17 @@ export function makePlan(input: PlanInput): PlanResult {
     const desired =
       usd && row.referencePrice && row.referencePriceCurrency === "USD" ? Number(row.referencePrice) : null;
     if (desired === null) {
-      if (own?.local && sameValue(summ ?? 0, Number(own.value)))
+      // Any set price of the leg's, as the last one may never have reached Summ
+      const setBefore = input.applyLog.find(
+        (e) => e.local && e.field === "price" && e.legId === base.legId && sameValue(summ ?? 0, Number(e.value)),
+      );
+      if (own?.local && setBefore)
         plan.report.push({
           kind: "price-blank",
           filed: isFiled(row.timestamp),
           id: row.id,
           legIds: [base.legId],
-          detail: `Summ still holds ${own.value} (local currency), a price setPrices gave before; the run gives this row no price to put in its place, and an edit cannot give the price back to Summ`,
+          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
         });
       else if (recorded !== null)
         plan.report.push({
@@ -824,7 +833,7 @@ export function makePlan(input: PlanInput): PlanResult {
       const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
       const actionLegs = new Set((legsByAction.get(quote.actionId) ?? [quote]).map((l) => l.legId));
       const lines = input.applyLog.filter((e) => e.intent && e.field === "price" && actionLegs.has(e.legId)).length;
-      const own = input.applyLog.filter((e) => e.field === "price" && e.legId === quote.legId).at(-1);
+      const own = lastPriceLine(quote.legId);
       const stands = own?.after != null && same("price", own.after, summ);
       if (!stands && (own?.after != null || found !== undefined || count("user") - count("undo") > lines)) {
         const captured: Override = {
@@ -2094,7 +2103,7 @@ export function makePlan(input: PlanInput): PlanResult {
       if (!input.scope || scopeMatch(input.scope, row))
         plan.notes.push(`setPrices: row ${id} is uploaded first; the plan after the next pull sets its price`);
     } else if (!setPriceSeen.has(id) && !holdOf.has(id) && (!input.scope || scopeMatch(input.scope, row)))
-      plan.notes.push(`setPrices: no leg in Summ matches row ${id}, so its price is not set (see Report)`);
+      plan.notes.push(`setPrices: row ${id} has no one leg of its own in Summ, so its price is not set (see Report)`);
   }
 
   if (input.scope) narrow(plan, input.scope, rows, legsOf, eventOf);
