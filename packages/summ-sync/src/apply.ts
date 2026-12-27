@@ -869,9 +869,14 @@ export async function applyPlan(
    * A USD price cannot be read back in USD: only that the local price moved, and how. The local price the sync last
    * confirmed must still stand. Otherwise, away from the before-value it is the sync's only with an intent logged, the
    * USD mark, and updatedAt later than that intent's pre-image; at the before-value, re-sending it is harmless.
+   * A set price is in the currency Summ shows, so it is read like any other field.
    */
   function priceState(c: Change, leg: Leg): ChangeState {
     const local = leg.price ?? null;
+    if (c.local) {
+      if (sameValue(local ?? 0, Number(c.desired))) return "after";
+      return same("price", local, c.summ) ? "before" : "other";
+    }
     const mine = journal.filter((l) => l.legId === c.legId && l.field === "price");
     const last = mine[mine.length - 1];
     if (typeof last?.after === "number") return same("price", local, last.after) ? "after" : "other";
@@ -984,6 +989,7 @@ export async function applyPlan(
             field: "price",
             from: c.summ,
             value: c.desired,
+            ...(c.local ? { local: true } : {}),
             after: leg.price ?? null,
           });
       return true;
@@ -996,15 +1002,15 @@ export async function applyPlan(
       byLeg.set(c.legId, {
         ...byLeg.get(c.legId),
         [c.field]: c.desired,
-        // Summ converts a USD price at its own rate (spec: Prices)
-        ...(c.field === "price" ? { priceValueCurrency: "USD" } : {}),
+        // Summ converts a USD price at its own rate, and takes one with no currency as local (spec: Prices)
+        ...(c.field === "price" && !c.local ? { priceValueCurrency: "USD" } : {}),
       });
     const args = {
       actionId: now.actionId,
       edits: [...byLeg].map(([transactionId, updates]) => ({ transactionId, updates })),
     };
     const summary = entry.changes
-      .map((c) => `${c.field} ${JSON.stringify(c.summ)} -> ${JSON.stringify(c.desired)}`)
+      .map((c) => `${c.field} ${JSON.stringify(c.summ)} -> ${JSON.stringify(c.desired)}${c.local ? " (local)" : ""}`)
       .join(", ");
     if (!write) {
       say(`  would ${kind} ${entry.id}: ${summary}`);
@@ -1027,6 +1033,7 @@ export async function applyPlan(
       field: c.field,
       from: c.summ,
       value: c.desired,
+      ...(c.local ? { local: true } : {}),
     });
     for (const c of entry.changes) write({ ...line(c), intent: true });
     const text = await callWrite(write, key, "edit_transaction", args, tag);
@@ -1044,6 +1051,7 @@ export async function applyPlan(
         .filter((c) => c.legId === l.legId)
         .every((c) => {
           if (c.field !== "price") return same(c.field, l[c.field as keyof Leg] as string | number, c.desired);
+          if (c.local) return sameValue(l.price ?? 0, Number(c.desired));
           const before = now.legs.find((b) => b.legId === l.legId)?.updatedAt;
           return Boolean(
             l.updatedAt && before && Date.parse(l.updatedAt) > Date.parse(before) && l.priceValueCurrency === "USD",

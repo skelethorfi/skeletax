@@ -211,6 +211,21 @@ test("a price holds what apply read back, under the USD mark, with its rate", ()
   assert.match(unread.entries[0].problems[0], /unconfirmed/);
 });
 
+test("a set price holds the plan's own value, with no USD mark and no rate", () => {
+  const entry = edit("a", "price", 2, 10);
+  const p = plan({ edit: [{ ...entry, changes: [{ ...entry.changes[0], local: true }] }] });
+  const write = (after: number) => log({ entry: "edit-0", legId: "a", field: "price", value: 10, local: true, after });
+  // A mark an earlier USD edit left stays, and says nothing here
+  for (const over of [{}, { priceValueCurrency: "USD" }]) {
+    const v = run([leg("a")], [leg("a", { price: 10, ...over })], p, [start, write(10), done]);
+    assert.equal(stateOf(v, "edit-0"), "landed");
+    assert.deepEqual(v.entries[0].rates ?? [], []);
+  }
+  const converted = run([leg("a")], [leg("a", { price: 15 })], p, [start, write(15), done]);
+  assert.equal(stateOf(converted, "edit-0"), "NOT LANDED");
+  assert.match(converted.entries[0].problems[0], /15, the plan set 10 \(local/);
+});
+
 test("an intent line alone proves no price", () => {
   const p = plan({ edit: [edit("a", "price", 2, 10)] });
   const intent = log({ entry: "edit-0", legId: "a", field: "price", value: 10, intent: true });

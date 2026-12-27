@@ -25,6 +25,8 @@ export interface Config {
   accept: Accept[];
   /** Legs of Summ's own imports the user has decided to ignore (e.g. an import's duplicates): planned as an edit. */
   ignoreImportLegs: IgnoreImportLeg[];
+  /** Prices the user has decided on, in place of the run's: planned as an edit. */
+  setPrices: SetPrice[];
   /** The first day of the tax year (MM-DD): figures needs it, with no default to mislabel every year. */
   taxYearStart: string | null;
 }
@@ -49,6 +51,13 @@ export interface IgnoreImportLeg {
   reason: string;
 }
 
+/** A row's price per unit of its base currency, in the Summ account's local currency, whichever that is. */
+export interface SetPrice {
+  id: string;
+  price: number;
+  reason: string;
+}
+
 /** A manual entry by its leg, with what it must still hold, so an entry that changed or a wrong id stops the plan. */
 export interface DeleteManualEntry {
   legId: string;
@@ -68,6 +77,7 @@ export const DEFAULTS: Config = {
   deleteManualEntries: [],
   accept: [],
   ignoreImportLegs: [],
+  setPrices: [],
   taxYearStart: null,
 };
 
@@ -135,11 +145,28 @@ export function parseConfig(text: string): Config {
       'summ-sync.json: ignoreImportLegs must be a list of {"legId": "<leg>", "currency": "<symbol>", "quantity": <number>, "reason": "<why>"}',
     );
   }
+  if (
+    !Array.isArray(config.setPrices) ||
+    !config.setPrices.every(
+      (s) =>
+        typeof s?.id === "string" &&
+        s.id !== "" &&
+        Number.isFinite(s.price) &&
+        s.price > 0 &&
+        typeof s.reason === "string" &&
+        s.reason.trim() !== "",
+    )
+  ) {
+    throw new Error(
+      'summ-sync.json: setPrices must be a list of {"id": "<row ID>", "price": <number above 0>, "reason": "<why>"}',
+    );
+  }
   const unfinished = [
     ...config.hold,
     ...config.deleteManualEntries,
     ...config.accept,
     ...config.ignoreImportLegs,
+    ...config.setPrices,
   ].filter((e) => e.reason.trim() === WHY);
   if (unfinished.length)
     throw new Error(`summ-sync.json: ${unfinished.length} entries still say ${WHY}: write the reason`);
@@ -149,6 +176,8 @@ export function parseConfig(text: string): Config {
   if (new Set(ignored).size !== ignored.length) throw new Error("summ-sync.json: ignoreImportLegs names a leg twice");
   if (ignored.some((id) => named.includes(id)))
     throw new Error("summ-sync.json: a leg is in both deleteManualEntries and ignoreImportLegs");
+  if (new Set(config.setPrices.map((s) => s.id)).size !== config.setPrices.length)
+    throw new Error("summ-sync.json: setPrices names a row twice");
   if (config.filedBefore !== null && !/^\d{4}-\d{2}-\d{2}$/.test(config.filedBefore)) {
     throw new Error("summ-sync.json: filedBefore must be a date (YYYY-MM-DD) or null");
   }

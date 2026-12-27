@@ -1335,6 +1335,50 @@ for (const mode of MODES) {
   });
 }
 
+// ---- A set price: local currency, alone or as a sell's price (spec: Prices)
+const SET = 100;
+const setPrices = (): PlanFile =>
+  planOf({
+    edit: [
+      ed("row-a", [set("a", "trade", "income", "staking"), { ...set("a", "price", 5, SET), local: true }]),
+      { ...twoLegs(), changes: [{ ...set("sell", "price", 3, SET), local: true }] },
+    ],
+  });
+function setPriceSumm(usdRate: number): FakeSumm {
+  const summ = sellSumm();
+  summ.usdRate = usdRate;
+  summ.add("a", [leg("a", { trade: "income", price: 5 })]);
+  return summ;
+}
+
+for (const mode of MODES) {
+  test(`set prices, ${mode.name}: a crash at any step, then a resume, ends as a clean run does`, async () => {
+    for (const usdRate of [0.5, 150]) {
+      const clean = setPriceSumm(usdRate);
+      mode.set(clean);
+      const cleanDirs = stateFor(clean, setPrices());
+      await drive(clean, cleanDirs.dir, cleanDirs.planDir);
+      const want = JSON.stringify(clean.state());
+      assert.deepEqual([clean.leg("a")?.price, clean.leg("sell")?.price, clean.leg("buy")?.price], [SET, SET, 250]);
+      for (let n = 1; n <= clean.steps; n++) {
+        const summ = setPriceSumm(usdRate);
+        mode.set(summ);
+        const { dir, planDir } = stateFor(summ, setPrices());
+        summ.dieAt = n;
+        await drive(summ, dir, planDir);
+        assert.equal(JSON.stringify(summ.state()), want, `state after a crash at step ${n}`);
+        assert.equal(logOf(dir).at(-1)?.reason, "complete", `step ${n}`);
+        for (const legId of ["a", "sell", "buy"]) {
+          const own = readApplyLog(dir)
+            .filter((e) => e.legId === legId && e.field === "price")
+            .at(-1);
+          assert.deepEqual([own?.after, own?.local], [summ.leg(legId)?.price, true], `${legId}, step ${n}`);
+        }
+      }
+    }
+  });
+}
+
 test("a two-leg entry: the sell edited and the buy not resumes by doing the buy, whatever the stop", async () => {
   // The buy's write fails and does not land
   const failed = sellSumm();

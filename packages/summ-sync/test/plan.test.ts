@@ -4281,3 +4281,210 @@ test("a loan ended by its TCY claim is uploaded, not looked for in the L1 import
   // The same types on an open loan have a tx of their own: categorised
   assert.deepEqual(plan({ rows: [{ ...ended[1], id: at("out") }], legs: [] }).plan.upload, []);
 });
+
+// ---- setPrices: a price the user set, in the account's local currency (spec: Prices)
+const setting = (r: { id: string }, price = 100, over: Partial<Config> = {}): Config => ({
+  ...CONFIG,
+  setPrices: [{ id: r.id, price, reason: "agreed price" }],
+  ...over,
+});
+/** What apply logs for a set price. */
+const localLine = (legId: string, value: number, after: number | null) =>
+  priceLine(legId, value, after).map((l) => ({ ...l, local: true }));
+
+test("set price: planned in local currency in place of the run's price, with or without one", () => {
+  for (const r of [priced(), row()]) {
+    const legs = pricedLegs(r);
+    const { plan: p } = plan({ rows: [r], legs, config: setting(r) });
+    assert.deepEqual(priceEdits(p), [
+      { leg: "base", legId: legs[0].legId, field: "price", summ: 3.9, desired: 100, local: true },
+    ]);
+    assert.deepEqual(p.decided?.at(-1), {
+      what: `price of ${r.id} set to 100 (local currency)`,
+      reason: "agreed price",
+    });
+    assert.deepEqual(p.notes, []);
+  }
+});
+
+test("set price: a leg that holds it plans nothing, whoever set it", () => {
+  const r = priced();
+  for (const price of [100, 100 + 1e-10]) {
+    const legs = pricedLegs(r, { price });
+    for (const applyLog of [[], localLine(legs[0].legId, 100, price), priceLine(legs[0].legId, 2.5, 3.9)]) {
+      const { plan: p } = plan({ rows: [r], legs, applyLog, config: setting(r), history: priceHistory(USER_PRICE) });
+      assert.ok(empty(p), JSON.stringify(applyLog));
+      assert.deepEqual(p.notes, []);
+    }
+  }
+});
+
+test("set price: goes before an override on the row and a price changed in Summ since", () => {
+  const r = priced();
+  const legs = pricedLegs(r);
+  for (const retain of ["yes", "no", "undecided"] as const) {
+    const { plan: p } = plan({ rows: [r], legs, config: setting(r), overrides: [priceOverride(r, retain)] });
+    assert.deepEqual(
+      priceEdits(p).map((c) => [c.summ, c.desired, c.local]),
+      [[3.9, 100, true]],
+      retain,
+    );
+    assert.deepEqual(p.overridden, []);
+  }
+  const { plan: moved } = plan({
+    rows: [r],
+    legs,
+    config: setting(r),
+    applyLog: localLine(legs[0].legId, 100, 100),
+    history: priceHistory(USER_PRICE, USER_PRICE),
+  });
+  assert.deepEqual(
+    priceEdits(moved).map((c) => [c.summ, c.desired]),
+    [[3.9, 100]],
+  );
+  assert.deepEqual(moved.overridden, []);
+});
+
+test("set price: once removed, the run's USD price goes back, also after a crash before the result was logged", () => {
+  const r = priced();
+  const legs = pricedLegs(r, { price: 100 });
+  const lines = localLine(legs[0].legId, 100, 100);
+  for (const applyLog of [lines, lines.slice(0, 1)]) {
+    const { plan: p } = plan({ rows: [r], legs, applyLog });
+    assert.deepEqual(priceEdits(p), [{ leg: "base", legId: legs[0].legId, field: "price", summ: 100, desired: 2.5 }]);
+    assert.deepEqual(p.overridden, []);
+  }
+  // The set price is no USD price, so a run whose USD price is the same number is not taken as held
+  const same = priced({ referencePrice: "100" });
+  assert.equal(priceEdits(plan({ rows: [same], legs, applyLog: lines }).plan).length, 1);
+});
+
+test("set price: once removed from a row the run gives no price, the plan reports it, until Summ's price moves", () => {
+  const r = row();
+  const legs = pricedLegs(r, { price: 100 });
+  const lines = localLine(legs[0].legId, 100, 100);
+  for (const applyLog of [lines, lines.slice(0, 1)]) {
+    const { plan: p } = plan({ rows: [r], legs, applyLog });
+    assert.deepEqual(priceEdits(p), []);
+    assert.deepEqual(
+      p.report.map((x) => [x.kind, x.id]),
+      [["price-blank", r.id]],
+    );
+    assert.match(p.report[0].detail, /still holds 100 \(local currency\), a price setPrices gave before/);
+  }
+  const reset = pricedLegs(r).map((l) => ({ ...l, legId: legs[0].legId }));
+  assert.deepEqual(plan({ rows: [r], legs: reset, applyLog: lines }).plan.report, []);
+});
+
+test("set price: a sell's quote with no market price follows it, and one with a market price holds the edit", () => {
+  const r = sellRow();
+  const legs = sellLegs(r);
+  const { plan: p } = plan({ rows: [r], legs, config: setting(r) });
+  assert.deepEqual(p.edit[0].changes, [
+    { leg: "base", legId: legs[0].legId, field: "price", summ: 3, desired: 100, local: true },
+  ]);
+  assert.deepEqual(p.edit[0].match, { legId: legs[1].legId, baseLegId: legs[0].legId, summ: 7.5, desired: null });
+
+  const { edit, held } = plan({ rows: [r], legs: sellLegs(r, "coingecko"), config: setting(r) }).plan;
+  assert.deepEqual(edit, []);
+  assert.deepEqual(held[0].held, ["price of the base leg 3 -> 100 (local)"]);
+});
+
+test("set price: an import's leg takes it in the edit with its category, whatever the row's type", () => {
+  for (const r of [swapRow({ baseAmount: "0.01" }), btcRow()]) {
+    const leg = ownLeg({ price: 9 });
+    const { categorise, notes } = plan({ rows: [r], legs: [leg], config: setting(r) }).plan;
+    assert.equal(categorise.length, 1, r.type);
+    assert.deepEqual(
+      categorise[0].changes.filter((c) => c.field === "price"),
+      [{ leg: "base", legId: leg.legId, field: "price", summ: 9, desired: 100, local: true }],
+    );
+    assert.deepEqual(notes, []);
+  }
+  // Only a swap's leg has a price of the run's to go back to
+  const r = btcRow({ referencePrice: "2.5", referencePriceCurrency: "USD" });
+  const leg = ownLeg({ price: 100 });
+  const { plan: p } = plan({ rows: [r], legs: [leg], applyLog: localLine(leg.legId, 100, 100) });
+  assert.deepEqual(
+    p.categorise.flatMap((e) => e.changes).filter((c) => c.field === "price"),
+    [],
+  );
+  assert.ok(p.report.some((x) => x.kind === "price-blank" && x.id === r.id));
+});
+
+test("set price: a filed row's edit is marked filed", () => {
+  const r = priced();
+  const { edit } = plan({
+    rows: [r],
+    legs: pricedLegs(r),
+    config: setting(r, 100, { filedBefore: "2024-07-01" }),
+  }).plan;
+  assert.deepEqual(
+    edit.map((e) => e.filed),
+    [true],
+  );
+});
+
+test("set price: one that plans nothing says why", () => {
+  const r = priced();
+  const legs = pricedLegs(r);
+  const other = { id: "2024-03-02T10:00:00.000Z.out.bbbbbbbbbbbb" };
+  assert.deepEqual(plan({ rows: [r], legs, config: setting(other) }).plan.notes, [
+    `setPrices: no row ${other.id} in the run`,
+  ]);
+  // One outside the run's periods is for another run
+  const later = { id: "2030-01-01T10:00:00.000Z.out.bbbbbbbbbbbb" };
+  assert.deepEqual(plan({ rows: [r], legs, config: setting(later) }).plan.notes, []);
+
+  const { plan: up } = plan({ rows: [r], config: setting(r) });
+  assert.deepEqual(up.upload[0].ids, [r.id]);
+  assert.deepEqual(up.notes, [`setPrices: row ${r.id} is uploaded first; the plan after the next pull sets its price`]);
+
+  const l1 = btcRow();
+  assert.ok(
+    plan({ rows: [l1], config: setting(l1) }).plan.notes.includes(
+      `setPrices: no leg in Summ matches row ${l1.id}, so its price is not set (see Report)`,
+    ),
+  );
+
+  // A held row is listed under Held
+  const config = setting(r, 100, { hold: [{ id: r.id, reason: "pending" }] });
+  const { plan: held } = plan({ rows: [r], legs, config });
+  assert.deepEqual(priceEdits(held), []);
+  assert.deepEqual(
+    held.notes.filter((n) => n.startsWith("setPrices")),
+    [],
+  );
+  assert.equal(held.held.length, 1);
+});
+
+test("set price: plan.md lists it apart from the reference prices, in local currency, with no rate", () => {
+  const r = priced({ baseAmount: "2" });
+  const legs = pricedLegs(r, { price: 10 });
+  const md = (over: Partial<PlanInput>, held = new Map<string, number>()) =>
+    renderPlan(plan(over).plan, "snap", "run", held);
+  const SECTION = "## Edit: prices set in setPrices (in the Summ account's local currency)";
+  const text = md({ rows: [r], legs, config: setting(r) }, new Map([[legs[0].legId, 2]]));
+  const part = text.slice(text.indexOf(SECTION), text.indexOf("## Upload"));
+  assert.ok(part.includes(`| ${r.id} | \`${legs[0].legId}\` | 20.00 | 200.00 | 10 | 100 |`), part);
+  const reference = text.slice(text.indexOf("## Edit: reference prices"), text.indexOf(SECTION));
+  assert.ok(!reference.includes(r.id));
+  // The heading is there only when a price is set
+  assert.ok(!md({ rows: [r], legs }).includes(SECTION));
+
+  const sell = sellRow();
+  const two = sellLegs(sell);
+  assert.ok(
+    md({ rows: [sell], legs: two, config: setting(sell) }).includes(
+      `| ${sell.id} | \`${two[0].legId}\` | 100 (local) | \`${two[1].legId}\` | 7.5 | sell value / buy amount (local) |`,
+    ),
+  );
+
+  const swap = swapRow();
+  const own = ownLeg({ price: 9 });
+  assert.ok(
+    md({ rows: [swap], legs: [own], config: setting(swap) }).includes(
+      `| ${swap.id} (Summ's import) | \`${own.legId}\` |`,
+    ),
+  );
+});

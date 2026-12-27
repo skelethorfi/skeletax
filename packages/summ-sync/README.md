@@ -122,7 +122,8 @@ the cost bases of later disposals, in later years and the current one.
   Reference prices: a sell whose quote Summ cannot price is one entry with
   what each leg gets, so both sides hold the same value; a sell whose quote
   has a market price is listed as held; the leg of Summ's own import of a
-  swap takes its row's USD price, never a change of its amount or fee.
+  swap takes its row's USD price, never a change of its amount or fee. A
+  price you set in `setPrices` goes before the run's (State dir below).
 - `apply` carries out a plan made from the latest snapshot: deletes (only
   with `--approve-deletes`), then edits and categorisation (categorisation
   waits while the plan has uploads). A two-leg price entry makes two edits,
@@ -212,6 +213,13 @@ optional:
   out, under Held; legs with no row under a held ID, or naming a held
   txid, are not deleted. A held ID with no row in the run's periods, or a
   held txid no row names, is noted.
+- `setPrices`: prices to use in place of the run's, as
+  `{"id": "<row ID>", "price": 100, "reason": "<why>"}`. The price is per unit
+  of the row's base currency, in your Summ account's local currency (the one
+  Summ shows prices in), whichever it is. Use it when the run's USD price,
+  which Summ converts at the rate of the row's day, gives the wrong value. It
+  goes before the run's price and before any price edited in Summ. Remove the
+  line to have the run's price put back.
 
 ## Tests
 

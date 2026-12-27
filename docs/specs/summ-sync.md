@@ -9,9 +9,10 @@ It moves no tax treatment of its own. It makes Summ hold the rows the
 exporter wrote, so every disposal, acquisition, income and fee in Summ is
 the one the source data gives. Summ still computes every gain. The fiat
 values the sync writes are a row's USD reference price, on a managed row or
-on an import's leg of a swap, and on a sell whose quote Summ cannot price the
-buy leg's local price that gives it the sell's value (Prices below). They
-move the proceeds, cost base or income of that row.
+on an import's leg of a swap, on a sell whose quote Summ cannot price the
+buy leg's local price that gives it the sell's value, and a price the user set
+for a row in `setPrices` (Prices below). They move the proceeds, cost base or
+income of that row.
 
 ## Two kinds of rows
 
@@ -283,6 +284,8 @@ patched: after an apply, pull again.
   that holds its row (an unmatched leg just inside a year could be planned for
   deletion, or one just outside left alone). A run with no `run.json` (an
   older exporter) goes on with a warning from `pull` and a note in the plan.
+- `setPrices`: prices the user has decided on, in place of the run's (Prices,
+  Set prices).
 
 ## Matching
 
@@ -552,7 +555,7 @@ it was.
 | Two rows of a swap, both managed                                                     | each its own price, from its own pool; the gap between them is what the swap cost                                                                                                                         |
 | A managed row and the import's leg of its other side, or two imports' legs of a swap | the import's leg takes its categorised row's USD price, in one edit with its category if that differs too                                                                                                 |
 
-Other categorised rows keep Summ's market price, and so does an import's fee leg. An
+Other categorised rows keep Summ's market price, unless one is set (Set prices), and so does an import's fee leg. An
 import's amount and fee are never edited. Its leg follows the same recorded price and
 override rules as a managed leg, and is planned under categorise, so it waits as a
 categorisation does while the plan has uploads. A partial snapshot allows it only as above (State dir, Pull).
@@ -585,6 +588,41 @@ history has more `user` than `undo` `Price` lines than the sync has edits of the
 is kept and captured with `leg: "quote"`, as in Drift and overrides, and the sell's own edit goes
 on. Its `run` is the local price that would match, null when only the base's edit would tell. Its
 log lines hold the local price in `value`, with `local: true`.
+
+**Set prices.** The run gives only USD prices, and Summ converts each at the rate of the row's own
+day. A row whose value was fixed on another day, or in the local currency, needs a price neither can
+give. The user names it in `summ-sync.json`:
+
+    "setPrices": [{ "id": "<row ID>", "price": 100, "reason": "<why>" }]
+
+`price` is per unit of the row's base currency, above 0, in the Summ account's local currency,
+whichever that is: the one Summ shows prices in. The sync neither knows nor converts it, so
+an account whose currency is changed needs its set prices changed too. The value is the user's
+assumption, not one read on-chain, so `plan.md` lists each with its reason under the user's decisions. A row can be
+named once.
+
+- It applies to the leg a price edit would go to, and also to the import's leg of any other
+  categorised row, never to a fee.
+- It is compared with the leg's own `price`, within `1e-9` of it, so no recorded price comes into
+  it. A leg that holds it plans nothing.
+- It goes before the run's price, an override on the row's price, and a price changed in Summ
+  since. The plan shows Summ's price and the set one, for the user to see what it replaces.
+- The edit gives `price` with no currency, which Summ takes as local. It adds no USD mark and
+  leaves one the leg has. Its log lines have `local: true`.
+- A sell's quote leg follows it as it follows a USD price, and a quote with a market price holds
+  the edit (Trades above).
+- A row before `filedBefore` needs `--approve-filed`, as any edit does.
+
+Once the line is removed, the run's USD price goes back by an ordinary price edit. If the run gives
+the row no price (or not to an import's leg that is not a swap's), and the leg still holds the set
+price, it is reported (`price-blank`).
+
+A set price that plans no edit for want of a leg has a note: no row has the ID in the run's
+periods; the row is uploaded first, with the run's price, so the plan after the next pull sets it; or no
+leg matches the row. A held row is under Held.
+
+`plan.md` lists set prices in a section of their own, left out when there are none: the leg's
+value before and after, Summ's price and the set price. No rate is given, as both are in one currency.
 
 `plan.md` lists price edits apart from the other edits, an import's leg marked so, largest leg value
 first, each with Summ's price, the USD price and the rate between them
@@ -627,9 +665,9 @@ in its action stops it.
 | Section    | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Applied as                                                                                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | delete     | managed legs with no row in the run (not older runs' price helpers, below); managed legs whose row changed in a field an edit cannot set (description, ID) or whose action shape changed; a fee leg the row no longer has                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | bulk delete by action id, after splitting a leg off an action whose other legs stay; only with `--approve-deletes`                                                 |
-| edit       | managed legs whose row changed only in editable fields; managed base legs whose reference price is not the recorded one, and the quote leg of a sell Summ cannot price (Prices above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `edit_transaction` per action                                                                                                                                      |
+| edit       | managed legs whose row changed only in editable fields; managed base legs whose reference price is not the recorded one, or that lack a set price, and the quote leg of a sell Summ cannot price (Prices above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `edit_transaction` per action                                                                                                                                      |
 | upload     | rows with no leg in Summ after the deletes, per CSV file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | files written to `plans/<timestamp>/upload/` (the file's header and those rows as the run wrote them; filed-year rows in `<file>_filed.csv`), uploaded by the user |
-| categorise | categorised rows whose Summ leg differs in type or is on a wrong token (Misidentified currencies above); an import's leg of a swap whose reference price is not the recorded one (Prices above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `edit_transaction`                                                                                                                                                 |
+| categorise | categorised rows whose Summ leg differs in type or is on a wrong token (Misidentified currencies above); an import's leg of a swap whose reference price is not the recorded one, or any that lacks a set price (Prices above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `edit_transaction`                                                                                                                                                 |
 | currency   | other legs of Summ's imports on a wrong token: their `currencyId` put right (Misidentified currencies above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `edit_transaction` per action, waiting for no upload; only in a full plan from a whole pull                                                                        |
 | superseded | extra rows a run row exports itself (Extra folders above)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | nothing: their legs adopt to the run row                                                                                                                           |
 | report     | categorised rows with no or several matching legs, or whose fee differs from Summ's (not edited); legs of a tx Summ holds twice beside the one a row matched (`duplicate-leg`); extra rows that share a txid, side and currency with run rows without being the same row (`extra-overlap`); legacy legs that fit several rows, or that look like an unmatched row (`legacy-lookalike`); managed rows whose ID Summ holds under a source not in `managedSources` (not uploaded again); managed rows Summ paired with a leg no row of their event names (`foreign-pair`); manual entries repeating a row's txid; an import's leg that repeats an earlier one, created later (`import-copy`); one event two imports hold under different tx hashes (`exchange-copy`) | nothing: for the user to resolve                                                                                                                                   |
@@ -904,6 +942,8 @@ A USD price cannot be read back in USD, so a price change is classified on its l
 | equals the before-value                                                                                          | proceed: re-sending is harmless, and an edit can really change nothing |
 | differs, an intent logged for this plan, marked USD, `updatedAt` later than the leg's in that intent's pre-image | done; its `via: found` line holds `after`                              |
 | differs, otherwise                                                                                               | stop                                                                   |
+
+A set price (`local: true` in the plan) is local, so it is classified by its values, as other fields are.
 
 An entry's `match`, the quote leg of a sell, is classified after its first edit is settled, from
 a fresh read, so a stop between the two edits goes on by doing the second:
@@ -1190,7 +1230,8 @@ and none of its upload rows in Summ, as a plan of uploads and categorisations he
 - _not reached_: otherwise, the last run did not stop as `complete`.
 
 A price cannot be read back in USD: it lands when the leg's local price equals apply's last read-back and the leg has the
-USD mark, and the report gives the rate, so a USD price stored as if local reads as 1. A value match compares what the
+USD mark, and the report gives the rate, so a USD price stored as if local reads as 1. A set price must equal the plan's
+value too, and needs no mark and gives no rate. A value match compares what the
 base sold with what the quote bought, above 0. A categorisation also names its action's category and its other legs. A
 plan's upload rows are found by their IDs on new `manual-csv` legs, as a leg Summ makes up can carry the ID of the row it
 pairs with. A new row beside an old `manual-csv` leg of that ID, not ignored, is flagged, as both count.

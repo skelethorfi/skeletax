@@ -194,6 +194,11 @@ export function verifyPlan({ plan, before, beforeFile, after, afterFile, lines }
     if (back === undefined) return `price: no write was logged for leg ${c.legId}`;
     if (back === null) return `price: apply read nothing back for leg ${c.legId}, so this is unconfirmed`;
     if (leg.price !== back) return `price: ${leg.price}, apply read back ${back} (leg ${c.legId})`;
+    // A set price is local, so it can be compared itself, and says nothing of a rate
+    if (c.local)
+      return sameValue(back, Number(c.desired))
+        ? null
+        : `price: ${back}, the plan set ${String(c.desired)} (local, leg ${c.legId})`;
     if (leg.priceValueCurrency !== "USD") return `price: no USD mark on leg ${c.legId}`;
     if (Number(c.desired)) rates.push(`${leg.currency} ${(back / Number(c.desired)).toFixed(4)}`);
     return null;

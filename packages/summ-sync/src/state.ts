@@ -45,7 +45,7 @@ export interface AppliedEdit {
   after?: number | null;
   /** The line written before the call, so each edit of a field has exactly one. */
   intent?: boolean;
-  /** A price line whose value is a local price, not a USD one (a trade's second edit). */
+  /** A price line whose value is a local price, not a USD one (a trade's second edit, or a set price). */
   local?: boolean;
 }
 

@@ -43,8 +43,26 @@ function matchLines(entries: EditEntry[]): string[] {
     ...two.map((e) => {
       const m = e.match as ValueMatch;
       const price = e.changes.find((c) => c.field === "price" && c.legId === m.baseLegId);
-      return `| ${e.id} | \`${m.baseLegId}\` | ${price ? `US$${price.desired}` : "keeps its price"} | \`${m.legId}\` | ${show(m.summ)} | ${m.desired === null ? "sell value / buy amount (local)" : `${m.desired} (local)`} |`;
+      return `| ${e.id} | \`${m.baseLegId}\` | ${price ? (price.local ? `${price.desired} (local)` : `US$${price.desired}`) : "keeps its price"} | \`${m.legId}\` | ${show(m.summ)} | ${m.desired === null ? "sell value / buy amount (local)" : `${m.desired} (local)`} |`;
     }),
+  ];
+}
+
+/** The prices set in setPrices. Both are in the account's local currency, so there is no rate to read. */
+function setPriceLines(entries: EditEntry[], legs: Map<string, number>): string[] {
+  return [
+    "| Row | Leg | Value in Summ | Value after | Summ price | Set price |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...entries.flatMap((e) =>
+      e.changes
+        .filter((c) => c.local)
+        .map((c) => {
+          // At the amount the leg has once the entry is applied, for the value after
+          const held = legs.get(c.legId) ?? 0;
+          const amount = Number(e.changes.find((o) => o.legId === c.legId && o.field === "quantity")?.desired ?? held);
+          return `| ${e.id} | \`${c.legId}\` | ${(held * Number(c.summ ?? 0)).toFixed(2)} | ${(amount * Number(c.desired)).toFixed(2)} | ${show(c.summ)} | ${show(c.desired)} |`;
+        }),
+    ),
   ];
 }
 
@@ -110,17 +128,18 @@ export function renderPlan(
   legs: Map<string, number> = new Map(),
   rates: Map<string, number> = new Map(),
 ): string {
-  const hasPrice = (e: EditEntry) => e.changes.some((c) => c.field === "price");
+  const hasPrice = (e: EditEntry) => e.changes.some((c) => c.field === "price" && !c.local);
+  const hasSetPrice = (e: EditEntry) => e.changes.some((c) => c.local);
   const unpriced = (es: EditEntry[]) =>
     es
       .map((e) => ({ ...e, changes: e.changes.filter((c) => c.field !== "price") }))
       .filter((e) => e.changes.length || e.ignore?.length);
   const withoutPrices = unpriced(plan.edit);
-  const withPrices = [
-    ...plan.edit.filter((e) => hasPrice(e) || e.match),
-    // An import's leg: categorised in the same edit, and listed with the prices
-    ...plan.categorise.filter(hasPrice).map((e) => ({ ...e, id: `${e.id} (Summ's import)` })),
-  ];
+  // An import's leg: categorised in the same edit, and listed with the prices
+  const imports = (has: (e: EditEntry) => boolean) =>
+    plan.categorise.filter(has).map((e) => ({ ...e, id: `${e.id} (Summ's import)` }));
+  const withPrices = [...plan.edit.filter((e) => hasPrice(e) || (e.match && !hasSetPrice(e))), ...imports(hasPrice)];
+  const withSetPrices = [...plan.edit.filter(hasSetPrice), ...imports(hasSetPrice)];
   const lines = [
     "# Summ sync plan",
     "",
@@ -167,6 +186,13 @@ export function renderPlan(
       ...priceLines(es, legs, rates),
       ...matchLines(es),
     ]),
+    // Only when there is one: most plans have none
+    ...(withSetPrices.length
+      ? section("Edit: prices set in setPrices (in the Summ account's local currency)", withSetPrices, (es) => [
+          ...setPriceLines(es, legs),
+          ...matchLines(es),
+        ])
+      : []),
     ...section("Upload (files in upload/, uploaded by you)", plan.upload, (es) =>
       es.map((e) => `- ${e.file}: ${e.ids.length} rows${uploadNote(plan, e.file)}`),
     ),
