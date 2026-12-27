@@ -538,7 +538,7 @@ plan rather than an override.
 A line with no `after` (unconfirmed, or a crash after the `intent`) proves nothing: unless one of these
 holds, the edit is made again. A `no` is applied whenever the leg shows the price
 it was decided on, including after an undo back to that price. The override's
-`run` is in USD and its `summ` in the local currency.
+`run` is in USD (local for collateral paid back at its deposit value, below) and its `summ` in the local currency.
 
 A row planned for delete and upload gets no price edit: the upload carries its
 price.
@@ -634,7 +634,8 @@ value before and after, Summ's price and the new one. No rate is given, as both 
 
 **Collateral paid back.** A deposit takes a loan's collateral out of the wallet at its value that
 day, and the withdrawal brings it back with a cost base of its own (`loans.md`). At the market price
-of the day it comes back, its rise while deposited is in the new cost base, and in no gain. With
+of the day it comes back, its rise while deposited is in the new cost base, and in no gain. (A loan ended by its TCY claim already has its deposits'
+value, in USD: there the setting only takes out the exchange rate's move since the deposits.) With
 
     "collateralAtDepositValue": true
 
@@ -653,16 +654,24 @@ The price of a `collateral-withdrawal` row, per unit, is
 - The legs' prices are already in the account's local currency, at each deposit's own day. So the
   value is exact in any currency, where a USD price would be converted at the rate of the day the
   collateral came back.
-- What THORChain kept (the outbound fee) is in the cost base of what came back.
+- What THORChain kept (the outbound fee, the slip) is in the cost base of what came back.
 - The edit is one in local currency, made, logged and read back as a set price's is, on a managed leg
   or an import's.
 - A `setPrices` line for the row goes before it. So does an override on its price, or a price the
   user edited in Summ, as for the run's price (Drift and overrides).
 - If a deposit's price in Summ changes later, the next plan follows it.
 
-The row keeps the price it has, with a note saying why, while the deposits give none: they are less than
-the amount paid back (the run starts after some of them), or a deposit is uploaded first, gets a new
-price in the same plan, has no one leg of its own, or has no price in Summ.
+The row keeps the price it has, with a note saying why, while the deposits give none:
+
+- They are less than the amount paid back: the run starts after some of them.
+- Over 10% of them did not come back, more than THORChain keeps: a repayment between them is missing
+  from the run (one paid to a THORName has no collateral row), and some are another loan's.
+  A smaller loan than that goes unseen, so check the deposits `plan.md` lists.
+- A deposit is uploaded first, has a price edit of its own to wait for (planned or held), is not
+  matched to just one leg, or has no price in Summ.
+
+A row that is uploaded first, or has no leg, has a note too. A held row is under Held. A `setPrices` line
+gives the price where the deposits cannot.
 
 `plan.md` lists these edits in a section of their own, with each deposit, its amount, price and
 value. Once the setting is off, the price goes back as a removed set price's does (above).

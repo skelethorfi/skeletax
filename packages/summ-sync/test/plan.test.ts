@@ -4411,7 +4411,10 @@ test("set price: once removed from a row the run gives no price, the plan report
       p.report.map((x) => [x.kind, x.id]),
       [["price-blank", r.id]],
     );
-    assert.match(p.report[0].detail, /still holds 100 \(local currency\), a price setPrices gave before/);
+    assert.match(
+      p.report[0].detail,
+      /still holds 100 \(local currency\), a price setPrices or collateralAtDepositValue gave before/,
+    );
   }
   const reset = pricedLegs(r).map((l) => ({ ...l, legId: legs[0].legId }));
   assert.deepEqual(plan({ rows: [r], legs: reset, applyLog: lines }).plan.report, []);
@@ -4577,8 +4580,8 @@ const loanPrices = (p: ReturnType<typeof loanPlan>) =>
 test("collateral paid back: priced at its deposits' value in Summ, in local currency, only when the setting is on", () => {
   const parts = [
     collateral("deposit", 1, 1, 100),
-    collateral("deposit", 2, 3, 200),
-    collateral("withdrawal", 3, 3.5, 900),
+    collateral("deposit", 2, 3, 220),
+    collateral("withdrawal", 3, 3.8, 900),
   ];
   const [one, two, back] = parts;
   assert.deepEqual(loanPlan(parts).categorise, [
@@ -4597,7 +4600,7 @@ test("collateral paid back: priced at its deposits' value in Summ, in local curr
           local: true,
           deposits: [
             { id: one.row.id, amount: 1, price: 100 },
-            { id: two.row.id, amount: 3, price: 200 },
+            { id: two.row.id, amount: 3, price: 220 },
           ],
         },
       ],
@@ -4667,10 +4670,10 @@ test("collateral paid back: a loan ended by its claim takes it on its managed le
     loanPlan([deposit, moved]).edit.map((e) => e.changes.map((c) => c.field)),
     [["to", "price"]],
   );
-  // Uploaded first: priced by the next plan, with no note of a reason that is not the cause
+  // Uploaded first: priced by the next plan
   const up = loanPlan([deposit, { row: end.row }]);
   assert.deepEqual(up.upload[0].ids, [end.row.id]);
-  assert.deepEqual(up.notes, []);
+  assert.match(up.notes.join(), /is uploaded first; the plan after the next pull sets its price/);
 });
 
 test("collateral paid back: a deposit the sync uploaded gives its price", () => {
@@ -4691,7 +4694,7 @@ test("collateral paid back: a deposit the sync uploaded gives its price", () => 
   const priced = { ...r, referencePrice: "60", referencePriceCurrency: "USD" };
   const first = loanPlan([{ row: priced, leg }, back]);
   assert.deepEqual(loanPrices(first), [[r.id, 100, 60, undefined]]);
-  assert.match(first.notes.join(), /keeps the price it has in Summ: its deposit \S+ gets a new price first/);
+  assert.match(first.notes.join(), /keeps the price it has in Summ: its deposit \S+ has a price edit of its own/);
   assert.match(loanPlan([{ row: r }, back]).notes.join(), /its deposit \S+ is uploaded first/);
 });
 
@@ -4721,7 +4724,7 @@ test("collateral paid back: setPrices, an override and a price edited in Summ go
   // A price set for the deposit moves its value: the withdrawal follows once Summ holds it
   const later = loanPlan([deposit, back], set(deposit.row.id, 150));
   assert.deepEqual(loanPrices(later), [[deposit.row.id, 100, 150, true]]);
-  assert.match(later.notes.join(), /gets a new price first/);
+  assert.match(later.notes.join(), /has a price edit of its own to wait for/);
   const held = { row: deposit.row, leg: { ...deposit.leg, price: 150 } };
   assert.deepEqual(loanPrices(loanPlan([held, back], set(deposit.row.id, 150))), [[back.row.id, 900, 150, true]]);
 });
@@ -4748,7 +4751,13 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
   const cases: [{ row: Row; leg?: Leg }[], RegExp][] = [
     [[back], /deposits since the loan before are 0 BTC, less than the 1 paid back/],
     [[collateral("deposit", 1, 0.5, 100), back], /are 0.5 BTC, less than the 1 paid back/],
-    [[{ row: deposit.row }, back], /has no one leg of its own in Summ/],
+    [[{ row: deposit.row }, back], /is not matched to just one leg in Summ/],
+    // The repayment of the loan before is not in the run, or two rows are one second's
+    [
+      [collateral("deposit", 1, 1, 100), collateral("deposit", 2, 1, 300), back],
+      /are 2 BTC, far more than the 1 paid back, so a repayment may be missing/,
+    ],
+    [[collateral("deposit", 1, 2, 100), collateral("withdrawal", 3, 1, 900, 4), back], /far more than the 1 paid back/],
     [[collateral("deposit", 1, 1, null), back], /has no price in Summ/],
   ];
   for (const [parts, why] of cases) {
@@ -4760,9 +4769,49 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
       assert.ok(!p.report.some((x) => x.kind === "price-blank"));
     }
   }
+  // A withdrawal with no leg has no price to keep
+  assert.match(loanPlan([deposit, { row: back.row }]).notes.join(), /has no one leg of its own in Summ, so its price/);
+  // An override to decide is still listed
+  const override: Override = {
+    id: back.row.id,
+    leg: "base",
+    field: "price",
+    run: 100,
+    summ: 900,
+    seenAt: "2030-06-01T00:00:00.000Z",
+    reason: "",
+    retainUserEdit: "undecided",
+  };
+  assert.deepEqual(
+    loanPlan([back], { overrides: [override] }).overridden.map((o) => o.kind),
+    ["undecided"],
+  );
   // A held row is listed under Held
   const config = { ...DEPOSITED, hold: [{ id: back.row.id, reason: "pending" }] };
   assert.ok(!loanPlan([back], { config }).notes.some((n) => n.startsWith("collateralAtDepositValue")));
+});
+
+test("collateral paid back: what THORChain keeps of it is no missing repayment", () => {
+  const parts = [collateral("deposit", 1, 1, 90), collateral("withdrawal", 3, 0.9, 900)];
+  assert.deepEqual(loanPrices(loanPlan(parts)), [[parts[1].row.id, 900, 100, true]]);
+});
+
+test("collateral paid back: a filed row is an amendment, and a scope takes only its own", () => {
+  const parts = [collateral("deposit", 1, 1, 100), collateral("withdrawal", 3, 1, 900)];
+  const filed = loanPlan(parts, { config: { ...DEPOSITED, filedBefore: "2030-07-01" } });
+  assert.deepEqual(
+    filed.categorise.map((e) => [e.id, e.filed]),
+    [[parts[1].row.id, true]],
+  );
+  const only = (id: string, rows = parts) => loanPlan(rows, { scope: [id] });
+  assert.equal(loanPrices(only(parts[1].row.id)).length, 1);
+  assert.deepEqual(loanPrices(only(parts[0].row.id)), []);
+  // Nor a note on a row out of the scope
+  assert.ok(
+    !only(parts[0].row.id, [parts[0], collateral("withdrawal", 3, 2, 900)])
+      .notes.join()
+      .includes("AtDeposit"),
+  );
 });
 
 test("collateral paid back: plan.md lists it with its deposits, apart from the set prices", () => {
