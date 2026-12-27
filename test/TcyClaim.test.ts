@@ -253,20 +253,22 @@ describe("the claim tx's fee row (docs/specs/thorfi-collapse.md, The claim tx an
 
 describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans open at the ThorFi collapse)", () => {
   const asset = "BTC.BTC";
-  const { tcyClaim: _, loanOpenUsdPrices: __, ...input } = readCaseInput("test/cases/tcy/claim-loan");
-  const amount = (input.data as any).out[0].coins[0].amount;
-  const claimed = Number(amount) / 1e8;
+  const { tcyClaim: _, loanOpenUsdPrices: __, ...claimCase } = readCaseInput("test/cases/tcy/claim-loan");
+  const amount = "30000000000";
+  const input: typeof claimCase = JSON.parse(
+    JSON.stringify(claimCase).replaceAll(`"${(claimCase.data as any).out[0].coins[0].amount}"`, `"${amount}"`),
+  );
   const opens = [
     { txid: "A1", date: "1900000000000000000", amount: "100000000" },
     { txid: "A2", date: "1900086400000000000", amount: "300000000" },
   ];
 
-  // Two opens of 1 and 3 BTC at 10 and 20 USD; the TCY is priced to be worth 300 USD in all
+  // Two opens of 1 and 3 BTC at 10 and 20 USD, a debt of 100 TOR, and 300 TCY at 0.5 USD
   function run(change: { debtIssued?: string; debtRepaid?: string; deposited?: string } = {}, more: object = {}) {
     const { debtIssued = "10000000000", debtRepaid = "0", deposited = "399000000" } = change;
     return runCaseLayers({
       ...input,
-      usdPrices: { "THOR.TCY": String(300 / claimed) },
+      usdPrices: { "THOR.TCY": "0.5" },
       loanOpenUsdPrices: { A1: "10", A2: "20" },
       tcyClaim: {
         claims: [{ asset, amount }],
@@ -280,7 +282,7 @@ describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans ope
   const rowsOf = (result: { rows: object[] }) => result.rows as Record<string, string>[];
   const brief = (result: { rows: object[] }) => rowsOf(result).map((row) => [row.type, row.baseAmount]);
 
-  test("the collateral is split between the debt and the TCY by value, and adds up", () => {
+  test("the collateral is split between the debt and the TCY, a dollar for each, and adds up", () => {
     const rows = rowsOf(run());
     assert.deepEqual(
       rows.map((row) => [row.type, row.baseCurrency, row.baseAmount]),
@@ -288,15 +290,15 @@ describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans ope
         ["collateral-withdrawal", "BTC", "4"],
         ["loan-repayment", "BTC", "1"],
         ["bridge-trade-out", "BTC", "3"],
-        ["bridge-trade-in", "TCY", rows[3].baseAmount],
-        ["staking-deposit", "TCY", rows[3].baseAmount],
+        ["bridge-trade-in", "TCY", "300"],
+        ["staking-deposit", "TCY", "300"],
       ],
     );
-    // Deposited at (1 × 10 + 3 × 20) ÷ 4; given up for (300 + 100) ÷ 4
-    assert.equal(rows[0].referencePricePerUnit, "17.5");
+    // Deposited at (1 × 10 + 3 × 20) ÷ 4. The claim counted it at (300 + 100) ÷ 4: 1 BTC pays the 100 USD debt, and
+    // 3 BTC are given up for TCY worth 300 × 0.5
     assert.deepEqual(
-      rows.slice(1, 3).map((row) => Number(row.referencePricePerUnit)),
-      [100, 100],
+      rows.map((row) => row.referencePricePerUnit),
+      ["17.5", "100", "50", "0.5", "0.5"],
     );
     assert.equal(new Set(rows.map((row) => row.id)).size, 5);
     // No tx of the collateral's chain moved it: its rows are uploaded, by their role
@@ -321,7 +323,7 @@ describe("TCY claim of a loan: the claim ends it (docs/specs/loans.md, Loans ope
         ["collateral-withdrawal", "bridge-trade-out", "bridge-trade-in", "staking-deposit"],
       );
       assert.equal(rows[1].baseAmount, "4");
-      assert.equal(Number(rows[1].referencePricePerUnit), 75);
+      assert.equal(Number(rows[1].referencePricePerUnit), 37.5);
       assert.match(rows[3].description, /^4\/4 - /);
     }
   });

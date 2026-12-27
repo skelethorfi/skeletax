@@ -102,13 +102,16 @@ repaid or closed on chain. Its owner could claim TCY for the collateral's
 value less the debt, one TCY per dollar (`thorfi-collapse.md`, Loans). The
 claim is exported as the end of the loan, at the claim tx:
 
-| Seconds | Row                    | Amount                                          | Price per unit (USD)                       | Wallet               |
-| ------- | ---------------------- | ----------------------------------------------- | ------------------------------------------ | -------------------- |
-| +0      | `CollateralWithdrawal` | all the collateral sent                         | its value when deposited                   | the claiming address |
-| +10     | `LoanRepayment`        | the part of the collateral worth the debt       | (TCY value + debt) ÷ the collateral amount | the claiming address |
-| +20     | `BridgeTradeOut`       | the rest of the collateral, quote the TCY       | the same                                   | the claiming address |
-| +30     | `BridgeTradeIn`        | the TCY                                         | TCY's pool price                           | the THORChain wallet |
-| +40     | `StakingDeposit`       | the TCY (a claim stakes it, as for every claim) | TCY's pool price                           | the THORChain wallet |
+| Seconds | Row                    | Amount                                          | Price per unit (USD)               | Wallet               |
+| ------- | ---------------------- | ----------------------------------------------- | ---------------------------------- | -------------------- |
+| +0      | `CollateralWithdrawal` | all the collateral sent                         | its value when deposited           | the claiming address |
+| +10     | `LoanRepayment`        | the debt ÷ the claim price                      | the claim price                    | the claiming address |
+| +20     | `BridgeTradeOut`       | the rest of the collateral, quote the TCY       | the claim price × TCY's pool price | the claiming address |
+| +30     | `BridgeTradeIn`        | the TCY                                         | TCY's pool price                   | the THORChain wallet |
+| +40     | `StakingDeposit`       | the TCY (a claim stakes it, as for every claim) | TCY's pool price                   | the THORChain wallet |
+
+The claim price is what the claim counted the collateral at: (the TCY amount +
+the debt in TOR) ÷ the collateral amount.
 
 The claim's own L1 tx moves only dust, so Summ's import of the collateral's
 chain holds none of the first three rows: they are uploaded with the THORChain
@@ -117,10 +120,13 @@ rows (`periods.md`, Files). Together they leave the wallet's balance as it was.
 In tax terms:
 
 - **Disposal of the collateral.** The collateral was given up for two things:
-  the TCY, and a debt no longer owed. The proceeds are the sum of the two, and
-  the two rows that give it up share them by value: the traded part is
-  collateral × TCY value ÷ (TCY value + debt), and the repayment is the
-  remainder, so the two add up to the collateral exactly.
+  the TCY, and a debt no longer owed. The proceeds are the sum of the two: the
+  TCY's market value and the debt. The two rows that give it up share it as the
+  claim did, a dollar for each TOR and each TCY: the traded part is collateral ×
+  TCY amount ÷ (TCY amount + debt), and the repayment is the remainder, so the
+  two add up to the collateral exactly. The debt is paid at the claim price in
+  full. A TCY was worth less than the dollar it stood for, so the traded part is
+  priced at what the TCY was worth.
 - **Cost base.** A `CollateralDeposit` takes the collateral out of the
   wallet at its value that day, so the withdrawal brings it back at that same
   value. The collateral's rise or fall while it was deposited was never
@@ -135,7 +141,7 @@ For example, with made-up round numbers:
 
 - 1 BTC was deposited when it was worth $50,000, and the debt is 25,000 TOR
   ($25,000, half of that).
-- The claim counts 1 BTC as $100,000, and gives one TCY for each dollar of it
+- The claim counts 1 BTC at a fixed price, here $100,000, and gives one TCY for each dollar of it
   above the debt: 100,000 - 25,000 = 75,000 TCY.
 - TCY trades at $0.20 at the claim, not $1, so they are worth $15,000.
 
@@ -144,8 +150,8 @@ The rows, main columns only:
 ```csv
 Type,Base Currency,Base Amount,Quote Currency,Quote Amount,Reference Price Per Unit,Reference Price Currency
 collateral-withdrawal,BTC,1,,,50000,USD
-loan-repayment,BTC,0.625,,,40000,USD
-bridge-trade-out,BTC,0.375,TCY,75000,40000,USD
+loan-repayment,BTC,0.25,,,100000,USD
+bridge-trade-out,BTC,0.75,TCY,75000,20000,USD
 bridge-trade-in,TCY,75000,,,0.2,USD
 staking-deposit,TCY,75000,,,0.2,USD
 ```
@@ -153,13 +159,17 @@ staking-deposit,TCY,75000,,,0.2,USD
 | Step                                                        | USD     |
 | ----------------------------------------------------------- | ------- |
 | Cost base: the collateral back, at its value when deposited | 50,000  |
-| Proceeds: 0.625 BTC given up for the debt                   | 25,000  |
-| Proceeds: 0.375 BTC given up for the TCY                    | 15,000  |
+| Proceeds: 0.25 BTC given up for the debt                    | 25,000  |
+| Proceeds: 0.75 BTC given up for the TCY                     | 15,000  |
 | Loss: proceeds less cost base                               | -10,000 |
 | Cost base of the TCY                                        | 15,000  |
 
-The $40,000 is not BTC's market price but what the collateral settled for: the
-TCY's value and the debt, $40,000 together, for 1 BTC. The gain or loss assumes
+The debt takes 25,000 ÷ 100,000 = 0.25 BTC. The other 0.75 BTC, counted as
+$75,000, gives TCY worth $15,000, so it is priced at $20,000 per BTC. Neither is
+BTC's market price at the claim. By row, the repayment is a gain of $12,500 and
+the trade a loss of $22,500: -$10,000 together. The withdrawal is not priced at
+$100,000: that would add $50,000 to the cost base, a rise that was never a gain
+in any row, and make the loss $60,000. The gain or loss assumes
 that the wallet disposes of the BTC just withdrawn; which lots are matched
 depends on the tax software's method. The golden case `tcy/claim-loan` has the
 rows of a real public claim.
@@ -204,8 +214,8 @@ open in the export:
   they were fetched), or the opens do not cover the collateral;
 - the price of TCY or of a deposit is missing, as it always is with
   `referencePrices = "swaps"`, and for a claim outside the run's periods, whose
-  rows are in `all.csv` only (`prices.md`): neither the split nor the value
-  of the withdrawal is known without them;
+  rows are in `all.csv` only (`prices.md`): neither the value of the trade nor
+  that of the withdrawal is known without them;
 - the address also had a savers position in the asset: one claim for both
   (`thorfi-collapse.md`).
 

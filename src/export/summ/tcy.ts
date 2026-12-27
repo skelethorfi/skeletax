@@ -155,8 +155,9 @@ function claimRows(activity: Activity, protocol: Protocol): SummRow[] {
 }
 
 // A loan's claim (docs/specs/loans.md, Loans open at the ThorFi collapse): the collateral comes back at its value when
-// deposited, and is given up for the debt (a repayment) and the TCY (a trade), shared by their value. No tx of the
-// collateral's chain moved it, so its rows have roles of their own, which say to upload them (files.ts, UPLOAD_ROLES)
+// deposited, and is given up for the debt (a repayment) and the TCY (a trade), shared as the claim counted them: a
+// dollar per TOR and per TCY. The trade is priced at what the TCY was worth. No tx of the collateral's chain moved it,
+// so its rows have roles of their own, which say to upload them (files.ts, UPLOAD_ROLES)
 function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, staked: SummRow): SummRow[] {
   const tcy = leg(activity, "principal", "in");
   const tcyUsd = activity.prices.find((price) => price.asset.notation === tcy.asset.notation)?.usd;
@@ -167,11 +168,13 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
 
   const { base, decimals } = position.amount;
   const debt = Number(activity.details.debtTor);
-  const tcyValue = Number(formatAmount(tcy.amount)) * Number(tcyUsd);
-  const traded = { base: BigInt(Math.round((Number(base) * tcyValue) / (tcyValue + debt))), decimals };
+  const claimed = Number(formatAmount(tcy.amount));
+  const traded = { base: BigInt(Math.round((Number(base) * claimed) / (claimed + debt))), decimals };
   const repaid = { base: base - traded.base, decimals };
   const collateral = named(position, protocol);
   const received = named(tcy, protocol);
+  // The price the claim counted the collateral at, in USD
+  const claimPrice = (claimed + debt) / Number(collateral.amount);
   const txid = tcy.txid ?? "";
   const loan = `${collateral.displayCurrency} loan of address ${activity.details.claimedFor}`;
   const trade = `Give up ${formatAmount(traded)} ${collateral.displayCurrency} collateral for ${received.amount} TCY (TCY claim, ThorFi collapse)`;
@@ -181,7 +184,6 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
     from: position.wallet,
     to: protocol.counterparty,
     blockchain: formatBlockchain(collateral.blockchain),
-    referencePricePerUnit: formatPrice((tcyValue + debt) / Number(collateral.amount)),
     referencePriceCurrency: "USD",
   };
 
@@ -207,6 +209,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
             timestamp: activity.time,
             type: SummRowType.LoanRepayment,
             baseAmount: formatAmount(repaid),
+            referencePricePerUnit: formatPrice(claimPrice),
             trace: { ...legTrace(position), role: "loan-end-repayment" },
             description: `Give up ${formatAmount(repaid)} ${collateral.displayCurrency} collateral for the debt of ${activity.details.debtTor} TOR of the ${loan}`,
           },
@@ -219,6 +222,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
       baseAmount: formatAmount(traded),
       quoteCurrency: received.currency,
       quoteAmount: received.amount,
+      referencePricePerUnit: formatPrice(claimPrice * Number(tcyUsd)),
       trace: { ...legTrace(position), role: "loan-end-trade" },
       description: trade,
     },
