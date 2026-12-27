@@ -131,32 +131,38 @@ In tax terms:
 - **Acquisition of the TCY**, at its market value at the claim.
 - No income and no fee: the claim's own fee is its tx's (`thorfi-collapse.md`).
 
-For example, with made-up round numbers: 1 BTC was deposited when it was worth
-$60,000, the debt is 30,000 TOR ($30,000, half of that), and the claim gave
-80,000 TCY at $0.25, worth $20,000. The rows, main columns only:
+For example, with made-up round numbers:
+
+- 1 BTC was deposited when it was worth $50,000, and the debt is 25,000 TOR
+  ($25,000, half of that).
+- The claim counts 1 BTC as $100,000, and gives one TCY for each dollar of it
+  above the debt: 100,000 - 25,000 = 75,000 TCY.
+- TCY trades at $0.20 at the claim, not $1, so they are worth $15,000.
+
+The rows, main columns only:
 
 ```csv
 Type,Base Currency,Base Amount,Quote Currency,Quote Amount,Reference Price Per Unit,Reference Price Currency
-collateral-withdrawal,BTC,1,,,60000,USD
-loan-repayment,BTC,0.6,,,50000,USD
-bridge-trade-out,BTC,0.4,TCY,80000,50000,USD
-bridge-trade-in,TCY,80000,,,0.25,USD
-staking-deposit,TCY,80000,,,0.25,USD
+collateral-withdrawal,BTC,1,,,50000,USD
+loan-repayment,BTC,0.625,,,40000,USD
+bridge-trade-out,BTC,0.375,TCY,75000,40000,USD
+bridge-trade-in,TCY,75000,,,0.2,USD
+staking-deposit,TCY,75000,,,0.2,USD
 ```
 
 | Step                                                        | USD     |
 | ----------------------------------------------------------- | ------- |
-| Cost base: the collateral back, at its value when deposited | 60,000  |
-| Proceeds: 0.6 BTC given up for the debt                     | 30,000  |
-| Proceeds: 0.4 BTC given up for the TCY                      | 20,000  |
+| Cost base: the collateral back, at its value when deposited | 50,000  |
+| Proceeds: 0.625 BTC given up for the debt                   | 25,000  |
+| Proceeds: 0.375 BTC given up for the TCY                    | 15,000  |
 | Loss: proceeds less cost base                               | -10,000 |
-| Cost base of the TCY                                        | 20,000  |
+| Cost base of the TCY                                        | 15,000  |
 
-The $50,000 is not BTC's market price but what the collateral settled for: the
-TCY's value and the debt, $50,000 together, for 1 BTC. The gain or loss assumes
+The $40,000 is not BTC's market price but what the collateral settled for: the
+TCY's value and the debt, $40,000 together, for 1 BTC. The gain or loss assumes
 that the wallet disposes of the BTC just withdrawn; which lots are matched
 depends on the tax software's method. The golden case `tcy/claim-loan` has the
-rows of a real claim.
+rows of a real public claim.
 
 What is observed and what is assumed:
 
