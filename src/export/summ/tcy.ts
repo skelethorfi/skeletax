@@ -173,7 +173,7 @@ function loanClaimRows(activity: Activity, protocol: Protocol, position: Leg, st
   const repaid = { base: base - traded.base, decimals };
   const collateral = named(position, protocol);
   const received = named(tcy, protocol);
-  // The price the claim counted the collateral at, in USD
+  // The price the claim counted the collateral at, in USD per unit sent
   const claimPrice = (claimed + debt) / Number(collateral.amount);
   const txid = tcy.txid ?? "";
   const loan = `${collateral.displayCurrency} loan of address ${activity.details.claimedFor}`;

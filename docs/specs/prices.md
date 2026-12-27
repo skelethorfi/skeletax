@@ -146,7 +146,7 @@ claim:
   deposited, Σ amount sent × price at each loan open's own bucket, divided by
   the collateral;
 - the `LoanRepayment`: what the claim counted it at, (the TCY amount + the debt
-  in TOR) ÷ the collateral, one US dollar for each TCY and TOR;
+  in TOR) ÷ the collateral sent, one US dollar for each TCY and TOR;
 - the `BridgeTradeOut`: that price × TCY's pool price, so that the collateral
   traded is worth what the TCY was.
 

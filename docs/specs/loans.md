@@ -110,8 +110,10 @@ claim is exported as the end of the loan, at the claim tx:
 | +30     | `BridgeTradeIn`        | the TCY                                         | TCY's pool price                   | the THORChain wallet |
 | +40     | `StakingDeposit`       | the TCY (a claim stakes it, as for every claim) | TCY's pool price                   | the THORChain wallet |
 
-The claim price is what the claim counted the collateral at: (the TCY amount +
-the debt in TOR) ÷ the collateral amount.
+The claim price is what the claim counted the collateral at, per unit sent:
+(the TCY amount + the debt in TOR) ÷ the collateral amount. THORChain counted
+the collateral after the deposit's fees, so this is up to about 1% below its
+fixed price.
 
 The claim's own L1 tx moves only dust, so Summ's import of the collateral's
 chain holds none of the first three rows: they are uploaded with the THORChain
@@ -129,8 +131,9 @@ In tax terms:
   priced at what the TCY was worth.
 - **Cost base.** A `CollateralDeposit` takes the collateral out of the
   wallet at its value that day, so the withdrawal brings it back at that same
-  value. The collateral's rise or fall while it was deposited was never
-  received, and is in no gain or loss. The withdrawal has one USD price at the
+  value. Its rise while it was deposited is not in the
+  cost base, since no row has taxed it: the gain or loss is what the claim gave
+  for the collateral less that value. The withdrawal has one USD price at the
   claim's time, while the deposits were earlier: in another currency its cost
   base differs from the deposits' value by the exchange rate's move between
   the dates.
@@ -167,12 +170,14 @@ staking-deposit,TCY,75000,,,0.2,USD
 The debt takes 25,000 ÷ 100,000 = 0.25 BTC. The other 0.75 BTC, counted as
 $75,000, gives TCY worth $15,000, so it is priced at $20,000 per BTC. Neither is
 BTC's market price at the claim. By row, the repayment is a gain of $12,500 and
-the trade a loss of $22,500: -$10,000 together. The withdrawal is not priced at
-$100,000: that would add $50,000 to the cost base, a rise that was never a gain
-in any row, and make the loss $60,000. The gain or loss assumes
-that the wallet disposes of the BTC just withdrawn; which lots are matched
-depends on the tax software's method. The golden case `tcy/claim-loan` has the
-rows of a real public claim.
+the trade a loss of $22,500: -$10,000 together.
+
+The withdrawal is not priced at $100,000. That would put the $50,000 rise since
+the deposit in the cost base, untaxed, and make the loss $60,000.
+
+The gain or loss assumes that the wallet disposes of the BTC just withdrawn;
+which lots are matched depends on the tax software's method. The golden case
+`tcy/claim-loan` has the rows of a real public claim.
 
 What is observed and what is assumed:
 
@@ -189,7 +194,8 @@ an adviser. A loan that was repaid is not affected: its rows are those above.
 the collateral asset, in TOR (one TOR is one US dollar). The borrowed asset
 does not matter: THORChain kept the debt in TOR. If no more was issued
 than repaid, there is no debt: no `LoanRepayment` row, and the whole collateral
-is given up for the TCY (a safeguard: no public open loan was seen to need it).
+is given up for the TCY (rare: a public ETH loan repaid slightly more than was
+issued).
 
 **The collateral** is what the wallet sent, as on the `CollateralDeposit` rows,
 not Midgard's collateral figure, which is after the swap's and an affiliate's
