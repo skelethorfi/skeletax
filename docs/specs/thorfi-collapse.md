@@ -25,8 +25,9 @@ tcy_claim}`, with the amount in TCY (8 decimals). Some address and asset
   pairs appear in it more than once; THORNode adds them up when it loads
   the list, so its state holds one entry per address and asset, not per
   position: one address with a savers position and a loan in the same asset
-  has one entry for both. (The file's repeated rows may be such a split;
-  not checked.)
+  has one entry for both. (The file's repeated rows can be such a split: for
+  each of five public addresses with both, one of its two rows equals the
+  loan's part by the formula below, Loans.)
 - **A claim** is a deposit with the memo `tcy:<thor address>`, sent from the
   address that holds the claim: an L1 address (a dust send on its chain),
   or a THORChain address for a claim it holds (e.g. a synth holder's).
@@ -47,16 +48,16 @@ tcy_claim}`, with the amount in TCY (8 decimals). Some address and asset
 
 ## Rows
 
-| Event                                       | Rows                                                                                                                                                                                                                                                                                            | Status                                      |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Freeze of a position (January 2025)         | none: nothing moved, and the position is still held                                                                                                                                                                                                                                             | –                                           |
-| TCY claim for a savers position             | a disposal of the position for the TCY, at the claim tx: `ReturnLpToken` of the position's units (`ThorSavers.<chain>.<asset>`, in the wallet that holds it), valued at the TCY received (`prices.md`, Position tokens), and `RemoveLiquidity` of the TCY in the THORChain wallet (`savers.md`) | exported                                    |
-| TCY claim for a loan's collateral           | the end of the loan: collateral never returned, debt never repaid, TCY for the net of the two (`loans.md`)                                                                                                                                                                                      | planned (today a `Receive`, with a warning) |
-| TCY claim for a synth the address held      | a trade of the synth for the TCY, at the claim tx: `BridgeTradeOut` of the whole holding (`ThorSynth.<chain>.<asset>`, quote the TCY) and `BridgeTradeIn` of the TCY, in the THORChain wallet                                                                                                   | exported                                    |
-| TCY claim for anything else                 | `Receive` of the TCY                                                                                                                                                                                                                                                                            | exported                                    |
-| The claim tx's fee, sent from THORChain     | a `Fee` row of the native fee, once per claim tx, whatever entries it paid                                                                                                                                                                                                                      | exported                                    |
-| The TCY staked at the claim                 | `StakingDeposit` of the TCY, in the THORChain wallet, after every claim's rows, so a later unstake (`StakingWithdrawal`) returns TCY that was deposited                                                                                                                                         | exported                                    |
-| Distributions to staked TCY, stake, unstake | `activity.md`                                                                                                                                                                                                                                                                                   | exported                                    |
+| Event                                       | Rows                                                                                                                                                                                                                                                                                            | Status   |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Freeze of a position (January 2025)         | none: nothing moved, and the position is still held                                                                                                                                                                                                                                             | –        |
+| TCY claim for a savers position             | a disposal of the position for the TCY, at the claim tx: `ReturnLpToken` of the position's units (`ThorSavers.<chain>.<asset>`, in the wallet that holds it), valued at the TCY received (`prices.md`, Position tokens), and `RemoveLiquidity` of the TCY in the THORChain wallet (`savers.md`) | exported |
+| TCY claim for a loan's collateral           | the end of the loan, at the claim tx: `CollateralWithdrawal` of the collateral, given up as a `LoanRepayment` worth the debt and a `BridgeTradeOut` for the TCY, and `BridgeTradeIn` of the TCY (`loans.md`, Loans open at the ThorFi collapse)                                                 | exported |
+| TCY claim for a synth the address held      | a trade of the synth for the TCY, at the claim tx: `BridgeTradeOut` of the whole holding (`ThorSynth.<chain>.<asset>`, quote the TCY) and `BridgeTradeIn` of the TCY, in the THORChain wallet                                                                                                   | exported |
+| TCY claim for anything else                 | `Receive` of the TCY                                                                                                                                                                                                                                                                            | exported |
+| The claim tx's fee, sent from THORChain     | a `Fee` row of the native fee, once per claim tx, whatever entries it paid                                                                                                                                                                                                                      | exported |
+| The TCY staked at the claim                 | `StakingDeposit` of the TCY, in the THORChain wallet, after every claim's rows, so a later unstake (`StakingWithdrawal`) returns TCY that was deposited                                                                                                                                         | exported |
+| Distributions to staked TCY, stake, unstake | `activity.md`                                                                                                                                                                                                                                                                                   | exported |
 
 **Synths.** A synth held in a wallet was frozen too: with `BurnSynths` set it
 could not be swapped back, and the claim list holds an entry for it in its asset
@@ -81,10 +82,12 @@ collateral: the claim handler touches no loan, the migration that loaded the
 claim list changed none, and no later change closed them (THORNode reported
 them as open until its lending code was removed, November 2025). In
 substance the loan ended at the claim: the collateral is never returned, the
-debt is never repaid, and the TCY is the net of the two. How to record that
-(e.g. a disposal of the collateral whose proceeds include the debt no longer
-owed) is decided when loan claims are exported; until then a loan's claim is
-a `Receive` and its debt stays open in the export.
+debt is never repaid, and the TCY is the net of the two. So the claim is
+exported as a disposal of the collateral whose proceeds are the TCY and the
+debt no longer owed (`loans.md`, which has the rows, and when a claim falls
+back to a `Receive`). On public loans the claim is the collateral × a fixed
+price − the debt in TOR, with 103,223.08 for BTC and 3,304.28 for ETH. The
+export does not use that formula: it uses the TCY paid and the debt observed.
 
 **Which kind of claim.** For each action, the exporter finds the entry it
 paid in the claim list (THORNode's file at the commit that added it, checked
@@ -95,7 +98,9 @@ the sum of the position's adds and withdraws, so the units returned are the
 position tokens the deposits gave (THORNode's own savers records were changed
 by later migrations, which Midgard does not follow). A loan from that address
 with that asset as collateral, not withdrawn (Midgard's
-`/v2/borrower/<address>`, `loans.md`), makes it a loan claim. No savers or
+`/v2/borrower/<address>`, `loans.md`), makes it a loan claim; its debt, and the
+loan opens that sent the collateral (Midgard's actions of the address), are
+then fetched too. No savers or
 loan event followed the collapse, so both are the positions at the claim.
 Both at once share one entry: the claim is exported as a `Receive` with a
 warning, since the source does not say how much was for each. With neither,
@@ -146,15 +151,18 @@ received between the two is given up too (at the TCY's value; with no cost
 base when the export never saw it arrive).
 
 The exporter stores this per claim (`tcy-claim`, and a THORChain address's
-synths as `tcy-claim-synths`, `snapshots.md`), so an
-`--offline` run over a period with a claim needs one run online first; a
-replay of a run made before it existed gets nothing, and the claim is a
-`Receive`.
+synths as `tcy-claim-synths`, a borrower's open loans as `tcy-claim-loans`,
+`snapshots.md`), so an
+`--offline` run that lists a claim, whatever the run's periods or
+`referencePrices`, needs one run online first, also when the store has the
+claim but not yet its loans; a
+replay of a run made before one of them existed gets nothing from it, and the
+claim is a `Receive`.
 
 ## Golden cases
 
 `tcy/claim` (a claim for something other than savers or a loan: `Receive`
 and `StakingDeposit`), `tcy/claim-savers` (a DOGE savers position given up
-for TCY), `tcy/claim-synth` (synth BTC given up for TCY, valued at the TCY,
+for TCY), `tcy/claim-loan` (a BTC loan ended by its claim), `tcy/claim-synth` (synth BTC given up for TCY, valued at the TCY,
 with the claim tx's `Fee` row) and `tcy/claim-several-*` (the four entries of
 one claim tx: synth DAI, ETH, LUSD and TGT; the fee row once, on DAI).

@@ -481,10 +481,18 @@ const hasFee = (row: Row) => row.feeAmount !== "" && Number(row.feeAmount) !== 0
  * are managed (uploaded into the THORChain or Maya account). THORChain and Maya hold these types on chain, so a
  * user who leaves those chains to Summ's import leaves these rows to it too. */
 export const PROTOCOL_TYPES = new Set(["receive-lp-token", "return-lp-token", "spam", "fee", "lost"]);
+/** Roles (in the row's ID) of rows whose amount did not move either, though their types do elsewhere: the collateral
+ * of a loan ended by its TCY claim. The same list as the exporter's UPLOAD_ROLES. */
+export const PROTOCOL_ROLES = new Set(["loan-end-collateral", "loan-end-repayment", "loan-end-trade"]);
+const roleOf = (id: string) => id.match(/\.([a-z-]+)\.[0-9a-f]{12}$/)?.[1] ?? "";
 const NATIVE_CHAINS = new Set(["THOR", "MAYA"]);
 
+/** A row no import of an L1 chain holds: it has no tx of that chain of its own. */
+export const isOffChain = (row: Pick<Row, "type" | "id">) =>
+  PROTOCOL_TYPES.has(row.type) || PROTOCOL_ROLES.has(roleOf(row.id));
+
 export const isProtocolRow = (row: Row, managedChains: Set<string>) =>
-  !managedChains.has(row.chain) && !NATIVE_CHAINS.has(row.chain) && PROTOCOL_TYPES.has(row.type);
+  !managedChains.has(row.chain) && !NATIVE_CHAINS.has(row.chain) && isOffChain(row);
 
 /** A row the user uploads: on a managed chain, or one no import of its L1 chain can hold. */
 export const isManaged = (row: Row, managedChains: Set<string>) =>

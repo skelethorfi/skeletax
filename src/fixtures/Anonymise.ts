@@ -342,6 +342,13 @@ export class Anonymiser {
       return Object.fromEntries(Object.keys(value).map((asset) => [asset, FIXED_PRICE_USD]));
     }
 
+    // A loan's collateral prices, by each open's txid
+    if (key === "loanOpenUsdPrices" && value !== null && typeof value === "object") {
+      return Object.fromEntries(
+        Object.keys(value).map((txid) => [this.anonymiseString(txid, "txid"), FIXED_PRICE_USD]),
+      );
+    }
+
     if (value !== null && typeof value === "object") {
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.walk(v, k)]));
     }
@@ -616,7 +623,7 @@ const PLACEHOLDER_ASSET = "A.ANON";
 
 // A TCY claim's data holds every claim-list entry, savers position, loan and synth of the claiming address: against
 // the public claim list, that set of assets and the order of their amounts can find the address. Only the entries
-// the action paid (those of its amount) are kept, with their savers position, loan or synth. Which entry pays the
+// the action paid (those of its amount) are kept, with their savers position, loan (its opens too) or synth. Which entry pays the
 // native fee depends on the others (isFirstEntry): when it isn't one the action paid, placeholder entries take the
 // others' place.
 export function trimTcyClaim<T>(input: T): T {
@@ -634,6 +641,8 @@ export function trimTcyClaim<T>(input: T): T {
   const assets = new Set(claims.map((claim) => claim.asset.toUpperCase()));
   const paid = (asset: string) => assets.has(asset.toUpperCase());
   const paidSynth = (synth: string) => [...assets].some((asset) => asset.replace(".", "/") === synth.toUpperCase());
+
+  const openLoans = data.openLoans?.filter((loan) => paid(loan.collateralAsset));
 
   if (!isFirstEntry(data, amount)) {
     // Each placeholder sorts before the kept entries and has an amount of its own; two when none of them pays
@@ -655,7 +664,17 @@ export function trimTcyClaim<T>(input: T): T {
       savers: (data.savers ?? []).filter((saver) => paid(saver.asset)),
       loans: (data.loans ?? []).filter((loan) => paid(loan.collateralAsset)),
       ...(data.synths ? { synths: data.synths.filter((synth) => paidSynth(synth.asset)) } : {}),
+      ...(openLoans ? { openLoans } : {}),
     },
+    ...(openLoans && bundle.loanOpenUsdPrices
+      ? {
+          loanOpenUsdPrices: Object.fromEntries(
+            Object.entries(bundle.loanOpenUsdPrices).filter(([txid]) =>
+              openLoans.some((loan) => loan.opens.some((open) => open.txid === txid)),
+            ),
+          ),
+        }
+      : {}),
   };
 }
 

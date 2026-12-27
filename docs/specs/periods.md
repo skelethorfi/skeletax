@@ -28,7 +28,8 @@ wallets/<from>_<to>_<CHAIN>_<last 5>_<name>.csv           every row of an L1 wal
 - An L1 wallet (BTC, ETH, ...) is imported by Summ itself. Its `wallets/`
   file holds every row, to categorise that import by; it is not uploaded.
   Its rows no L1 import can hold (`receive-lp-token`, `return-lp-token`,
-  a refund's `fee` and `lost`) are also written to an
+  a refund's `fee` and `lost`, and the collateral of a loan ended by its TCY
+  claim, told by its rows' role, Row IDs below) are also written to an
   upload file per protocol (`thorchain` or `maya`, the action's), named with
   the protocol after the chain. Their copy there has no fee: the fee of such
   a row is the gas of the wallet's request tx, which Summ's import of the
@@ -102,7 +103,12 @@ Each row's `ID` column says what the row is, never its amounts or wording:
   in its base columns: `out` or `in` for what the wallet sent or received,
   `reward` for income the protocol paid (e.g. a TCY distribution), `gas` when
   the network fee is all the row records (a THORName update). A row that
-  records no single leg is `unreturned` (what a refund did not give back,
+  records part of a leg, or a leg another row already has, is `stake` (the TCY a
+  claim stakes), or `loan-end-collateral`, `loan-end-repayment` or
+  `loan-end-trade` (a loan ended by its TCY claim: its collateral released, and
+  the parts given up for the debt and for the TCY, `loans.md`). These three also
+  say that the row is uploaded (Files, above). A row that records no
+  single leg is `unreturned` (what a refund did not give back,
   exported as `Fee` or `Lost`), or, in runs before late December 2026,
   `price-helper` (the market-price row of an LP add or withdraw). So a change
   of treatment, e.g. a swap exported as a bridge instead of a trade, a

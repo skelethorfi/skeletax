@@ -1,8 +1,8 @@
 import type { Action } from "@xchainjs/xchain-midgard";
-import type { Activity, Leg } from "../../domain/Activity.ts";
+import type { Activity, Leg, Price } from "../../domain/Activity.ts";
 import type { Issue } from "../../domain/Issue.ts";
 import type { Interpretation } from "../registry.ts";
-import { formatAmount, parseAmount } from "../../domain/Amount.ts";
+import { formatAmount, formatPrice, parseAmount } from "../../domain/Amount.ts";
 import { toAsset, toPositionAsset } from "../../domain/Asset.ts";
 import { getActionDate, oneCoin, onlyCoin } from "../../sources/thorchain/MidgardUtils.ts";
 import { getDistributionDate, type TcyDistributionItem } from "../../sources/tcy/TcyDistributionService.ts";
@@ -10,10 +10,13 @@ import type { Protocol } from "../../domain/Protocol.ts";
 import { getBundleKey, getBundleSourceName, type RawBundle } from "../../sources/RawBundle.ts";
 import { midgardActionBaseKey } from "../../sources/store/Sources.ts";
 import { nativeGas } from "./bond.ts";
-import type { TcyClaimData } from "../../sources/tcy/TcyClaimService.ts";
+import { isOpenLoan, type TcyClaimData } from "../../sources/tcy/TcyClaimService.ts";
 
 // TCY amounts are reported with 8 decimals
 const DECIMALS = 8;
+
+// The source of a loan's collateral price in its claim: not the claim's own time (docs/specs/prices.md)
+export const LOAN_OPENS_PRICE = "midgard:history.depths at the loan's opens";
 
 const leg = (
   direction: Leg["direction"],
@@ -35,7 +38,8 @@ const leg = (
 // the claim was sent from a THORChain address, which paid it whatever the receiving wallet; otherwise it was paid on
 // another chain. What the claim was for comes from the claim list and the claiming address's positions
 // (docs/specs/thorfi-collapse.md): a savers position, or a synth the address held (frozen with ThorFi), is given up for
-// the TCY, so it is a leg out; anything else is the TCY alone.
+// the TCY, so it is a leg out; so is an open loan's collateral, given up for the TCY and the debt (docs/specs/loans.md);
+// anything else is the TCY alone.
 export function interpretTcyClaim(bundle: RawBundle, protocol: Protocol): Interpretation {
   const action = bundle.data as Action;
   const input = action.in[0];
@@ -61,7 +65,11 @@ export function interpretTcyClaim(bundle: RawBundle, protocol: Protocol): Interp
       ? [givenUp(toPositionAsset(kind.asset.replace(".", "/")), kind.units)]
       : kind.for === "synth"
         ? [givenUp(toAsset(kind.synth), kind.amount)]
-        : [];
+        : kind.for === "loan"
+          ? [givenUp(toAsset(kind.asset), kind.collateral)]
+          : [];
+  const prices: Price[] =
+    kind.for === "loan" ? [{ asset: toAsset(kind.asset), usd: kind.depositUsd, source: LOAN_OPENS_PRICE }] : [];
 
   const claim = activity(
     bundle,
@@ -76,8 +84,10 @@ export function interpretTcyClaim(bundle: RawBundle, protocol: Protocol): Interp
     ],
     {
       claimedFor: input.address,
-      ...(kind.for === "savers" || kind.for === "synth" ? { claimFor: kind.for, asset: kind.asset } : {}),
+      ...(kind.for === "other" ? {} : { claimFor: kind.for, asset: kind.asset }),
+      ...(kind.for === "loan" ? { debtTor: formatAmount(parseAmount(kind.debt, DECIMALS)) } : {}),
     },
+    prices,
   );
 
   return {
@@ -105,6 +115,9 @@ export function isFirstEntry(data: TcyClaimData | undefined, amount: string): bo
 type ClaimKind =
   | { for: "savers"; asset: string; units: string }
   | { for: "synth"; asset: string; synth: string; amount: string }
+  // collateral: what the wallet sent; debt: TOR base units, not below 0; depositUsd: the collateral's price per unit
+  // when it was deposited
+  | { for: "loan"; asset: string; collateral: string; debt: string; depositUsd: string }
   // times: the actions of so many equal entries, kept as one record
   | { for: "other"; times?: number };
 
@@ -141,12 +154,9 @@ function claimKind(bundle: RawBundle, amount: string, issues: Issue[]): ClaimKin
   const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
   const units = data.savers.find((saver) => same(saver.asset, entry.asset))?.units ?? "0";
   const hasSavers = BigInt(units) > 0n;
-  const hasLoan = data.loans.some(
-    (loan) =>
-      same(loan.collateralAsset, entry.asset) && BigInt(loan.collateralDeposited) > BigInt(loan.collateralWithdrawn),
-  );
+  const loan = data.loans.find((item) => same(item.collateralAsset, entry.asset) && isOpenLoan(item));
 
-  if (hasSavers && hasLoan) {
+  if (hasSavers && loan) {
     issues.push({
       kind: "warning",
       message: `TCY claim for ${entry.asset}: the address had a savers position and a loan in it, one claim for both; exported as a receive`,
@@ -154,12 +164,18 @@ function claimKind(bundle: RawBundle, amount: string, issues: Issue[]): ClaimKin
     return { for: "other" };
   }
 
-  if (hasLoan) {
-    issues.push({
-      kind: "warning",
-      message: `TCY claim for ${entry.asset}: a loan's claim, exported as a receive (the loan's end is not exported yet)`,
-    });
-    return { for: "other" };
+  if (loan) {
+    const end = loanEnd(bundle, loan);
+
+    if (typeof end === "string") {
+      issues.push({
+        kind: "warning",
+        message: `TCY claim for ${entry.asset}: a loan's claim, exported as a receive, and the loan stays open: ${end}`,
+      });
+      return { for: "other" };
+    }
+
+    return { for: "loan", asset: entry.asset, ...end };
   }
 
   if (hasSavers) {
@@ -169,6 +185,40 @@ function claimKind(bundle: RawBundle, amount: string, issues: Issue[]): ClaimKin
   const synthAsset = entry.asset.replace(".", "/");
   const synth = data.synths?.find((held) => same(held.asset, synthAsset) && BigInt(held.amount) > 0n);
   return synth ? { for: "synth", asset: entry.asset, synth: synth.asset, amount: synth.amount } : { for: "other" };
+}
+
+// What a loan's claim gave up, or why it is not known (docs/specs/loans.md, Loans open at the ThorFi collapse)
+function loanEnd(
+  bundle: RawBundle,
+  loan: TcyClaimData["loans"][number],
+): { collateral: string; debt: string; depositUsd: string } | string {
+  const open = bundle.tcyClaim?.openLoans?.find(
+    (item) => item.collateralAsset.toUpperCase() === loan.collateralAsset.toUpperCase(),
+  );
+
+  if (!open) {
+    return "its debt and opens are not in the store";
+  }
+
+  const collateral = open.opens.reduce((sum, item) => sum + BigInt(item.amount), 0n);
+
+  if (collateral < BigInt(loan.collateralDeposited) - BigInt(loan.collateralWithdrawn)) {
+    return "the opens found sent less than its collateral";
+  }
+
+  const prices = open.opens.map((item) => bundle.loanOpenUsdPrices?.[item.txid]);
+
+  if (!bundle.usdPrices?.["THOR.TCY"] || prices.some((usd) => !usd)) {
+    return "no price for TCY, or for the collateral when it was deposited";
+  }
+
+  const value = open.opens.reduce((sum, item, i) => sum + Number(item.amount) * Number(prices[i]), 0);
+  const debt = BigInt(open.debtIssued) - BigInt(open.debtRepaid);
+  return {
+    collateral: String(collateral),
+    debt: String(debt > 0n ? debt : 0n),
+    depositUsd: formatPrice(value / Number(collateral)),
+  };
 }
 
 // Staking TCY sends it from the wallet; unstaking returns it. Both pay the native fee.
@@ -242,6 +292,7 @@ function activity(
   kind: Activity["kind"],
   legs: Leg[],
   details: Record<string, string>,
+  prices: Price[] = [],
 ): Activity {
   const action = bundle.data as Action;
 
@@ -252,7 +303,7 @@ function activity(
     status: action.status as Activity["status"],
     time: getActionDate(action),
     legs,
-    prices: [],
+    prices,
     details,
   };
 }

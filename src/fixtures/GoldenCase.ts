@@ -60,6 +60,8 @@ export interface GoldenCaseInput {
   frozenPools?: string[];
   // What a TCY claim was for (docs/specs/thorfi-collapse.md)
   tcyClaim?: TcyClaimData;
+  // The USD price of a loan's collateral at each open behind a TCY claim, by the open's txid (docs/specs/prices.md)
+  loanOpenUsdPrices?: Record<string, string>;
   // The pending add a Viewblock withdrawal pays back (docs/specs/fees.md, Pending adds that are withdrawn)
   pendingAdd?: ViewblockTx;
   // The config's treatment choices the case is mapped with, e.g. {mayaLiquidityAuction: 'income'}
@@ -180,6 +182,7 @@ export function toBundle(input: GoldenCaseInput): RawBundle {
     ...(input.usdPrices ? { usdPrices: input.usdPrices } : {}),
     ...(input.frozenPools ? { frozenPools: input.frozenPools } : {}),
     ...(input.tcyClaim ? { tcyClaim: input.tcyClaim } : {}),
+    ...(input.loanOpenUsdPrices ? { loanOpenUsdPrices: input.loanOpenUsdPrices } : {}),
     ...(input.pendingAdd ? { pendingAdd: input.pendingAdd } : {}),
   };
 }
@@ -204,6 +207,7 @@ export function toCaseInput(bundle: RawBundle, description: string): GoldenCaseI
     ...(bundle.usdPrices ? { usdPrices: bundle.usdPrices } : {}),
     ...(bundle.frozenPools ? { frozenPools: bundle.frozenPools } : {}),
     ...(bundle.tcyClaim ? { tcyClaim: bundle.tcyClaim } : {}),
+    ...(bundle.loanOpenUsdPrices ? { loanOpenUsdPrices: bundle.loanOpenUsdPrices } : {}),
     ...(bundle.pendingAdd ? { pendingAdd: bundle.pendingAdd } : {}),
   };
 }

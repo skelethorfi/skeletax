@@ -48,7 +48,8 @@ For each folder:
 This imports every transaction of your THORChain and Maya wallets: sends and
 receives, swaps, liquidity, savers and lending. It also imports, for your
 other wallets (BTC, ETH, ...), the rows Summ's import of their chain cannot
-hold: the LP and savers tokens received and returned, and what a refund kept. Those files are named with the protocol after the
+hold: the LP and savers tokens received and returned, what a refund kept, and
+the collateral of a loan ended by its TCY claim. Those files are named with the protocol after the
 chain (`…_BTC_thorchain_…`). They have no fee: the gas of the wallet's own
 transaction is in Summ's import of that chain.
 
@@ -84,7 +85,7 @@ THORChain, so you categorise their transactions. The exporter writes a file
 of every row of each of your other wallets in `csv/wallets/`, and `all.csv`,
 with a description on each transaction, e.g. `1/2 - Swap 1 BTC to 20 ETH; tx12345`: use them to find
 what each transaction was. A `wallets/` file also lists the rows you uploaded
-from `csv/upload/` (LP tokens, kept refunds): they are already
+from `csv/upload/` (LP tokens, kept refunds, ended loans): they are already
 in Summ, so don't add them by hand.
 
 Swaps are categorised in Summ as **Cross Chain Sell** (from your wallet to

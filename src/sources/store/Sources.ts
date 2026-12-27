@@ -8,7 +8,7 @@ import type { EvmReceipt, EvmTokenPayout } from "../evm/EvmReceipts.ts";
 import type { TcyDistributionItem } from "../tcy/TcyDistributionService.ts";
 import { getPayoutDate, type MayaDistributionPayout } from "../maya/MayaDistributionService.ts";
 import type { CosmosTx } from "../thorchain/CosmosTxService.ts";
-import type { TcyClaimData } from "../tcy/TcyClaimService.ts";
+import type { OpenLoan, TcyClaimData } from "../tcy/TcyClaimService.ts";
 import type { NativeFee } from "../maya/MayanodeService.ts";
 
 // How each source's records are keyed, filed and compared in the store (docs/specs/snapshots.md). The
@@ -268,6 +268,10 @@ export const TCY_CLAIM_RULES: RecordRules<TcyClaimData> = {};
 // A THORChain address's synth balances in the block before its TCY claim: final once fetched
 export const TCY_CLAIM_SYNTHS_RULES: RecordRules<{ asset: string; amount: string }[]> = {};
 
+// The debt and opens of the loans a TCY claim's address had open (docs/specs/loans.md): final once fetched, as lending
+// had ended
+export const TCY_CLAIM_LOANS_RULES: RecordRules<OpenLoan[]> = {};
+
 // Maya's native fee at a height (docs/specs/maya.md, Fees): final once fetched, since a past height's setting
 // does not change. It has no date of its own: it is filed by the action's.
 export const MAYANODE_FEE_RULES: RecordRules<NativeFee> = {};
@@ -306,6 +310,7 @@ export const SOURCES: { [source: string]: ListSource | { kind: "record"; rules: 
   "evm-payout": { kind: "record", rules: EVM_PAYOUT_RULES },
   "tcy-claim": { kind: "record", rules: TCY_CLAIM_RULES },
   "tcy-claim-synths": { kind: "record", rules: TCY_CLAIM_SYNTHS_RULES },
+  "tcy-claim-loans": { kind: "record", rules: TCY_CLAIM_LOANS_RULES },
   "thornode-v1-sends": { kind: "list", options: () => V1_SENDS_LIST },
   "thornode-v1-block": { kind: "record", rules: V1_BLOCK_TIME_RULES },
   "mayanode-fee": { kind: "record", rules: MAYANODE_FEE_RULES },

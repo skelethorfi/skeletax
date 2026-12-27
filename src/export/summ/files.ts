@@ -23,6 +23,14 @@ export const UPLOAD_TYPES: ReadonlySet<string> = new Set([
   SummRowType.Lost,
 ]);
 
+// Rows of types that do move on an L1 chain, but not here: a loan ended by its TCY claim (docs/specs/loans.md). Their
+// role, which is in the row ID, tells them from an open loan's. The same list as summ-sync's PROTOCOL_ROLES
+export const UPLOAD_ROLES: ReadonlySet<string> = new Set([
+  "loan-end-collateral",
+  "loan-end-repayment",
+  "loan-end-trade",
+]);
+
 // Which rows go in which CSV file, and how many rows the wallet files hold. Pure: the shell writes the
 // files (an empty file is not written) and logs the warnings. Layout (docs/specs/periods.md):
 //   all.csv                       every row
@@ -93,7 +101,7 @@ export function uploadNotes(names: string[]): string[] {
     ? [
         ...notes,
         `csv/wallets/ (${l1}): every row of each L1 wallet, to categorise Summ's own import of it; not uploaded. ` +
-          "Its LP token, fee and lost rows are already in csv/upload/",
+          "Its LP token, fee, lost and ended loan rows are already in csv/upload/",
       ]
     : notes;
 }
@@ -127,7 +135,7 @@ function walletFiles(
 
   const uploads = new Map<ProtocolId, SummRow[]>();
 
-  for (const row of rows.filter((row) => UPLOAD_TYPES.has(row.type))) {
+  for (const row of rows.filter((row) => UPLOAD_TYPES.has(row.type) || UPLOAD_ROLES.has(row.trace?.role ?? ""))) {
     const protocol = row.trace?.protocol;
 
     if (!protocol) {

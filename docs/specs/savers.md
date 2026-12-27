@@ -96,8 +96,9 @@ from late 2023 until MAYANode v1.128 deprecated them in January 2026.
 ## Open
 
 - The ThorFi collapse: savers positions still open in January 2025 were
-  frozen, and their owners claimed TCY for them. The claim is the disposal
-  of the position (`thorfi-collapse.md`); not exported yet.
+  frozen, and their owners claimed TCY for them. The claim is exported as the
+  disposal of the position (`thorfi-collapse.md`). A position never claimed
+  stays held in the export.
 
 ## Golden cases
 

@@ -35,7 +35,9 @@ can hold, which are managed: on a chain other than THORChain and Maya, LP
 and savers token receives and returns, the price helpers (`spam`) of runs
 before late December 2026, and what a
 refund kept (on an L1 file the exporter writes `fee` and `lost` only for
-that). Their amount never moves on that chain. A row of these types with a
+that), and the collateral rows of a loan ended by its TCY claim (`loans.md`),
+known by the role in their ID (`loan-end-…`), since an open loan's rows of the
+same types are on chain. Their amount never moves on that chain. A row of these types with a
 fee (the L1 gas of a withdraw request, a tx Summ's import of the wallet
 holds with its gas) is managed without the fee, in its match and its
 upload file, so the gas is counted once. When no leg of Summ's imports
