@@ -203,6 +203,54 @@ test("a price edit whose result names no action stops, and the log still holds i
   assert.equal(log.find((l) => l.legId === "leg-1" && !l.intent)?.after, null);
 });
 
+const setPrice = (desired = 100): EditEntry["changes"] => [{ ...priceChange(desired)[0], local: true }];
+
+test("a set price is sent as it is, in the account's currency, whatever Summ's rate, and logged as local", async () => {
+  for (const usdRate of [0.5, 1, 150]) {
+    const summ = new FakeSumm();
+    summ.usdRate = usdRate;
+    summ.add("a", [pricedLeg()]);
+    const { result, log } = await run(summ, planFile({ edit: [edit({ changes: setPrice() })] }));
+    assert.equal(result.edited, 1);
+    assert.deepEqual(summ.calls.find((c) => c.name === "edit_transaction")?.args, {
+      actionId: "a",
+      edits: [{ transactionId: "leg-1", updates: { price: 100 } }],
+    });
+    assert.equal(summ.leg("leg-1")?.price, 100);
+    assert.deepEqual(
+      log.filter((l) => l.legId === "leg-1").map((l) => [l.intent, l.value, l.local, l.after]),
+      [
+        [true, 100, true, undefined],
+        [undefined, 100, true, 100],
+      ],
+    );
+  }
+});
+
+test("a set price: a dry run writes nothing, and a price that moved since the pull stops the run", async () => {
+  const plan = planFile({ edit: [edit({ changes: setPrice() })] });
+  const dry = new FakeSumm();
+  dry.add("a", [pricedLeg()]);
+  await run(dry, plan, { dryRun: true });
+  assert.equal(dry.writes.length, 0);
+  const moved = new FakeSumm();
+  moved.add("a", [{ ...pricedLeg(), price: 5 }]);
+  await stops(moved, plan, /leg-1/);
+  assert.equal(moved.writes.length, 0);
+});
+
+test("a set price that never reads back as set logs no price, and stops", async () => {
+  const summ = new FakeSumm();
+  summ.add("a", [pricedLeg()]);
+  const real = summ.callTool.bind(summ);
+  summ.callTool = async (name: string, args: Record<string, unknown>) => {
+    const text = await real(name, args);
+    return name === "inspect_transaction" ? text.replace('"price":100', '"price":99') : text;
+  };
+  const { log } = await stops(summ, planFile({ edit: [edit({ changes: setPrice() })] }), /do not show/);
+  assert.equal(log.find((l) => l.legId === "leg-1" && !l.intent)?.after, null);
+});
+
 test("affectedActions reads one or several ids from Summ's wording", () => {
   assert.deepEqual(affectedActions("x\nAffected Action IDs (rebuilt — these replace the requested id): abc\nEditing"), [
     "abc",

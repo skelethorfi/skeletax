@@ -25,6 +25,7 @@ test("a config overrides the defaults it names", () => {
     hold: [],
     deleteManualEntries: [],
     ignoreImportLegs: [],
+    setPrices: [],
     accept: [],
     taxYearStart: null,
   });
@@ -81,4 +82,24 @@ test("ignoreImportLegs needs a leg, currency, quantity and reason, once, and not
     /both deleteManualEntries and ignoreImportLegs/,
   );
   assert.throws(() => parseConfig(JSON.stringify({ ignoreImportLegs: [{ ...entry, reason: "<why>" }] })), /<why>/);
+});
+
+test("setPrices needs a row ID, a price above 0 and a reason, once per row", () => {
+  const entry = { id: "row-1", price: 100, reason: "agreed price" };
+  assert.deepEqual(parseConfig(JSON.stringify({ setPrices: [entry] })).setPrices, [entry]);
+  for (const bad of [
+    { ...entry, id: "" },
+    { ...entry, price: "100" },
+    { ...entry, price: 0 },
+    { ...entry, price: -1 },
+    { ...entry, price: null },
+    { ...entry, reason: " " },
+    { id: "row-1", price: 100 },
+    "row-1",
+  ]) {
+    assert.throws(() => parseConfig(JSON.stringify({ setPrices: [bad] })), /setPrices must be/, JSON.stringify(bad));
+  }
+  assert.throws(() => parseConfig('{"setPrices": {}}'), /setPrices must be/);
+  assert.throws(() => parseConfig(JSON.stringify({ setPrices: [entry, entry] })), /names a row twice/);
+  assert.throws(() => parseConfig(JSON.stringify({ setPrices: [{ ...entry, reason: "<why>" }] })), /<why>/);
 });

@@ -62,6 +62,8 @@ export interface Change {
   field: string;
   summ: Value;
   desired: Value;
+  /** A price in the Summ account's local currency (setPrices); without it, a price is in USD. */
+  local?: true;
 }
 
 /**
@@ -632,6 +634,11 @@ export function makePlan(input: PlanInput): PlanResult {
   for (const leg of input.legs) legsByAction.set(leg.actionId, [...(legsByAction.get(leg.actionId) ?? []), leg]);
   const unmappedChains = new Set<string>();
   const priceHeld: HeldEntry[] = [];
+  const setPrices = new Map(config.setPrices.map((s) => [s.id, s.price]));
+  // The rows whose set price was compared with a leg's
+  const setPriceSeen = new Set<string>();
+  const lastPriceLine = (legId: string) =>
+    input.applyLog.filter((e) => e.field === "price" && e.legId === legId).at(-1);
 
   // Drift and overrides: a change the plan would make is kept as the user's when an override says so, or
   // when the action's history shows the user changed that field and apply-log has no such edit. An override
@@ -675,25 +682,42 @@ export function makePlan(input: PlanInput): PlanResult {
 
   // Prices: Summ keeps no USD figure, so the USD price a leg holds comes from the sync's own records: the local
   // price Summ showed after the sync's edit says whether that edit still stands (spec: Prices).
-  function priceChange(row: Row, base: Leg): Change | "holds" | null {
+  // A set price is the user's decision, in the currency Summ shows, so it is compared with the leg itself and goes
+  // before the run's price and any override. `usd`: false for a row whose own reference price Summ is not given
+  function priceChange(row: Row, base: Leg, usd = true): Change | "holds" | null {
+    const set = setPrices.get(row.id);
+    if (set !== undefined) {
+      setPriceSeen.add(row.id);
+      return sameValue(base.price ?? 0, set)
+        ? "holds"
+        : { leg: "base", legId: base.legId, field: "price", summ: base.price ?? null, desired: set, local: true };
+    }
     const history = input.history.get(base.actionId) ?? [];
     const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
     const users = count("user");
-    const own = input.applyLog.filter((e) => e.field === "price" && e.legId === base.legId).at(-1);
+    const own = lastPriceLine(base.legId);
     const summ = base.price ?? null;
-    const stands = own?.after != null && same("price", own.after, summ);
+    // A set price is in the currency Summ shows, so it can be told by its own value when no result was logged
+    const stands =
+      own?.after != null
+        ? same("price", own.after, summ)
+        : own?.local === true && sameValue(summ ?? 0, Number(own.value));
     const found = overrides.find((o) => o.id === row.id && o.leg === "base" && o.field === "price");
     const decided = found && same("price", found.summ, summ);
     // A decision on this very price says the price is not the sync's, whatever the mark says
-    const recorded = stands
-      ? Number(own.value)
-      : !own && !decided && users === 0
-        ? base.createdAt && managedSources.has(base.source)
-          ? priceUploadedBefore(input.uploadFiles?.get(row.id), base.createdAt)
-          : base.priceValueCurrency === "USD"
-            ? (input.uploadedPrices?.get(row.id) ?? null)
-            : null
-        : null;
+    // A set price's line holds no USD price
+    const recorded =
+      own && stands
+        ? own.local
+          ? null
+          : Number(own.value)
+        : !own && !decided && users === 0
+          ? base.createdAt && managedSources.has(base.source)
+            ? priceUploadedBefore(input.uploadFiles?.get(row.id), base.createdAt)
+            : base.priceValueCurrency === "USD"
+              ? (input.uploadedPrices?.get(row.id) ?? null)
+              : null
+          : null;
     // Not the sync's price: its edit no longer stands, a price other than the one decided on, or more edits in the
     // action's history than the sync's own edits of its legs. A read-back that failed (after null) says no more than
     // that, so the edit is made again
@@ -702,9 +726,22 @@ export function makePlan(input: PlanInput): PlanResult {
     const foreign =
       !stands && (own?.after != null || (found !== undefined && !decided) || users - count("undo") > lines);
 
-    const desired = row.referencePrice && row.referencePriceCurrency === "USD" ? Number(row.referencePrice) : null;
+    const desired =
+      usd && row.referencePrice && row.referencePriceCurrency === "USD" ? Number(row.referencePrice) : null;
     if (desired === null) {
-      if (recorded !== null)
+      // Any set price of the leg's, as the last one may never have reached Summ
+      const setBefore = input.applyLog.find(
+        (e) => e.local && e.field === "price" && e.legId === base.legId && sameValue(summ ?? 0, Number(e.value)),
+      );
+      if (own?.local && setBefore)
+        plan.report.push({
+          kind: "price-blank",
+          filed: isFiled(row.timestamp),
+          id: row.id,
+          legIds: [base.legId],
+          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
+        });
+      else if (recorded !== null)
         plan.report.push({
           kind: "price-blank",
           filed: isFiled(row.timestamp),
@@ -760,7 +797,7 @@ export function makePlan(input: PlanInput): PlanResult {
           reason: `Summ has a market price for ${quote.currency}: awaiting a test of what upload produces`,
           held: [
             change
-              ? `price of the base leg ${change.summ} -> US$${change.desired}`
+              ? `price of the base leg ${change.summ} -> ${change.local ? `${change.desired} (local)` : `US$${change.desired}`}`
               : "the base leg holds its price, and the quote leg a value other than the base leg's",
           ],
         });
@@ -796,7 +833,7 @@ export function makePlan(input: PlanInput): PlanResult {
       const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
       const actionLegs = new Set((legsByAction.get(quote.actionId) ?? [quote]).map((l) => l.legId));
       const lines = input.applyLog.filter((e) => e.intent && e.field === "price" && actionLegs.has(e.legId)).length;
-      const own = input.applyLog.filter((e) => e.field === "price" && e.legId === quote.legId).at(-1);
+      const own = lastPriceLine(quote.legId);
       const stands = own?.after != null && same("price", own.after, summ);
       if (!stands && (own?.after != null || found !== undefined || count("user") - count("undo") > lines)) {
         const captured: Override = {
@@ -1419,7 +1456,9 @@ export function makePlan(input: PlanInput): PlanResult {
     }
     const resolved = changes.map((c) => resolve(row.id, leg.actionId, c)).filter((c): c is Change => c !== null);
     // The other side of a swap: valued at the swap's own price, as the row says. Its amount and fee are the import's
-    const price = SWAP_TYPES.has(row.type) ? priceChange(row, leg) : null;
+    // Any other row has a price only when the user set one, now or before
+    const swap = SWAP_TYPES.has(row.type);
+    const price = swap || setPrices.has(row.id) || lastPriceLine(leg.legId)?.local ? priceChange(row, leg, swap) : null;
     if (price && price !== "holds") resolved.push(price);
     // A row that is not a plain send or receive leaves Summ's made-up other side of the transfer counted
     // on its own once categorised: it is ignored
@@ -1711,7 +1750,7 @@ export function makePlan(input: PlanInput): PlanResult {
   }
   const fields = (e: EditEntry) =>
     [
-      ...e.changes.map((c) => `${c.leg} ${c.field} ${c.summ} -> ${c.desired}`),
+      ...e.changes.map((c) => `${c.leg} ${c.field} ${c.summ} -> ${c.desired}${c.local ? " (local)" : ""}`),
       ...(e.match ? [`quote price ${e.match.summ} -> the base leg's value`] : []),
       ...(e.ignore ?? []).map((l) => `ignore made-up leg ${l}`),
     ].join("; ");
@@ -2054,6 +2093,19 @@ export function makePlan(input: PlanInput): PlanResult {
     );
   } else if (currency.length) plan.currency = currency;
 
+  // A set price that plans nothing says why. A held row is listed under held
+  const uploading = new Set(plan.upload.flatMap((u) => u.ids));
+  for (const { id } of config.setPrices) {
+    const row = runRows.get(id);
+    if (!row) {
+      if (!STABLE_ID.test(id) || inScope(id.slice(0, 24))) plan.notes.push(`setPrices: no row ${id} in the run`);
+    } else if (uploading.has(id)) {
+      if (!input.scope || scopeMatch(input.scope, row))
+        plan.notes.push(`setPrices: row ${id} is uploaded first; the plan after the next pull sets its price`);
+    } else if (!setPriceSeen.has(id) && !holdOf.has(id) && (!input.scope || scopeMatch(input.scope, row)))
+      plan.notes.push(`setPrices: row ${id} has no one leg of its own in Summ, so its price is not set (see Report)`);
+  }
+
   if (input.scope) narrow(plan, input.scope, rows, legsOf, eventOf);
   // A token's legs are put right together or not at all, and a scope leaves some out: only a full plan does it
   if (input.scope) {
@@ -2099,6 +2151,10 @@ export function makePlan(input: PlanInput): PlanResult {
     ...config.ignoreImportLegs.map((m) => ({
       what: `ignore import leg ${m.quantity} ${m.currency} (leg ${m.legId})`,
       reason: m.reason,
+    })),
+    ...config.setPrices.map((s) => ({
+      what: `price of ${s.id} set to ${s.price} (local currency)`,
+      reason: s.reason,
     })),
   ];
   if (!input.scope)
