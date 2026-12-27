@@ -27,6 +27,8 @@ export interface Config {
   ignoreImportLegs: IgnoreImportLeg[];
   /** Prices the user has decided on, in place of the run's: planned as an edit. */
   setPrices: SetPrice[];
+  /** Price collateral a loan paid back at what it was worth in Summ when deposited, not at the day's market price. */
+  collateralAtDepositValue: boolean;
   /** The first day of the tax year (MM-DD): figures needs it, with no default to mislabel every year. */
   taxYearStart: string | null;
 }
@@ -78,6 +80,7 @@ export const DEFAULTS: Config = {
   accept: [],
   ignoreImportLegs: [],
   setPrices: [],
+  collateralAtDepositValue: false,
   taxYearStart: null,
 };
 
@@ -161,6 +164,8 @@ export function parseConfig(text: string): Config {
       'summ-sync.json: setPrices must be a list of {"id": "<row ID>", "price": <number above 0>, "reason": "<why>"}',
     );
   }
+  if (typeof config.collateralAtDepositValue !== "boolean")
+    throw new Error("summ-sync.json: collateralAtDepositValue must be true or false");
   const unfinished = [
     ...config.hold,
     ...config.deleteManualEntries,

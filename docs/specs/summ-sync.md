@@ -10,8 +10,9 @@ exporter wrote, so every disposal, acquisition, income and fee in Summ is
 the one the source data gives. Summ still computes every gain. The fiat
 values the sync writes are a row's USD reference price, on a managed row or
 on an import's leg of a swap, on a sell whose quote Summ cannot price the
-buy leg's local price that gives it the sell's value, and a price the user set
-for a row in `setPrices` (Prices below). They move the proceeds, cost base or
+buy leg's local price that gives it the sell's value, a price the user set
+for a row in `setPrices`, and with `collateralAtDepositValue` the value of a
+loan's collateral when deposited (Prices below). They move the proceeds, cost base or
 income of that row.
 
 ## Two kinds of rows
@@ -286,6 +287,8 @@ patched: after an apply, pull again.
   older exporter) goes on with a warning from `pull` and a note in the plan.
 - `setPrices`: prices the user has decided on, in place of the run's (Prices,
   Set prices).
+- `collateralAtDepositValue` (default `false`): price collateral paid back at
+  its value when deposited (Prices, Collateral paid back).
 
 ## Matching
 
@@ -627,7 +630,42 @@ periods; the row is uploaded first, with the run's price, so the plan after the 
 row has no one leg of its own (none matches, or one that fits two rows). A held row is under Held.
 
 `plan.md` lists set prices in a section of their own, left out when there are none: the leg's
-value before and after, Summ's price and the set price. No rate is given, as both are in one currency.
+value before and after, Summ's price and the new one. No rate is given, as both are in one currency.
+
+**Collateral paid back.** A deposit takes a loan's collateral out of the wallet at its value that
+day, and the withdrawal brings it back with a cost base of its own (`loans.md`). At the market price
+of the day it comes back, its rise while deposited is in the new cost base, and in no gain. With
+
+    "collateralAtDepositValue": true
+
+the withdrawal's cost base is what the collateral was worth when deposited, so the rise (or fall) is
+in the gain of its next disposal. It moves no proceeds, income or fee of the loan's own rows. It is
+off by default: it is a treatment for the user to choose, not one read on-chain.
+
+The price of a `collateral-withdrawal` row, per unit, is
+
+    sum of (deposit's amount × its leg's price in Summ) ÷ the amount paid back
+
+- The deposits are the run's `collateral-deposit` rows of the same currency and wallet since the
+  wallet's last `collateral-withdrawal` of that currency: a wallet has one loan per collateral, an open
+  adds to it, and paying collateral back closes it. A loan ended by its TCY claim is one of them.
+- The amounts are the rows', so a network fee in a leg's quantity is not counted.
+- The legs' prices are already in the account's local currency, at each deposit's own day. So the
+  value is exact in any currency, where a USD price would be converted at the rate of the day the
+  collateral came back.
+- What THORChain kept (the outbound fee) is in the cost base of what came back.
+- The edit is one in local currency, made, logged and read back as a set price's is, on a managed leg
+  or an import's.
+- A `setPrices` line for the row goes before it. So does an override on its price, or a price the
+  user edited in Summ, as for the run's price (Drift and overrides).
+- If a deposit's price in Summ changes later, the next plan follows it.
+
+The row keeps the price it has, with a note saying why, while the deposits give none: they are less than
+the amount paid back (the run starts after some of them), or a deposit is uploaded first, gets a new
+price in the same plan, has no one leg of its own, or has no price in Summ.
+
+`plan.md` lists these edits in a section of their own, with each deposit, its amount, price and
+value. Once the setting is off, the price goes back as a removed set price's does (above).
 
 `plan.md` lists price edits apart from the other edits, an import's leg marked so, largest leg value
 first, each with Summ's price, the USD price and the rate between them
@@ -948,7 +986,7 @@ A USD price cannot be read back in USD, so a price change is classified on its l
 | differs, an intent logged for this plan, marked USD, `updatedAt` later than the leg's in that intent's pre-image | done; its `via: found` line holds `after`                              |
 | differs, otherwise                                                                                               | stop                                                                   |
 
-A set price (`local: true` in the plan) is local, so it is classified by its values, as other fields are.
+A set price, or one of collateral paid back (`local: true` in the plan), is local, so it is classified by its values, as other fields are.
 
 An entry's `match`, the quote leg of a sell, is classified after its first edit is settled, from
 a fresh read, so a stop between the two edits goes on by doing the second:
