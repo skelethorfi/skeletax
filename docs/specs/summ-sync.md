@@ -81,8 +81,9 @@ decides the design:
 - Create: manual entries only, with no `ID` or description, and no custom
   currencies (LP tokens and other assets created by a CSV import are
   rejected). So the sync does not create rows: the operator uploads CSVs.
-- No tool groups two legs into one action: Summ pairs transfers and bridges
-  itself, by time and amount.
+- Group: `manage_transaction_grouping` merges transactions into one and
+  splits them again. summ-sync does not use it: Summ pairs transfers and
+  bridges itself, by time and amount, and the user merges the rest.
 - No tool deletes one leg of an action: a delete takes whole actions. But a
   leg edited alone to `ignoreIn` or `ignoreOut` is moved by Summ, in the
   edit's own rebuild, to an action of its own; the action's other legs keep
@@ -458,8 +459,10 @@ A `sell` row whose fee is in the asset sold is held by Summ with the fee
 added to the sold amount (its fee leg is marked `nettedOff`), so that gross
 amount matches the row too. Other types (e.g. `bridge-trade-out`) keep the
 row's amount, until a merge in Summ makes the leg a `sell`: then the gross
-amount matches as well, unless the plan sets the type back, which sets the
-row's amount back with it.
+amount matches as well, and no `quantity` override is listed for it. A plan
+that sets the type back compares with the row's amount again. Summ refuses a
+new type on a leg while it is merged: to give a merge up, split it in Summ,
+which restores the types.
 
 ## Prices
 

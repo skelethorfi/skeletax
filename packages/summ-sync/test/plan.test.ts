@@ -736,7 +736,7 @@ test("a merge in Summ is kept: its history names each leg, and the sell it makes
       ],
     );
   }
-  // The user gives the merge up: the type and the row's own amount go back together
+  // The type set back: the row's own amount is compared again
   const overrides = p.overridden.map((o) => ({ ...o.override, retainUserEdit: "no" as const }));
   assert.deepEqual(
     plan({ rows: [r], legs: merged(11), history, overrides }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
@@ -744,6 +744,15 @@ test("a merge in Summ is kept: its history names each leg, and the sell it makes
       ["trade", "bridgeTradeOut"],
       ["quantity", 10],
     ],
+  );
+});
+
+test("a sell row's gross amount matches whatever type its leg has in Summ", () => {
+  const r = row({ type: "sell", baseAmount: "10", feeCurrency: "RUNE", feeAmount: "1" });
+  const legs = legsOf(r).map((l) => (l.trade === "fee" ? l : { ...l, trade: "bridgeTradeOut", quantity: 11 }));
+  assert.deepEqual(
+    plan({ rows: [r], legs }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
+    [["trade", "sell"]],
   );
 });
 
@@ -2286,9 +2295,9 @@ test("price: the plan is empty after the sync's own edit, with or without a hist
   }
 });
 
-test("price: a price edit on several legs at once is the user's too", () => {
+test("price: a price edit that follows another in its history line is the user's too", () => {
   const r = priced();
-  const line = "2 Jan 2030 10:00 · user · Price on Receive: EUR 3 → EUR 4, Price on Send: EUR 3 → EUR 3.90";
+  const line = "2 Jan 2030 10:00 · user · Category on Receive: Receive → Buy, Price on Send: EUR 3 → EUR 3.90";
   const p = plan({ rows: [r], legs: pricedLegs(r), history: priceHistory(line) }).plan;
   assert.deepEqual(priceEdits(p), []);
   assert.deepEqual(
