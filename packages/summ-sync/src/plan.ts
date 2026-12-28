@@ -310,7 +310,7 @@ const HISTORY_LABELS: Record<string, string> = {
  * (a merge) names each leg: "Category on Cross Chain Buy: Cross Chain Buy → Buy, Category on Cross Chain Sell: ..."
  */
 function isEditOf(line: string, who: string, label: string): boolean {
-  return new RegExp(`\\b${label}(?: on [^:→]+)?:`).test(line.split(` · ${who} · `)[1] ?? "");
+  return new RegExp(`(?:^|, )${label}(?: on [^:→]+)?: `).test(line.split(` · ${who} · `)[1] ?? "");
 }
 
 /**
@@ -1183,17 +1183,20 @@ export function makePlan(input: PlanInput): PlanResult {
     const chain = summBlockchain(row.blockchain);
     if (row.blockchain && !chain) unmappedChains.add(row.blockchain);
     // A sell paying its fee in the asset sold is held by Summ with the fee added to the amount (the fee leg is
-    // 'nettedOff'), so that gross amount matches too. A merge makes a sell of a row of another type (bridge-trade-out)
+    // 'nettedOff'), so that gross amount matches too. A merge makes a sell of a row of another type (bridge-trade-out):
+    // the gross amount matches while the leg stays a sell, not when this plan sets its type back
+    const settle = (c: Change) => resolve(row.id, base.actionId, c);
+    const trade = compare(base, "base", "trade", type.trade)
+      .map(settle)
+      .filter((c) => c !== null);
+    const staysSell = base.trade === "sell" && trade.length === 0;
     const amount = Number(row.baseAmount);
     const gross =
       amount +
-      ((type.trade === "sell" || base.trade === "sell") &&
-      hasFee(row) &&
-      sameCurrency(row.feeCurrency, row.baseCurrency)
+      ((type.trade === "sell" || staysSell) && hasFee(row) && sameCurrency(row.feeCurrency, row.baseCurrency)
         ? Number(row.feeAmount)
         : 0);
-    const changes = [
-      ...compare(base, "base", "trade", type.trade),
+    const others = [
       ...compare(base, "base", "quantity", sameAmount(base.quantity, gross) ? gross : amount),
       ...compare(base, "base", "timestamp", row.timestamp),
       ...compare(base, "base", "from", row.from),
@@ -1211,8 +1214,9 @@ export function makePlan(input: PlanInput): PlanResult {
       ...(quote ? compare(quote, "quote", "timestamp", row.timestamp) : []),
       ...(fee ? compare(fee, "fee", "timestamp", row.timestamp) : []),
     ]
-      .map((c) => resolve(row.id, base.actionId, c))
-      .filter((c): c is Change => c !== null);
+      .map(settle)
+      .filter((c) => c !== null);
+    const changes = [...trade, ...others];
     if (isPaidBack(row)) pricedLater.push([row, base]);
     const rowPrice = isPaidBack(row) ? null : priceChange(row, base);
     const amountOf = (leg: Leg) =>

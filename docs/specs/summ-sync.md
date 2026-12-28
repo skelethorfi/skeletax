@@ -458,7 +458,8 @@ A `sell` row whose fee is in the asset sold is held by Summ with the fee
 added to the sold amount (its fee leg is marked `nettedOff`), so that gross
 amount matches the row too. Other types (e.g. `bridge-trade-out`) keep the
 row's amount, until a merge in Summ makes the leg a `sell`: then the gross
-amount matches as well.
+amount matches as well, unless the plan sets the type back, which sets the
+row's amount back with it.
 
 ## Prices
 
