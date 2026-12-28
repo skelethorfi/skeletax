@@ -1444,7 +1444,7 @@ export function makePlan(input: PlanInput): PlanResult {
   function depositLeg(row: Row): Leg | string {
     let leg: Leg | undefined;
     if (isManaged(row, managedChains)) {
-      if (toUpload.includes(row)) return "is not in Summ yet";
+      if (toUpload.includes(row)) return "is not in Summ as the run has it";
       const shape = shapeOf(row, matched.get(row.id) ?? []);
       leg = typeof shape === "string" ? undefined : shape.base;
     } else {
@@ -2257,11 +2257,12 @@ export function makePlan(input: PlanInput): PlanResult {
           : "is uploaded first; the plan after the next pull sets its price",
       );
     else if (!collateralSeen.has(id)) note("has no one leg of its own in Summ, so its price is not set (see Report)");
-    else if (typeof found === "string") note(`keeps the price it has in Summ: ${found}`);
+    else if (typeof found === "string")
+      note(`has no price edit planned, from its deposits or the run, and keeps the price it has in Summ: ${found}`);
   }
   if (left.length)
     plan.notes.push(
-      `collateralWithdrawalCostBase: the value when deposited is not used for ${left.join(", ")}: ${collateralLeft}`,
+      `collateralWithdrawalCostBase: no price edit is planned for ${left.join(", ")}, from the deposits or the run: ${collateralLeft}`,
     );
   // Not set, the choice is made for the user, so the plan says so. A loan ended by its claim has its deposits' value
   // from the run already
@@ -2275,7 +2276,7 @@ export function makePlan(input: PlanInput): PlanResult {
     );
     if (back.length)
       plan.notes.push(
-        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Unless it was given a price of its own, its cost base in Summ is the market value of the day it came back, so its rise or fall while deposited is in no gain${input.collateralAsNonTaxable === undefined ? " (if Summ's own tax setting does not treat collateral as non-taxable, which this snapshot does not hold: pull again)" : ""}. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" changes nothing in the plan but this note. Ask an adviser which applies to you`,
+        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Unless it was given a price of its own, Summ takes the market value of the day it came back as its cost base, so its rise or fall while deposited is in no gain${input.collateralAsNonTaxable === undefined ? " (if Summ's own tax setting does not treat collateral as non-taxable, which this snapshot does not hold: pull again)" : ""}. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" changes nothing in the plan but this note. Ask an adviser which applies to you`,
       );
   }
 

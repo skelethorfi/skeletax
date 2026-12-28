@@ -645,14 +645,17 @@ in the gain of its next disposal. It moves no proceeds, income or fee of the loa
 
 It is a treatment for the user to choose, not one read on-chain. So until it is set, the plan does as
 for `"market-value"`, and has a note with both choices when the run has a `collateral-withdrawal` row of
-a repaid loan (not one ended by its claim, held, with a `setPrices` line, or out of the scope).
+a repaid loan (not one ended by its claim, held, with a `setPrices` line, or out of the scope), unless
+Summ's own setting (below) is on.
 
 There is no such setting for the deposit, as Summ has its own: one tax setting, `collateralAsNonTaxable`,
 for all collateral, in and out. Off, a deposit is a disposal at its value that day, which is the cost
 base this section carries over. On, it is no disposal, and that value is not the cost of what comes back.
 Pull reads it (`get_tax_settings`) into the snapshot. When it is on, `"deposit-value"` leaves the price of
-collateral paid back alone, with a note. What Summ does then with a price already set is not known. A snapshot that lacks it (an older one, or pull could not read it, which is a warning) leaves
-the price alone too, and the note asks for a new pull.
+collateral paid back alone, with a note. What Summ does then with a price already set is not known. A
+snapshot that lacks it (an older one, or pull could not read it, which is a warning) leaves the price
+alone too, and the note asks for a new pull. For a loan ended by its claim, no edit to the run's price is
+planned either.
 
 The price of a `collateral-withdrawal` row, per unit, is
 
@@ -672,13 +675,14 @@ The price of a `collateral-withdrawal` row, per unit, is
   user edited in Summ, as for the run's price (Drift and overrides).
 - If a deposit's price in Summ changes later, the next plan follows it.
 
-The row keeps the price it has, with a note saying why, while the deposits give none:
+The row keeps the price it has, with a note saying why, while the deposits give none. For a loan ended by
+its claim, no edit to the run's price is planned either, as the deposits' would replace it later:
 
 - They are less than the amount paid back: the run starts after some of them.
 - Over 10% of them did not come back, more than THORChain keeps of all but a very small loan: a
   repayment between them is missing from the run (one paid to a THORName has no collateral row), and some are another loan's.
   A smaller loan than that goes unseen, so check the deposits `plan.md` lists.
-- A deposit is not in Summ yet, has a price edit of its own to wait for (planned or held), is not
+- A deposit is not in Summ as the run has it (it is new, or uploaded again), has a price edit of its own to wait for (planned or held), is not
   matched to just one leg, or has no price in Summ.
 
 A row that is uploaded first, or has no leg, has a note too. A held row is under Held. A `setPrices` line

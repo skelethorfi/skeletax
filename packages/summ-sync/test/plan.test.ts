@@ -4700,7 +4700,7 @@ test("collateral paid back: a deposit the sync uploaded gives its price", () => 
   const first = loanPlan([{ row: priced, leg }, back]);
   assert.deepEqual(loanPrices(first), [[r.id, 100, 60, undefined]]);
   assert.match(first.notes.join(), /keeps the price it has in Summ: its deposit \S+ has a price edit of its own/);
-  assert.match(loanPlan([{ row: r }, back]).notes.join(), /its deposit \S+ is not in Summ yet/);
+  assert.match(loanPlan([{ row: r }, back]).notes.join(), /its deposit \S+ is not in Summ as the run has it/);
 });
 
 test("collateral paid back: setPrices, an override and a price edited in Summ go before it", () => {
@@ -4782,6 +4782,10 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
   const shared = loanPlan([deposit, twin, collateral("withdrawal", 3, 2, 900)]);
   assert.deepEqual(loanPrices(shared), []);
   assert.match(shared.notes.join(), /its deposit \S+ is not matched to just one leg in Summ; its deposit/);
+  // The run's own price waits too, and the note says so
+  const claimed = loanPlan([claimEnd(75)]);
+  assert.deepEqual(loanPrices(claimed), []);
+  assert.match(claimed.notes.join(), /no price edit planned, from its deposits or the run, and keeps the price it has/);
   // A withdrawal with no leg has no price to keep
   assert.match(loanPlan([deposit, { row: back.row }]).notes.join(), /has no one leg of its own in Summ, so its price/);
   // Nor has one uploaded first, and the next plan would set none

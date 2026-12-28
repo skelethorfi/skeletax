@@ -229,7 +229,8 @@ optional:
   `"market-value"`, and a note says so when the run has a repaid loan. Ask an
   adviser which treatment applies to you. A `setPrices` line for the row, or a
   price you edited in Summ, goes before it. When Summ's own tax setting treats
-  collateral as non-taxable, `"deposit-value"` leaves the price alone.
+  collateral as non-taxable, there is no such note and `"deposit-value"` leaves
+  the price alone, as it does when the snapshot lacks that setting (pull again).
 
 ## Tests
 
