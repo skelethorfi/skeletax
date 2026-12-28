@@ -306,6 +306,14 @@ const HISTORY_LABELS: Record<string, string> = {
 };
 
 /**
+ * Whether a line of the change history is an edit of the field by `who`. One edit that changes the field on several legs
+ * (a merge) names each leg: "Category on Cross Chain Buy: Cross Chain Buy → Buy, Category on Cross Chain Sell: ..."
+ */
+function isEditOf(line: string, who: string, label: string): boolean {
+  return new RegExp(`\\b${label}(?: on [^:→]+)?:`).test(line.split(` · ${who} · `)[1] ?? "");
+}
+
+/**
  * A difference below 1e-8 of the amount, or of one unit at the 8th decimal, is equal: the exporter's amounts
  * carry THORChain's 8 decimals, while Summ's own imports hold an L1 amount (e.g. ETH gas) in full.
  */
@@ -674,7 +682,7 @@ export function makePlan(input: PlanInput): PlanResult {
       return null;
     }
     const label = HISTORY_LABELS[change.field];
-    const userEdited = (input.history.get(actionId) ?? []).some((h) => h.split(" · user · ")[1]?.includes(`${label}:`));
+    const userEdited = (input.history.get(actionId) ?? []).some((h) => isEditOf(h, "user", label));
     const ours = input.applyLog.some(
       (e) => e.legId === change.legId && e.field === change.field && same(change.field, e.value, change.summ),
     );
@@ -720,7 +728,7 @@ export function makePlan(input: PlanInput): PlanResult {
       return null;
     }
     const history = input.history.get(base.actionId) ?? [];
-    const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
+    const count = (who: string) => history.filter((h) => isEditOf(h, who, "Price")).length;
     const users = count("user");
     const own = lastPriceLine(base.legId);
     // A set price is in the currency Summ shows, so it can be told by its own value when no result was logged
@@ -866,7 +874,7 @@ export function makePlan(input: PlanInput): PlanResult {
     const desired = change ? null : value / quoteAmount;
     if (!equal && !decided) {
       const history = input.history.get(quote.actionId) ?? [];
-      const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
+      const count = (who: string) => history.filter((h) => isEditOf(h, who, "Price")).length;
       const actionLegs = new Set((legsByAction.get(quote.actionId) ?? [quote]).map((l) => l.legId));
       const lines = input.applyLog.filter((e) => e.intent && e.field === "price" && actionLegs.has(e.legId)).length;
       const own = lastPriceLine(quote.legId);
@@ -1175,11 +1183,13 @@ export function makePlan(input: PlanInput): PlanResult {
     const chain = summBlockchain(row.blockchain);
     if (row.blockchain && !chain) unmappedChains.add(row.blockchain);
     // A sell paying its fee in the asset sold is held by Summ with the fee added to the amount (the fee leg is
-    // 'nettedOff'), so that gross amount matches too
+    // 'nettedOff'), so that gross amount matches too. A merge makes a sell of a row of another type (bridge-trade-out)
     const amount = Number(row.baseAmount);
     const gross =
       amount +
-      (type.trade === "sell" && hasFee(row) && sameCurrency(row.feeCurrency, row.baseCurrency)
+      ((type.trade === "sell" || base.trade === "sell") &&
+      hasFee(row) &&
+      sameCurrency(row.feeCurrency, row.baseCurrency)
         ? Number(row.feeAmount)
         : 0);
     const changes = [

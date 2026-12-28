@@ -457,7 +457,8 @@ THORChain's 8 decimals, while Summ's own imports hold e.g. ETH gas in full.
 A `sell` row whose fee is in the asset sold is held by Summ with the fee
 added to the sold amount (its fee leg is marked `nettedOff`), so that gross
 amount matches the row too. Other types (e.g. `bridge-trade-out`) keep the
-row's amount.
+row's amount, until a merge in Summ makes the leg a `sell`: then the gross
+amount matches as well.
 
 ## Prices
 
@@ -859,7 +860,9 @@ records it (same leg, field and value), and drift otherwise. The history is
 per action, in the web app's labels (`Category`, `Quantity`, `From`, ...),
 so a difference counts as drift when its action's history has a `user`
 change of that field's label: an edit of another leg in the same action
-(e.g. the other side of a transfer) can make it drift too. `plan`
+(e.g. the other side of a transfer) can make it drift too. One edit that
+changes the field on several legs, as a merge does, names each leg
+(`Category on Cross Chain Buy: ...`) and counts the same. `plan`
 records each one it has not seen before in `overrides.json` in the state
 dir: row `ID`, field, the run's value, the user's value, when it was seen,
 and a `reason` for the user to fill in, and `retainUserEdit`: the user's
