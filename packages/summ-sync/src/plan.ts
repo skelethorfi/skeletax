@@ -1444,7 +1444,7 @@ export function makePlan(input: PlanInput): PlanResult {
   function depositLeg(row: Row): Leg | string {
     let leg: Leg | undefined;
     if (isManaged(row, managedChains)) {
-      if (toUpload.includes(row)) return "is uploaded first";
+      if (toUpload.includes(row)) return "is not in Summ yet";
       const shape = shapeOf(row, matched.get(row.id) ?? []);
       leg = typeof shape === "string" ? undefined : shape.base;
     } else {
@@ -2260,7 +2260,9 @@ export function makePlan(input: PlanInput): PlanResult {
     else if (typeof found === "string") note(`keeps the price it has in Summ: ${found}`);
   }
   if (left.length)
-    plan.notes.push(`collateralWithdrawalCostBase: no price is set for ${left.join(", ")}: ${collateralLeft}`);
+    plan.notes.push(
+      `collateralWithdrawalCostBase: the value when deposited is not used for ${left.join(", ")}: ${collateralLeft}`,
+    );
   // Not set, the choice is made for the user, so the plan says so. A loan ended by its claim has its deposits' value
   // from the run already
   if (config.collateralWithdrawalCostBase === null && !input.collateralAsNonTaxable) {
@@ -2273,7 +2275,7 @@ export function makePlan(input: PlanInput): PlanResult {
     );
     if (back.length)
       plan.notes.push(
-        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Its cost base in Summ is the market value of the day it came back, so its rise or fall while deposited is in no gain. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" keeps it as it is, without this note. Ask an adviser which applies to you`,
+        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Unless it was given a price of its own, its cost base in Summ is the market value of the day it came back, so its rise or fall while deposited is in no gain${input.collateralAsNonTaxable === undefined ? " (if Summ's own tax setting does not treat collateral as non-taxable, which this snapshot does not hold: pull again)" : ""}. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" changes nothing in the plan but this note. Ask an adviser which applies to you`,
       );
   }
 

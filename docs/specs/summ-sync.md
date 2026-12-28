@@ -650,9 +650,8 @@ a repaid loan (not one ended by its claim, held, with a `setPrices` line, or out
 There is no such setting for the deposit, as Summ has its own: one tax setting, `collateralAsNonTaxable`,
 for all collateral, in and out. Off, a deposit is a disposal at its value that day, which is the cost
 base this section carries over. On, it is no disposal, and that value is not the cost of what comes back.
-Pull reads it (`get_tax_settings`) into the snapshot. When it is on, plan leaves the price of collateral
-paid back alone, with a note if `"deposit-value"` is set. What Summ does then with a price already set is not
-known. A snapshot that lacks it (an older one, or pull could not read it, which is a warning) leaves
+Pull reads it (`get_tax_settings`) into the snapshot. When it is on, `"deposit-value"` leaves the price of
+collateral paid back alone, with a note. What Summ does then with a price already set is not known. A snapshot that lacks it (an older one, or pull could not read it, which is a warning) leaves
 the price alone too, and the note asks for a new pull.
 
 The price of a `collateral-withdrawal` row, per unit, is
@@ -679,7 +678,7 @@ The row keeps the price it has, with a note saying why, while the deposits give 
 - Over 10% of them did not come back, more than THORChain keeps of all but a very small loan: a
   repayment between them is missing from the run (one paid to a THORName has no collateral row), and some are another loan's.
   A smaller loan than that goes unseen, so check the deposits `plan.md` lists.
-- A deposit is uploaded first, has a price edit of its own to wait for (planned or held), is not
+- A deposit is not in Summ yet, has a price edit of its own to wait for (planned or held), is not
   matched to just one leg, or has no price in Summ.
 
 A row that is uploaded first, or has no leg, has a note too. A held row is under Held. A `setPrices` line

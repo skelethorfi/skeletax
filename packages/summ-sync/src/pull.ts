@@ -15,6 +15,7 @@ import { McpClient } from "./mcp.ts";
 import { writeChanges } from "./changes.ts";
 import { chainTxid, CORRECTED_IDS, MISIDENTIFIED_IDS, matchesOwnLegs } from "./plan.ts";
 import {
+  FormatChanged,
   isLegAbsent,
   type ListedAction,
   parseActions,
@@ -256,7 +257,11 @@ async function collateralSetting(client: Client): Promise<{ collateralAsNonTaxab
   try {
     return { collateralAsNonTaxable: parseCollateralAsNonTaxable(await client.callTool("get_tax_settings", {})) };
   } catch (e) {
-    console.warn(`WARN: could not read Summ's setting for collateral: ${(e as Error).message}`);
+    const why =
+      e instanceof FormatChanged ? "its answer has changed, so summ-sync needs an update" : (e as Error).message;
+    console.warn(
+      `WARN: could not read Summ's tax setting for collateral (${why}). The pull goes on, but a plan from it does not use collateralWithdrawalCostBase "deposit-value"`,
+    );
     return {};
   }
 }

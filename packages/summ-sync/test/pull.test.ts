@@ -125,7 +125,10 @@ test("the snapshot holds Summ's own setting for collateral; one that cannot be r
     const warn = t.mock.method(console, "warn", () => {});
     summ.state.settings = '{ "collateral": "taxed" }';
     assert.equal(await held(), undefined);
-    assert.match(String(warn.mock.calls[0].arguments[0]), /could not read Summ's setting for collateral/);
+    const said = String(warn.mock.calls[0].arguments[0]);
+    assert.match(said, /could not read Summ's tax setting for collateral \(its answer has changed.*The pull goes on/);
+    // The user's tax settings are not printed
+    assert.ok(!said.includes("taxed"));
   }));
 
 test("takenAt is when the pull started, so a write during it counts as after it", () =>

@@ -4691,12 +4691,16 @@ test("collateral paid back: a deposit the sync uploaded gives its price", () => 
     source: "csv-source",
   };
   assert.deepEqual(loanPrices(loanPlan([{ row: r, leg }, back])), [[back.row.id, 900, 100, true]]);
+  // Another edit of it does not touch its price
+  const moved = loanPlan([{ row: r, leg: { ...leg, to: "elsewhere" } }, back]);
+  assert.deepEqual(loanPrices(moved), [[back.row.id, 900, 100, true]]);
+  assert.equal(moved.edit.length, 1);
   // Its own price changes in this plan, or it is not in Summ yet: the next plan sets the withdrawal's
   const priced = { ...r, referencePrice: "60", referencePriceCurrency: "USD" };
   const first = loanPlan([{ row: priced, leg }, back]);
   assert.deepEqual(loanPrices(first), [[r.id, 100, 60, undefined]]);
   assert.match(first.notes.join(), /keeps the price it has in Summ: its deposit \S+ has a price edit of its own/);
-  assert.match(loanPlan([{ row: r }, back]).notes.join(), /its deposit \S+ is uploaded first/);
+  assert.match(loanPlan([{ row: r }, back]).notes.join(), /its deposit \S+ is not in Summ yet/);
 });
 
 test("collateral paid back: setPrices, an override and a price edited in Summ go before it", () => {
@@ -4760,6 +4764,9 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
     ],
     [[collateral("deposit", 1, 2, 100), collateral("withdrawal", 3, 1, 900, 4), back], /far more than the 1 paid back/],
     [[collateral("deposit", 1, 1, null), back], /has no price in Summ/],
+    // In the same second as this repayment, or as the one before
+    [[collateral("deposit", 3, 1, 100, 5), back], /are 0 BTC, less than the 1 paid back/],
+    [[collateral("withdrawal", 2, 1, 900, 7), collateral("deposit", 2, 1, 100, 8), back], /are 0 BTC, less than the 1/],
   ];
   for (const [parts, why] of cases) {
     // A price given before stays too: it is not taken for one the setting no longer gives
@@ -4770,6 +4777,11 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
       assert.ok(!p.report.some((x) => x.kind === "price-blank"));
     }
   }
+  // Two rows on one leg: whose price it is cannot be told
+  const twin = { row: { ...deposit.row, id: deposit.row.id.replace(/.$/, "9") } };
+  const shared = loanPlan([deposit, twin, collateral("withdrawal", 3, 2, 900)]);
+  assert.deepEqual(loanPrices(shared), []);
+  assert.match(shared.notes.join(), /its deposit \S+ is not matched to just one leg in Summ; its deposit/);
   // A withdrawal with no leg has no price to keep
   assert.match(loanPlan([deposit, { row: back.row }]).notes.join(), /has no one leg of its own in Summ, so its price/);
   // Nor has one uploaded first, and the next plan would set none
@@ -4813,6 +4825,12 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
 test("collateral paid back: what THORChain keeps of it is no missing repayment", () => {
   const parts = [collateral("deposit", 1, 1, 90), collateral("withdrawal", 3, 0.9, 900)];
   assert.deepEqual(loanPrices(loanPlan(parts)), [[parts[1].row.id, 900, 100, true]]);
+  // The price is kept to 12 digits, and a sum short by the last digit of a float is no missing deposit
+  assert.deepEqual(loanPrices(loanPlan([collateral("deposit", 1, 1, 100), collateral("withdrawal", 3, 0.93, 900)])), [
+    [parts[1].row.id, 900, 107.52688172, true],
+  ]);
+  const floats = [collateral("deposit", 1, 0.7, 100), collateral("deposit", 2, 0.1, 100)];
+  assert.equal(loanPrices(loanPlan([...floats, collateral("withdrawal", 3, 0.8, 900)])).length, 1);
   const more = loanPlan([parts[0], collateral("withdrawal", 3, 0.89, 900)]);
   assert.deepEqual(loanPrices(more), []);
   assert.match(more.notes.join(), /are 1 BTC, far more than the 0.89 paid back/);
@@ -4824,6 +4842,14 @@ test("collateral paid back: a filed row is an amendment, and a scope takes only 
   assert.deepEqual(
     filed.categorise.map((e) => [e.id, e.filed]),
     [[parts[1].row.id, true]],
+  );
+  // A managed leg's edit too
+  const managed = loanPlan([collateral("deposit", 1, 2, 100), claimEnd(75)], {
+    config: { ...DEPOSITED, filedBefore: "2030-07-01" },
+  });
+  assert.deepEqual(
+    managed.edit.map((e) => e.filed),
+    [true],
   );
   const only = (id: string, rows = parts) => loanPlan(rows, { scope: [id] });
   assert.equal(loanPrices(only(parts[1].row.id)).length, 1);
@@ -4848,6 +4874,9 @@ test("collateral paid back: not set, a plan with a repaid loan says what the cho
     assert.equal(asks(p).length, 1);
     assert.ok(asks(p)[0].includes(back.id));
   }
+  // What Summ makes of it is said only as far as the snapshot tells
+  assert.doesNotMatch(asks(unset())[0], /pull again/);
+  assert.match(asks(unset({ collateralAsNonTaxable: undefined }))[0], /which this snapshot does not hold: pull again/);
   // Either choice answers it; market value plans nothing
   const market = unset({ config: { ...CONFIG, collateralWithdrawalCostBase: "market-value" } });
   assert.ok(empty(market));
@@ -4882,9 +4911,47 @@ test("collateral paid back: its price is left alone when Summ's own setting is o
     }
     // A price the user set is still theirs to set
     const config = { ...DEPOSITED, setPrices: [{ id: back.row.id, price: 400, reason: "agreed price" }] };
-    assert.deepEqual(loanPrices(loanPlan([deposit, back], { config, collateralAsNonTaxable })), [
-      [back.row.id, 900, 400, true],
-    ]);
+    const own = loanPlan([deposit, back], { config, collateralAsNonTaxable });
+    assert.deepEqual(loanPrices(own), [[back.row.id, 900, 400, true]]);
+    assert.deepEqual(own.notes, []);
+  }
+});
+
+test("collateral paid back: the plan goes by the setting its snapshot holds", () => {
+  for (const [collateralAsNonTaxable, why] of [
+    [false, /is uploaded first, and its deposits give it no price/],
+    [true, /Summ's own tax setting treats collateral as non-taxable/],
+    [undefined, /the snapshot does not hold Summ's own tax setting/],
+  ] as const) {
+    const state = mkdtempSync(join(tmpdir(), "summ-sync-"));
+    const config = { managedSources: ["csv-source"], collateralWithdrawalCostBase: "deposit-value" };
+    writeFileSync(join(state, "summ-sync.json"), JSON.stringify(config));
+    const run = mkdtempSync(join(tmpdir(), "summ-sync-run-"));
+    mkdirSync(join(run, "csv"));
+    const header =
+      "Timestamp (UTC),Type,Base Currency,Base Amount,Quote Currency (Optional),Quote Amount (Optional),Fee Currency (Optional),Fee Amount (Optional),From (Optional),To (Optional),Blockchain (Optional),ID (Optional),Description (Optional)";
+    const { row: r } = claimEnd(null);
+    writeFileSync(
+      join(run, "csv", "2030-01-01_2030-12-31_THOR_abc_Wallet.csv"),
+      `${header}\n${r.timestamp},${r.type},BTC,2,,,,,${r.from},${r.to},THORChain,${r.id},${r.description}\n`,
+    );
+    const file = join(state, "snapshots", "2030-12-31T00-00-00.json");
+    writeSnapshot(file, {
+      version: 2,
+      takenAt: "",
+      total: 0,
+      run: resolve(run),
+      range: null,
+      managedSources: ["csv-source"],
+      managedChains: DEFAULTS.managedChains,
+      actions: [],
+      ...(collateralAsNonTaxable === undefined ? {} : { collateralAsNonTaxable }),
+    });
+    writeFileSync(file.replace(".json", ".details.jsonl"), "{}\n");
+    const { notes } = JSON.parse(readFileSync(join(writePlan(state, run), "plan.json"), "utf8"));
+    const own = notes.filter((n: string) => n.startsWith("collateralWithdrawalCostBase"));
+    assert.equal(own.length, 1);
+    assert.match(own[0], why);
   }
 });
 
