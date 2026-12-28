@@ -4413,7 +4413,7 @@ test("set price: once removed from a row the run gives no price, the plan report
     );
     assert.match(
       p.report[0].detail,
-      /still holds 100 \(local currency\), a price setPrices or collateralAtDepositValue gave before/,
+      /still holds 100 \(local currency\), a price setPrices or collateralWithdrawalCostBase gave before/,
     );
   }
   const reset = pricedLegs(r).map((l) => ({ ...l, legId: legs[0].legId }));
@@ -4533,9 +4533,9 @@ test("set price: plan.md lists it apart from the reference prices, in local curr
   );
 });
 
-// ---- collateralAtDepositValue: collateral paid back at its value when deposited (spec: Prices)
+// ---- collateralWithdrawalCostBase: collateral paid back at its value when deposited (spec: Prices)
 const LOANS: RunFile[] = FILES.map((f) => ({ ...f, period: { from: "2030-01-01", to: "2030-12-31" } }));
-const DEPOSITED: Config = { ...CONFIG, collateralAtDepositValue: true };
+const DEPOSITED: Config = { ...CONFIG, collateralWithdrawalCostBase: "deposit-value" };
 /** A collateral row of a loan, on the 1st of a month of 2030, and Summ's own leg of it. */
 function collateral(kind: "deposit" | "withdrawal", month: number, amount: number, price: number | null, n = month) {
   const out = kind === "deposit";
@@ -4570,6 +4570,7 @@ const loanPlan = (parts: { row: Row; leg?: Leg }[], over: Partial<PlanInput> = {
     rows: parts.map((p) => p.row),
     legs: parts.flatMap((p) => (p.leg ? [p.leg] : [])),
     config: DEPOSITED,
+    collateralAsNonTaxable: false,
     ...over,
   }).plan;
 const loanPrices = (p: ReturnType<typeof loanPlan>) =>
@@ -4776,7 +4777,7 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
   assert.match(up.notes.join(), /is uploaded first, and its deposits give it no price: .* 0 BTC, less than the 2/);
   // Beside a manual entry, with nothing held back: not under Held, so it has its note
   const manual = ownLeg({ actionId: back.leg.actionId, side: "incoming", id: "m", importType: "manual" });
-  const beside = plan({ files: LOANS, rows: [back.row], legs: [back.leg, manual], config: DEPOSITED }).plan;
+  const beside = loanPlan([back], { legs: [back.leg, manual] });
   assert.deepEqual(beside.held, []);
   assert.match(beside.notes.join(), /keeps the price it has in Summ/);
   // An override to decide is still listed, while Summ shows the price it was made on
@@ -4806,7 +4807,7 @@ test("collateral paid back: keeps its price, and a note says why, when its depos
   assert.ok(empty(at("no")));
   // A held row is listed under Held
   const config = { ...DEPOSITED, hold: [{ id: back.row.id, reason: "pending" }] };
-  assert.ok(!loanPlan([back], { config }).notes.some((n) => n.startsWith("collateralAtDepositValue")));
+  assert.ok(!loanPlan([back], { config }).notes.some((n) => n.startsWith("collateralWithdrawalCostBase")));
 });
 
 test("collateral paid back: what THORChain keeps of it is no missing repayment", () => {
@@ -4831,8 +4832,60 @@ test("collateral paid back: a filed row is an amendment, and a scope takes only 
   assert.ok(
     !only(parts[0].row.id, [parts[0], collateral("withdrawal", 3, 2, 900)])
       .notes.join()
-      .includes("AtDeposit"),
+      .includes("collateralWithdrawalCostBase"),
   );
+});
+
+test("collateral paid back: not set, a plan with a repaid loan says what the choice is", () => {
+  const parts = [collateral("deposit", 1, 1, 100), collateral("withdrawal", 3, 1, 900)];
+  const back = parts[1].row;
+  const unset = (over: Partial<PlanInput> = {}, rows: { row: Row; leg?: Leg }[] = parts) =>
+    loanPlan(rows, { config: CONFIG, ...over });
+  const asks = (p: ReturnType<typeof loanPlan>) => p.notes.filter((n) => n.includes("is not set in summ-sync.json"));
+  // It plans nothing by itself, and a snapshot without Summ's setting asks too
+  for (const p of [unset(), unset({ collateralAsNonTaxable: undefined })]) {
+    assert.ok(empty(p));
+    assert.equal(asks(p).length, 1);
+    assert.ok(asks(p)[0].includes(back.id));
+  }
+  // Either choice answers it; market value plans nothing
+  const market = unset({ config: { ...CONFIG, collateralWithdrawalCostBase: "market-value" } });
+  assert.ok(empty(market));
+  assert.deepEqual(market.notes, []);
+  assert.deepEqual(asks(loanPlan(parts)), []);
+  // Nothing to choose: Summ's own setting is on, or no loan was repaid (a claim's end has its value from the run)
+  assert.deepEqual(asks(unset({ collateralAsNonTaxable: true })), []);
+  assert.deepEqual(asks(unset({}, [parts[0]])), []);
+  assert.deepEqual(asks(unset({}, [collateral("deposit", 1, 2, 100), claimEnd(75)])), []);
+  // Nor for a row with a price of its own, held, or out of the scope
+  const setPrices = [{ id: back.id, price: 900, reason: "agreed price" }];
+  assert.deepEqual(asks(unset({ config: { ...CONFIG, setPrices } })), []);
+  assert.deepEqual(asks(unset({ config: { ...CONFIG, hold: [{ id: back.id, reason: "pending" }] } })), []);
+  assert.deepEqual(asks(unset({ scope: [parts[0].row.id] })), []);
+});
+
+test("collateral paid back: its price is left alone when Summ's own setting is on, or not known", () => {
+  const deposit = collateral("deposit", 1, 1, 100);
+  const back = collateral("withdrawal", 3, 1, 900);
+  for (const [collateralAsNonTaxable, why] of [
+    [true, /Summ's own tax setting treats collateral as non-taxable/],
+    [undefined, /the snapshot does not hold Summ's own tax setting for collateral.*pull again/],
+  ] as const) {
+    // A price given before stays too, and one note says why for every row
+    for (const applyLog of [[], localLine(back.leg.legId, 900, 900)]) {
+      const p = loanPlan([deposit, back, { row: claimEnd(null).row }], { collateralAsNonTaxable, applyLog });
+      assert.deepEqual(loanPrices(p), []);
+      assert.deepEqual(p.report, []);
+      assert.equal(p.notes.length, 1);
+      assert.match(p.notes[0], why);
+      assert.ok(p.notes[0].includes(back.row.id));
+    }
+    // A price the user set is still theirs to set
+    const config = { ...DEPOSITED, setPrices: [{ id: back.row.id, price: 400, reason: "agreed price" }] };
+    assert.deepEqual(loanPrices(loanPlan([deposit, back], { config, collateralAsNonTaxable })), [
+      [back.row.id, 900, 400, true],
+    ]);
+  }
 });
 
 test("collateral paid back: plan.md lists it with its deposits, apart from the set prices", () => {

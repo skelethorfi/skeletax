@@ -54,6 +54,8 @@ export interface PlanInput {
   scope?: string[];
   /** The records the run could not map (readUnmapped); null for a run made before unmapped.json. */
   unmapped?: Unmapped[] | null;
+  /** Summ's own setting for a loan's collateral; absent when the snapshot does not hold it. */
+  collateralAsNonTaxable?: boolean;
 }
 
 export interface Change {
@@ -64,7 +66,7 @@ export interface Change {
   desired: Value;
   /** A price in the Summ account's local currency (setPrices, or `deposits`); without it, a price is in USD. */
   local?: true;
-  /** What the price of collateral paid back comes from (collateralAtDepositValue): its deposits, at Summ's prices. */
+  /** What the price of collateral paid back comes from (collateralWithdrawalCostBase): its deposits, at Summ's prices. */
   deposits?: CollateralDeposit[];
 }
 
@@ -646,7 +648,7 @@ export function makePlan(input: PlanInput): PlanResult {
   const setPrices = new Map(config.setPrices.map((s) => [s.id, s.price]));
   // The rows whose set price was compared with a leg's
   const setPriceSeen = new Set<string>();
-  // The price of each row of collateral paid back, or why it has none (collateralAtDepositValue); filled once every
+  // The price of each row of collateral paid back, or why it has none (collateralWithdrawalCostBase); filled once every
   // row has its leg
   const collateral = new Map<string, { price: number; deposits: CollateralDeposit[] } | string>();
   // The rows of collateral paid back that have a leg to price
@@ -762,7 +764,7 @@ export function makePlan(input: PlanInput): PlanResult {
           filed: isFiled(row.timestamp),
           id: row.id,
           legIds: [base.legId],
-          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices or collateralAtDepositValue gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
+          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices or collateralWithdrawalCostBase gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
         });
       else if (recorded !== null)
         plan.report.push({
@@ -1099,7 +1101,17 @@ export function makePlan(input: PlanInput): PlanResult {
   const toUpload: Row[] = [];
   // Collateral paid back whose price waits for its deposits' legs, some of which are Summ's own
   const isPaidBack = (row: Row) =>
-    config.collateralAtDepositValue && row.type === "collateral-withdrawal" && !setPrices.has(row.id);
+    config.collateralWithdrawalCostBase === "deposit-value" &&
+    row.type === "collateral-withdrawal" &&
+    !setPrices.has(row.id);
+  // Why no collateral paid back is priced at its deposits: with Summ's own setting on, the deposit is no sale at that
+  // value, so it is not the cost of what comes back
+  const collateralLeft =
+    input.collateralAsNonTaxable === false
+      ? null
+      : input.collateralAsNonTaxable
+        ? "Summ's own tax setting treats collateral as non-taxable, so its deposit is no sale at the value of that day"
+        : "the snapshot does not hold Summ's own tax setting for collateral, which decides whether a deposit is a sale: pull again";
   const pricedLater: [Row, Leg][] = [];
   /** The currencies a remade row changes: a leg's name in Summ, and the row's. */
   const renames: { id: string; from: string; to: string }[] = [];
@@ -1449,7 +1461,7 @@ export function makePlan(input: PlanInput): PlanResult {
     if (edited) return "has a price edit of its own to wait for";
     return price ? leg : "has no price in Summ";
   }
-  if (config.collateralAtDepositValue) {
+  if (config.collateralWithdrawalCostBase === "deposit-value") {
     // What THORChain keeps of the collateral (outbound fee, slip) is less than this share, but for a very small loan:
     // with more left over, a deposit is probably another loan's, whose repayment the run lacks
     const MOST_KEPT = 0.1;
@@ -1464,6 +1476,10 @@ export function makePlan(input: PlanInput): PlanResult {
     const deposits = ofLoans("collateral-deposit", "from");
     const withdrawals = ofLoans("collateral-withdrawal", "to");
     for (const { row, loan, time } of withdrawals.filter((w) => isPaidBack(w.row))) {
+      if (collateralLeft) {
+        collateral.set(row.id, collateralLeft);
+        continue;
+      }
       // A wallet has one loan per collateral: a deposit adds to it, and paying collateral back closes it
       const closed = Math.max(
         -Infinity,
@@ -2225,9 +2241,15 @@ export function makePlan(input: PlanInput): PlanResult {
   }
 
   const heldIds = new Set(plan.held.map((h) => h.id));
+  const noted = (row: Row) => !heldIds.has(row.id) && (!input.scope || scopeMatch(input.scope, row));
+  const left: string[] = [];
   for (const [id, found] of collateral) {
-    if (heldIds.has(id) || (input.scope && !scopeMatch(input.scope, runRows.get(id) as Row))) continue;
-    const note = (text: string) => plan.notes.push(`collateralAtDepositValue: row ${id} ${text}`);
+    if (!noted(runRows.get(id) as Row)) continue;
+    if (found === collateralLeft) {
+      left.push(id);
+      continue;
+    }
+    const note = (text: string) => plan.notes.push(`collateralWithdrawalCostBase: row ${id} ${text}`);
     if (uploading.has(id))
       note(
         typeof found === "string"
@@ -2236,6 +2258,23 @@ export function makePlan(input: PlanInput): PlanResult {
       );
     else if (!collateralSeen.has(id)) note("has no one leg of its own in Summ, so its price is not set (see Report)");
     else if (typeof found === "string") note(`keeps the price it has in Summ: ${found}`);
+  }
+  if (left.length)
+    plan.notes.push(`collateralWithdrawalCostBase: no price is set for ${left.join(", ")}: ${collateralLeft}`);
+  // Not set, the choice is made for the user, so the plan says so. A loan ended by its claim has its deposits' value
+  // from the run already
+  if (config.collateralWithdrawalCostBase === null && !input.collateralAsNonTaxable) {
+    const back = rows.filter(
+      (r) =>
+        r.type === "collateral-withdrawal" &&
+        roleOf(r.id) !== "loan-end-collateral" &&
+        !setPrices.has(r.id) &&
+        noted(r),
+    );
+    if (back.length)
+      plan.notes.push(
+        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Its cost base in Summ is the market value of the day it came back, so its rise or fall while deposited is in no gain. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" keeps it as it is, without this note. Ask an adviser which applies to you`,
+      );
   }
 
   if (input.scope) narrow(plan, input.scope, rows, legsOf, eventOf);

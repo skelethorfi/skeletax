@@ -221,12 +221,15 @@ optional:
   goes before the run's price and before any price edited in Summ. Remove the
   line to have the run's price put back; a row the run gives no price keeps
   the set one, and the plan reports it.
-- `collateralAtDepositValue`: `true` prices the collateral a THORChain loan
-  paid back at what it was worth in Summ when it was deposited, not at the
-  market price of the day it came back. Default `false`. Use it when your
-  treatment does not tax the rise when the collateral comes back: it then stays
-  in the gain of a later sale. Ask an adviser which treatment applies to you.
-  A `setPrices` line for the row, or a price you edited in Summ, goes before it.
+- `collateralWithdrawalCostBase`: the cost base of the collateral a THORChain
+  loan paid back. `"deposit-value"` is what it was worth in Summ when it was
+  deposited, so its rise or fall while deposited is in the gain of a later sale.
+  `"market-value"` is Summ's market price of the day it came back, so that rise
+  or fall is in no gain. Until you set it, the plan does as for
+  `"market-value"`, and a note says so when the run has a repaid loan. Ask an
+  adviser which treatment applies to you. A `setPrices` line for the row, or a
+  price you edited in Summ, goes before it. When Summ's own tax setting treats
+  collateral as non-taxable, the plan leaves the price alone.
 
 ## Tests
 

@@ -495,6 +495,7 @@ export function writePlan(
     now,
     scope,
     unmapped: readUnmapped(runDir),
+    collateralAsNonTaxable: pulled.collateralAsNonTaxable,
   });
 
   // A leg dated outside the range is not in the snapshot, so a row could look missing, or a tx's other copy go unseen.

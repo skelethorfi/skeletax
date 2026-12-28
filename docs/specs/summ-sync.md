@@ -11,8 +11,8 @@ the one the source data gives. Summ still computes every gain. The fiat
 values the sync writes are a row's USD reference price, on a managed row or
 on an import's leg of a swap, on a sell whose quote Summ cannot price the
 buy leg's local price that gives it the sell's value, a price the user set
-for a row in `setPrices`, and with `collateralAtDepositValue` the value of a
-loan's collateral when deposited (Prices below). They move the proceeds, cost base or
+for a row in `setPrices`, and with `collateralWithdrawalCostBase` at
+`"deposit-value"` the value of a loan's collateral when deposited (Prices below). They move the proceeds, cost base or
 income of that row.
 
 ## Two kinds of rows
@@ -172,7 +172,7 @@ pull over a day old, or older than a write apply logged, starts afresh.
 
 **Snapshot file.** Named by the time it finished, so the latest is the last to
 finish. `version: 2`, `takenAt` (when the pull started, so a write during
-it counts as after it), the counts, `run`, `range`, `rounds`, then one entry per
+it counts as after it), the counts, `run`, `range`, `rounds`, Summ's `collateralAsNonTaxable`, then one entry per
 listed action: `id`, `txHash`, `category`, `tags`, and `detail: true` for the actions
 the plan needs. It is written whole, last. It is written only when the pull
 **settled**: a round had nothing left to read and listed exactly what the round
@@ -287,8 +287,8 @@ patched: after an apply, pull again.
   older exporter) goes on with a warning from `pull` and a note in the plan.
 - `setPrices`: prices the user has decided on, in place of the run's (Prices,
   Set prices).
-- `collateralAtDepositValue` (default `false`): price collateral paid back at
-  its value when deposited (Prices, Collateral paid back).
+- `collateralWithdrawalCostBase` (`"deposit-value"` or `"market-value"`, default not set): the cost base of
+  collateral a loan paid back (Prices, Collateral paid back).
 
 ## Matching
 
@@ -637,11 +637,23 @@ day, and the withdrawal brings it back with a cost base of its own (`loans.md`).
 of the day it comes back, its rise while deposited is in the new cost base, and in no gain.
 A loan ended by its TCY claim already has its deposits' value, in USD: there the setting only takes out the exchange rate's move since the deposits. With
 
-    "collateralAtDepositValue": true
+    "collateralWithdrawalCostBase": "deposit-value"
 
 the withdrawal's cost base is what the collateral was worth when deposited, so the rise (or fall) is
-in the gain of its next disposal. It moves no proceeds, income or fee of the loan's own rows. It is
-off by default: it is a treatment for the user to choose, not one read on-chain.
+in the gain of its next disposal. It moves no proceeds, income or fee of the loan's own rows. With
+`"market-value"` nothing is set, and Summ's market price stays (the run's, for a loan ended by its claim).
+
+It is a treatment for the user to choose, not one read on-chain. So until it is set, the plan does as
+for `"market-value"`, and has a note with both choices when the run has a `collateral-withdrawal` row of
+a repaid loan (not one ended by its claim, held, with a `setPrices` line, or out of the scope).
+
+There is no such setting for the deposit, as Summ has its own: one tax setting, `collateralAsNonTaxable`,
+for all collateral, in and out. Off, a deposit is a disposal at its value that day, which is the cost
+base this section carries over. On, it is no disposal, and that value is not the cost of what comes back.
+Pull reads it (`get_tax_settings`) into the snapshot. When it is on, plan leaves the price of collateral
+paid back alone, with a note if `"deposit-value"` is set. What Summ does then with a price already set is not
+known. A snapshot that lacks it (an older one, or pull could not read it, which is a warning) leaves
+the price alone too, and the note asks for a new pull.
 
 The price of a `collateral-withdrawal` row, per unit, is
 
@@ -674,7 +686,7 @@ A row that is uploaded first, or has no leg, has a note too. A held row is under
 gives the price where the deposits cannot.
 
 `plan.md` lists these edits in a section of their own, with each deposit, its amount, price and
-value. Once the setting is off, the price goes back as a removed set price's does (above).
+value. Once the setting is no longer `"deposit-value"`, the price goes back as a removed set price's does (above).
 
 `plan.md` lists price edits apart from the other edits, an import's leg marked so, largest leg value
 first, each with Summ's price, the USD price and the rate between them
