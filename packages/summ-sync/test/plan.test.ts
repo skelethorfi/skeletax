@@ -79,6 +79,7 @@ function legsOf(r: Row, over: Partial<Leg> = {}, actionId = "action1"): Leg[] {
     send: ["outgoing", "withdrawal"],
     receive: ["incoming", "deposit"],
     sell: ["outgoing", "sell"],
+    "bridge-trade-out": ["outgoing", "bridgeTradeOut"],
     staking: ["incoming", "staking"],
     lost: ["outgoing", "lost"],
     "receive-lp-token": ["incoming", "receivingLiquidityProviderToken"],
@@ -693,6 +694,66 @@ test("a field the user changed in Summ is captured as an override and kept", () 
     [["run-changed", "deposit"]],
   );
   assert.deepEqual(moved.plan.edit, []);
+});
+
+test("a merge in Summ is kept: its history names each leg, and the sell it makes holds the fee in its amount", () => {
+  const r = row({ type: "bridge-trade-out", baseAmount: "10", feeCurrency: "RUNE", feeAmount: "1" });
+  const merged = (quantity: number) =>
+    legsOf(r).map((l) => (l.trade === "fee" ? l : { ...l, trade: "sell", quantity }));
+  const line =
+    "2 Jan 2030 · user · Category on Cross Chain Buy: Cross Chain Buy → Buy, Category on Cross Chain Sell: Cross Chain Sell → Sell";
+  const history = new Map([["action1", [line]]]);
+  const { plan: p } = plan({ rows: [r], legs: merged(11), history });
+  assert.deepEqual(p.edit, []);
+  assert.deepEqual(
+    p.overridden.map((o) => [o.kind, o.override.field, o.override.run, o.override.summ]),
+    [["captured", "trade", "bridgeTradeOut", "sell"]],
+  );
+  // Another amount is still an edit, to the row's own
+  assert.deepEqual(
+    plan({ rows: [r], legs: merged(12), history }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
+    [["quantity", 10]],
+  );
+  // Not merged: Summ holds the row's amount, so the gross one is an edit
+  const apart = legsOf(r).map((l) => (l.trade === "fee" ? l : { ...l, quantity: 11 }));
+  assert.deepEqual(
+    plan({ rows: [r], legs: apart }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
+    [["quantity", 10]],
+  );
+  // A line about another field, or not the user's, is no edit of the type, nor is a comment that names it
+  for (const other of [
+    line.replaceAll("Category", "Price"),
+    line.replaceAll("Category", "Subcategory"),
+    line.replace("· user ·", "· rule ·"),
+    "2 Jan 2030 · user · Comment: old → Category on hold: new",
+  ]) {
+    const edited = plan({ rows: [r], legs: merged(11), history: new Map([["action1", [other]]]) }).plan;
+    assert.deepEqual(
+      edited.edit[0].changes.map((c) => [c.field, c.desired]),
+      [
+        ["trade", "bridgeTradeOut"],
+        ["quantity", 10],
+      ],
+    );
+  }
+  // The type set back: the row's own amount is compared again
+  const overrides = p.overridden.map((o) => ({ ...o.override, retainUserEdit: "no" as const }));
+  assert.deepEqual(
+    plan({ rows: [r], legs: merged(11), history, overrides }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
+    [
+      ["trade", "bridgeTradeOut"],
+      ["quantity", 10],
+    ],
+  );
+});
+
+test("a sell row's gross amount matches whatever type its leg has in Summ", () => {
+  const r = row({ type: "sell", baseAmount: "10", feeCurrency: "RUNE", feeAmount: "1" });
+  const legs = legsOf(r).map((l) => (l.trade === "fee" ? l : { ...l, trade: "bridgeTradeOut", quantity: 11 }));
+  assert.deepEqual(
+    plan({ rows: [r], legs }).plan.edit[0].changes.map((c) => [c.field, c.desired]),
+    [["trade", "sell"]],
+  );
 });
 
 test("an edit apply-log records is the sync's own, not drift", () => {
@@ -2198,8 +2259,8 @@ const priceLine = (legId: string, value: number, after: number | null) => [
   { legId, field: "price", value, after },
 ];
 const priceHistory = (...lines: string[]) => new Map([["action1", lines]]);
-const USER_PRICE = "30 Oct 2026 20:39 · user · Price: EUR 3.90 → EUR 3.95";
-const UNDO_PRICE = "30 Oct 2026 20:40 · undo · Price: EUR 3.95 → EUR 3.90";
+const USER_PRICE = "2 Jan 2030 10:00 · user · Price: EUR 3.90 → EUR 3.95";
+const UNDO_PRICE = "2 Jan 2030 11:00 · undo · Price: EUR 3.95 → EUR 3.90";
 const priceOverride = (r: Row, retainUserEdit: Override["retainUserEdit"], summ = 3.9): Override => ({
   id: r.id,
   leg: "base",
@@ -2232,6 +2293,17 @@ test("price: the plan is empty after the sync's own edit, with or without a hist
     assert.deepEqual(priceEdits(p), []);
     assert.deepEqual(p.overridden, []);
   }
+});
+
+test("price: a price edit that follows another in its history line is the user's too", () => {
+  const r = priced();
+  const line = "2 Jan 2030 10:00 · user · Category on Receive: Receive → Buy, Price on Send: EUR 3 → EUR 3.90";
+  const p = plan({ rows: [r], legs: pricedLegs(r), history: priceHistory(line) }).plan;
+  assert.deepEqual(priceEdits(p), []);
+  assert.deepEqual(
+    p.overridden.map((o) => [o.kind, o.override.field, o.override.summ]),
+    [["captured", "price", 3.9]],
+  );
 });
 
 test("price: a moved reference price is edited again", () => {
@@ -3058,6 +3130,13 @@ test("trade price: a user's price on the buy is kept as an override, and the sel
     captured.map((o) => [o.leg, o.field, o.summ, o.retainUserEdit, o.run]),
     [["quote", "price", 7, "undecided", 7.5]],
   );
+  // The same when one edit set both prices, its line naming each leg
+  const both = priceHistory(
+    USER_PRICE,
+    "2 Jan 2030 10:00 · user · Price on Sell: EUR 3 → EUR 4, Price on Buy: EUR 6 → EUR 7",
+  );
+  const named = plan({ rows: [r], legs, applyLog: standing(legs), history: both }).plan;
+  assert.deepEqual([named.edit, named.overridden.map((o) => o.override.leg)], [[], ["quote"]]);
 
   // The buy no longer shows the sync's own `after`
   const own = [...standing(legs), ...priceLine(legs[1].legId, 7.5, 7.5)];
