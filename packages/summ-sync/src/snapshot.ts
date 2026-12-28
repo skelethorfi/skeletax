@@ -121,6 +121,8 @@ export interface SnapshotFile {
   takenAt: string;
   /** The total the list reported. */
   total: number;
+  /** Summ's own setting for a loan's collateral. Absent from an older snapshot, or when pull could not read it. */
+  collateralAsNonTaxable?: boolean;
   [count: string]: unknown;
   actions: SnapshotEntry[];
 }

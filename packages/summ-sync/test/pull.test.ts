@@ -44,12 +44,14 @@ function fakeSumm(ids: string[], legs: Record<string, unknown[]> = {}) {
     gone: new Set<string>(),
     holders: {} as Record<string, string>,
     before: (_: string) => {},
+    settings: '{\n  "collateralAsNonTaxable": false\n}',
   };
   const inspected: string[] = [];
   const filters: unknown[] = [];
   const client = {
     connect: async () => {},
     callTool: async (name: string, args: Record<string, unknown>) => {
+      if (name === "get_tax_settings") return state.settings;
       if (name === "query_summ_transactions") {
         filters.push(args.filter);
         const isSource = JSON.stringify(args.filter ?? "").includes('"source"');
@@ -110,6 +112,23 @@ test("every pull reads every detail, so an edit that keeps its action id is seen
     assert.deepEqual([snapshot.version, snapshot.total, snapshot.details, snapshot.rounds], [2, 2, 2, 2]);
     // The second pull says what moved in Summ since the first (spec: Changes on pull)
     assert.match(readFileSync(changesFile(file), "utf8"), /## Fields changed\n\n- price: 1 to 2, on /);
+  }));
+
+test("the snapshot holds Summ's own setting for collateral; one that cannot be read is a warning, not a lost pull", (t) =>
+  quiet(async () => {
+    const summ = fakeSumm(["a1"]);
+    const held = async () =>
+      readSnapshotFile(await pull(stateDirOf(), undefined, { client: summ.client, now: T0 })).collateralAsNonTaxable;
+    assert.equal(await held(), false);
+    summ.state.settings = '{ "collateralAsNonTaxable": true }';
+    assert.equal(await held(), true);
+    const warn = t.mock.method(console, "warn", () => {});
+    summ.state.settings = '{ "collateral": "taxed" }';
+    assert.equal(await held(), undefined);
+    const said = String(warn.mock.calls[0].arguments[0]);
+    assert.match(said, /could not read Summ's tax setting for collateral \(its answer has changed.*The pull goes on/);
+    // The user's tax settings are not printed
+    assert.ok(!said.includes("taxed"));
   }));
 
 test("takenAt is when the pull started, so a write during it counts as after it", () =>

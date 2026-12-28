@@ -26,6 +26,7 @@ test("a config overrides the defaults it names", () => {
     deleteManualEntries: [],
     ignoreImportLegs: [],
     setPrices: [],
+    collateralWithdrawalCostBase: null,
     accept: [],
     taxYearStart: null,
   });
@@ -35,6 +36,11 @@ test("a config with wrong types is refused", () => {
   assert.throws(() => parseConfig('{"managedChains": "THOR"}'), /managedChains must be a list/);
   assert.throws(() => parseConfig('{"filedBefore": "July 2025"}'), /filedBefore must be a date/);
   assert.throws(() => parseConfig('{"timezone": "Mars/Base"}'), /timezone must be an IANA name/);
+  for (const bad of ['"market"', "true", '""'])
+    assert.throws(
+      () => parseConfig(`{"collateralWithdrawalCostBase": ${bad}}`),
+      /collateralWithdrawalCostBase must be "deposit-value" or "market-value"/,
+    );
   assert.throws(() => parseConfig('{"keepExtra": "x.csv:1"}'), /keepExtra must be a list/);
   assert.throws(() => parseConfig('{"hold": ["x"]}'), /hold must be a list/);
   assert.throws(() => parseConfig('{"hold": [{"id": "x", "reason": " "}]}'), /each with a reason/);

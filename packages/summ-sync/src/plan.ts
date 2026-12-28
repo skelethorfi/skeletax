@@ -54,6 +54,8 @@ export interface PlanInput {
   scope?: string[];
   /** The records the run could not map (readUnmapped); null for a run made before unmapped.json. */
   unmapped?: Unmapped[] | null;
+  /** Summ's own setting for a loan's collateral; absent when the snapshot does not hold it. */
+  collateralAsNonTaxable?: boolean;
 }
 
 export interface Change {
@@ -62,8 +64,17 @@ export interface Change {
   field: string;
   summ: Value;
   desired: Value;
-  /** A price in the Summ account's local currency (setPrices); without it, a price is in USD. */
+  /** A price in the Summ account's local currency (setPrices, or `deposits`); without it, a price is in USD. */
   local?: true;
+  /** What the price of collateral paid back comes from (collateralWithdrawalCostBase): its deposits, at Summ's prices. */
+  deposits?: CollateralDeposit[];
+}
+
+/** A deposit of a loan's collateral: the row's amount, and the local price its leg holds in Summ. */
+export interface CollateralDeposit {
+  id: string;
+  amount: number;
+  price: number;
 }
 
 /**
@@ -637,6 +648,11 @@ export function makePlan(input: PlanInput): PlanResult {
   const setPrices = new Map(config.setPrices.map((s) => [s.id, s.price]));
   // The rows whose set price was compared with a leg's
   const setPriceSeen = new Set<string>();
+  // The price of each row of collateral paid back, or why it has none (collateralWithdrawalCostBase); filled once every
+  // row has its leg
+  const collateral = new Map<string, { price: number; deposits: CollateralDeposit[] } | string>();
+  // The rows of collateral paid back that have a leg to price
+  const collateralSeen = new Set<string>();
   const lastPriceLine = (legId: string) =>
     input.applyLog.filter((e) => e.field === "price" && e.legId === legId).at(-1);
 
@@ -684,6 +700,7 @@ export function makePlan(input: PlanInput): PlanResult {
   // price Summ showed after the sync's edit says whether that edit still stands (spec: Prices).
   // A set price is the user's decision, in the currency Summ shows, so it is compared with the leg itself and goes
   // before the run's price and any override. `usd`: false for a row whose own reference price Summ is not given
+  // The price of collateral paid back takes the place of the run's, so a price the user edited goes before it
   function priceChange(row: Row, base: Leg, usd = true): Change | "holds" | null {
     const set = setPrices.get(row.id);
     if (set !== undefined) {
@@ -692,18 +709,25 @@ export function makePlan(input: PlanInput): PlanResult {
         ? "holds"
         : { leg: "base", legId: base.legId, field: "price", summ: base.price ?? null, desired: set, local: true };
     }
+    const summ = base.price ?? null;
+    const found = overrides.find((o) => o.id === row.id && o.leg === "base" && o.field === "price");
+    const decided = found && same("price", found.summ, summ);
+    const paidBack = collateral.get(row.id);
+    if (paidBack) collateralSeen.add(row.id);
+    // Its deposits give no price yet: Summ's stays, and a note says why
+    if (typeof paidBack === "string") {
+      if (decided && found.retainUserEdit === "undecided") plan.overridden.push({ kind: "undecided", override: found });
+      return null;
+    }
     const history = input.history.get(base.actionId) ?? [];
     const count = (who: string) => history.filter((h) => h.split(` · ${who} · `)[1]?.includes("Price:")).length;
     const users = count("user");
     const own = lastPriceLine(base.legId);
-    const summ = base.price ?? null;
     // A set price is in the currency Summ shows, so it can be told by its own value when no result was logged
     const stands =
       own?.after != null
         ? same("price", own.after, summ)
         : own?.local === true && sameValue(summ ?? 0, Number(own.value));
-    const found = overrides.find((o) => o.id === row.id && o.leg === "base" && o.field === "price");
-    const decided = found && same("price", found.summ, summ);
     // A decision on this very price says the price is not the sync's, whatever the mark says
     // A set price's line holds no USD price
     const recorded =
@@ -726,8 +750,9 @@ export function makePlan(input: PlanInput): PlanResult {
     const foreign =
       !stands && (own?.after != null || (found !== undefined && !decided) || users - count("undo") > lines);
 
-    const desired =
+    const usdPrice =
       usd && row.referencePrice && row.referencePriceCurrency === "USD" ? Number(row.referencePrice) : null;
+    const desired = paidBack?.price ?? usdPrice;
     if (desired === null) {
       // Any set price of the leg's, as the last one may never have reached Summ
       const setBefore = input.applyLog.find(
@@ -739,7 +764,7 @@ export function makePlan(input: PlanInput): PlanResult {
           filed: isFiled(row.timestamp),
           id: row.id,
           legIds: [base.legId],
-          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
+          detail: `Summ still holds ${setBefore.value} (local currency), a price setPrices or collateralWithdrawalCostBase gave before; there is no price of the run's to put in its place, and an edit cannot give the price back to Summ`,
         });
       else if (recorded !== null)
         plan.report.push({
@@ -757,6 +782,7 @@ export function makePlan(input: PlanInput): PlanResult {
       if (found.retainUserEdit === "undecided") plan.overridden.push({ kind: "undecided", override: found });
       return null;
     }
+    if (paidBack && sameValue(summ ?? 0, paidBack.price)) return "holds";
     if (foreign && !decided) {
       const captured: Override = {
         id: row.id,
@@ -772,6 +798,16 @@ export function makePlan(input: PlanInput): PlanResult {
       plan.overridden.push({ kind: "captured", override: captured });
       return null;
     }
+    if (paidBack)
+      return {
+        leg: "base",
+        legId: base.legId,
+        field: "price",
+        summ,
+        desired,
+        local: true,
+        deposits: paidBack.deposits,
+      };
     return recorded === desired ? "holds" : { leg: "base", legId: base.legId, field: "price", summ, desired };
   }
 
@@ -1063,6 +1099,20 @@ export function makePlan(input: PlanInput): PlanResult {
   }
 
   const toUpload: Row[] = [];
+  // Collateral paid back whose price waits for its deposits' legs, some of which are Summ's own
+  const isPaidBack = (row: Row) =>
+    config.collateralWithdrawalCostBase === "deposit-value" &&
+    row.type === "collateral-withdrawal" &&
+    !setPrices.has(row.id);
+  // Why no collateral paid back is priced at its deposits: with Summ's own setting on, the deposit is no sale at that
+  // value, so it is not the cost of what comes back
+  const collateralLeft =
+    input.collateralAsNonTaxable === false
+      ? null
+      : input.collateralAsNonTaxable
+        ? "Summ's own tax setting treats collateral as non-taxable, so its deposit is no sale at the value of that day"
+        : "the snapshot does not hold Summ's own tax setting for collateral, which decides whether a deposit is a sale: pull again";
+  const pricedLater: [Row, Leg][] = [];
   /** The currencies a remade row changes: a leg's name in Summ, and the row's. */
   const renames: { id: string; from: string; to: string }[] = [];
   for (const row of managedRows) {
@@ -1153,7 +1203,8 @@ export function makePlan(input: PlanInput): PlanResult {
     ]
       .map((c) => resolve(row.id, base.actionId, c))
       .filter((c): c is Change => c !== null);
-    const rowPrice = priceChange(row, base);
+    if (isPaidBack(row)) pricedLater.push([row, base]);
+    const rowPrice = isPaidBack(row) ? null : priceChange(row, base);
     const amountOf = (leg: Leg) =>
       Number(changes.find((c) => c.legId === leg.legId && c.field === "quantity")?.desired ?? leg.quantity);
     const { price, match } = quote
@@ -1388,6 +1439,86 @@ export function makePlan(input: PlanInput): PlanResult {
       });
     }
   }
+  // ---- Collateral paid back (spec: Prices, Collateral paid back), once every deposit has its leg
+  /** The leg whose price is the deposit's value, or why there is none. */
+  function depositLeg(row: Row): Leg | string {
+    let leg: Leg | undefined;
+    if (isManaged(row, managedChains)) {
+      if (toUpload.includes(row)) return "is not in Summ as the run has it";
+      const shape = shapeOf(row, matched.get(row.id) ?? []);
+      leg = typeof shape === "string" ? undefined : shape.base;
+    } else {
+      leg = categorised.find(([r]) => r.id === row.id)?.[1];
+      if (leg && (legClaims.get(leg.legId) as string[]).length > 1) leg = undefined;
+    }
+    if (!leg) return "is not matched to just one leg in Summ";
+    const { legId, price } = leg;
+    const set = setPrices.get(row.id);
+    const edited =
+      plan.edit.some((e) => e.changes.some((c) => c.legId === legId && c.field === "price")) ||
+      (set !== undefined && !sameValue(price ?? 0, set)) ||
+      misidentified(leg) !== undefined;
+    if (edited) return "has a price edit of its own to wait for";
+    return price ? leg : "has no price in Summ";
+  }
+  if (config.collateralWithdrawalCostBase === "deposit-value") {
+    // What THORChain keeps of the collateral (outbound fee, slip) is less than this share, but for a very small loan:
+    // with more left over, a deposit is probably another loan's, whose repayment the run lacks
+    const MOST_KEPT = 0.1;
+    const ofLoans = (type: string, wallet: "from" | "to") =>
+      rows
+        .filter((r) => r.type === type)
+        .map((row) => ({
+          row,
+          loan: `${row.baseCurrency} ${row[wallet]}`.toLowerCase(),
+          time: Date.parse(row.timestamp),
+        }));
+    const deposits = ofLoans("collateral-deposit", "from");
+    const withdrawals = ofLoans("collateral-withdrawal", "to");
+    for (const { row, loan, time } of withdrawals.filter((w) => isPaidBack(w.row))) {
+      if (collateralLeft) {
+        collateral.set(row.id, collateralLeft);
+        continue;
+      }
+      // A wallet has one loan per collateral: a deposit adds to it, and paying collateral back closes it
+      const closed = Math.max(
+        -Infinity,
+        ...withdrawals.filter((w) => w.loan === loan && w.time < time).map((w) => w.time),
+      );
+      const own = deposits.filter((d) => d.loan === loan && d.time > closed && d.time < time).map((d) => d.row);
+      const amount = own.reduce((sum, d) => sum + Number(d.baseAmount), 0);
+      const back = Number(row.baseAmount);
+      const short = !(back > 0) || (amount < back && !sameValue(amount, back));
+      if (short || back < amount * (1 - MOST_KEPT)) {
+        collateral.set(
+          row.id,
+          `the run's deposits since the loan before are ${Number(amount.toFixed(10))} ${row.baseCurrency}, ${short ? "less" : "far more"} than the ${row.baseAmount} paid back, so a ${short ? "deposit" : "repayment"} may be missing from the run`,
+        );
+        continue;
+      }
+      const legs = own.map((d) => [d, depositLeg(d)] as const);
+      const why = legs.flatMap(([d, leg]) => (typeof leg === "string" ? [`its deposit ${d.id} ${leg}`] : []));
+      if (why.length) {
+        collateral.set(row.id, why.join("; "));
+        continue;
+      }
+      const priced = legs.map(([d, leg]) => ({
+        id: d.id,
+        amount: Number(d.baseAmount),
+        price: (leg as Leg).price as number,
+      }));
+      const value = priced.reduce((sum, d) => sum + d.amount * d.price, 0);
+      collateral.set(row.id, { price: Number((value / back).toPrecision(12)), deposits: priced });
+    }
+    for (const [row, base] of pricedLater) {
+      const change = priceChange(row, base);
+      if (!change || change === "holds") continue;
+      const entry = plan.edit.find((e) => e.id === row.id);
+      if (entry) entry.changes.push(change);
+      else plan.edit.push({ id: row.id, filed: isFiled(row.timestamp), actionId: base.actionId, changes: [change] });
+    }
+  }
+
   for (const [row, leg] of categorised) {
     const filed = isFiled(row.timestamp);
     const rowIds = legClaims.get(leg.legId) as string[];
@@ -1456,9 +1587,12 @@ export function makePlan(input: PlanInput): PlanResult {
     }
     const resolved = changes.map((c) => resolve(row.id, leg.actionId, c)).filter((c): c is Change => c !== null);
     // The other side of a swap: valued at the swap's own price, as the row says. Its amount and fee are the import's
-    // Any other row has a price only when the user set one, now or before
+    // Any other row has a price only when the user set one, now or before, or for collateral paid back
     const swap = SWAP_TYPES.has(row.type);
-    const price = swap || setPrices.has(row.id) || lastPriceLine(leg.legId)?.local ? priceChange(row, leg, swap) : null;
+    const price =
+      swap || setPrices.has(row.id) || collateral.has(row.id) || lastPriceLine(leg.legId)?.local
+        ? priceChange(row, leg, swap)
+        : null;
     if (price && price !== "holds") resolved.push(price);
     // A row that is not a plain send or receive leaves Summ's made-up other side of the transfer counted
     // on its own once categorised: it is ignored
@@ -2104,6 +2238,46 @@ export function makePlan(input: PlanInput): PlanResult {
         plan.notes.push(`setPrices: row ${id} is uploaded first; the plan after the next pull sets its price`);
     } else if (!setPriceSeen.has(id) && !holdOf.has(id) && (!input.scope || scopeMatch(input.scope, row)))
       plan.notes.push(`setPrices: row ${id} has no one leg of its own in Summ, so its price is not set (see Report)`);
+  }
+
+  const heldIds = new Set(plan.held.map((h) => h.id));
+  const noted = (row: Row) => !heldIds.has(row.id) && (!input.scope || scopeMatch(input.scope, row));
+  const left: string[] = [];
+  for (const [id, found] of collateral) {
+    if (!noted(runRows.get(id) as Row)) continue;
+    if (found === collateralLeft) {
+      left.push(id);
+      continue;
+    }
+    const note = (text: string) => plan.notes.push(`collateralWithdrawalCostBase: row ${id} ${text}`);
+    if (uploading.has(id))
+      note(
+        typeof found === "string"
+          ? `is uploaded first, and its deposits give it no price: ${found}`
+          : "is uploaded first; the plan after the next pull sets its price",
+      );
+    else if (!collateralSeen.has(id)) note("has no one leg of its own in Summ, so its price is not set (see Report)");
+    else if (typeof found === "string")
+      note(`has no price edit planned, from its deposits or the run, and keeps the price it has in Summ: ${found}`);
+  }
+  if (left.length)
+    plan.notes.push(
+      `collateralWithdrawalCostBase: no price edit is planned for ${left.join(", ")}, from the deposits or the run: ${collateralLeft}`,
+    );
+  // Not set, the choice is made for the user, so the plan says so. A loan ended by its claim has its deposits' value
+  // from the run already
+  if (config.collateralWithdrawalCostBase === null && !input.collateralAsNonTaxable) {
+    const back = rows.filter(
+      (r) =>
+        r.type === "collateral-withdrawal" &&
+        roleOf(r.id) !== "loan-end-collateral" &&
+        !setPrices.has(r.id) &&
+        noted(r),
+    );
+    if (back.length)
+      plan.notes.push(
+        `collateralWithdrawalCostBase is not set in summ-sync.json, and a loan paid collateral back (${back.map((r) => r.id).join(", ")}). Unless it was given a price of its own, Summ takes the market value of the day it came back as its cost base, so its rise or fall while deposited is in no gain${input.collateralAsNonTaxable === undefined ? " (if Summ's own tax setting does not treat collateral as non-taxable, which this snapshot does not hold: pull again)" : ""}. "deposit-value" makes it what the collateral was worth when deposited, so that rise or fall is in the gain of its next sale; "market-value" changes nothing in the plan but this note. Ask an adviser which applies to you`,
+      );
   }
 
   if (input.scope) narrow(plan, input.scope, rows, legsOf, eventOf);

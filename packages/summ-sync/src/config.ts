@@ -27,6 +27,9 @@ export interface Config {
   ignoreImportLegs: IgnoreImportLeg[];
   /** Prices the user has decided on, in place of the run's: planned as an edit. */
   setPrices: SetPrice[];
+  /** The cost base of collateral a loan paid back: what it was worth in Summ when deposited, or the day's market value.
+   * Not set is as market value, with a note in a plan it matters to. */
+  collateralWithdrawalCostBase: CollateralCostBase | null;
   /** The first day of the tax year (MM-DD): figures needs it, with no default to mislabel every year. */
   taxYearStart: string | null;
 }
@@ -66,6 +69,9 @@ export interface DeleteManualEntry {
   reason: string;
 }
 
+export const COLLATERAL_COST_BASES = ["deposit-value", "market-value"] as const;
+export type CollateralCostBase = (typeof COLLATERAL_COST_BASES)[number];
+
 export const DEFAULTS: Config = {
   managedChains: ["THOR", "MAYA"],
   managedSources: [],
@@ -78,6 +84,7 @@ export const DEFAULTS: Config = {
   accept: [],
   ignoreImportLegs: [],
   setPrices: [],
+  collateralWithdrawalCostBase: null,
   taxYearStart: null,
 };
 
@@ -161,6 +168,11 @@ export function parseConfig(text: string): Config {
       'summ-sync.json: setPrices must be a list of {"id": "<row ID>", "price": <number above 0>, "reason": "<why>"}',
     );
   }
+  const costBase: unknown = config.collateralWithdrawalCostBase;
+  if (costBase !== null && !COLLATERAL_COST_BASES.some((c) => c === costBase))
+    throw new Error(
+      `summ-sync.json: collateralWithdrawalCostBase must be ${COLLATERAL_COST_BASES.map((c) => `"${c}"`).join(" or ")}`,
+    );
   const unfinished = [
     ...config.hold,
     ...config.deleteManualEntries,

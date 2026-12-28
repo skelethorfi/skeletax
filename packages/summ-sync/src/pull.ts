@@ -14,7 +14,16 @@ import { isWriteLine, readLogLines } from "./journal.ts";
 import { McpClient } from "./mcp.ts";
 import { writeChanges } from "./changes.ts";
 import { chainTxid, CORRECTED_IDS, MISIDENTIFIED_IDS, matchesOwnLegs } from "./plan.ts";
-import { isLegAbsent, type ListedAction, parseActions, parseDetail, parsePage, parsePageHeader } from "./parse.ts";
+import {
+  FormatChanged,
+  isLegAbsent,
+  type ListedAction,
+  parseActions,
+  parseCollateralAsNonTaxable,
+  parseDetail,
+  parsePage,
+  parsePageHeader,
+} from "./parse.ts";
 import { readLeftLegs } from "./state.ts";
 import { type Config, extraDirsOf, loadConfig } from "./config.ts";
 import { checkRunTimezone, periodsOf, readRun, type Row, type RunFile } from "./run.ts";
@@ -242,6 +251,21 @@ function resumable(
   return null;
 }
 
+/** Summ's own setting for a loan's collateral. Only collateral's price rests on it, so a failed read is a warning and
+ * plan leaves that price alone (spec: Collateral paid back). */
+async function collateralSetting(client: Client): Promise<{ collateralAsNonTaxable?: boolean }> {
+  try {
+    return { collateralAsNonTaxable: parseCollateralAsNonTaxable(await client.callTool("get_tax_settings", {})) };
+  } catch (e) {
+    const why =
+      e instanceof FormatChanged ? "its answer has changed, so summ-sync needs an update" : (e as Error).message;
+    console.warn(
+      `WARN: could not read Summ's tax setting for collateral (${why}). The pull goes on, but a plan from it does not use collateralWithdrawalCostBase "deposit-value"`,
+    );
+    return {};
+  }
+}
+
 export async function pull(
   stateDir: string,
   runDir?: string,
@@ -385,6 +409,7 @@ export async function pull(
       previous = null;
       continue;
     }
+    const setting = await collateralSetting(client);
     // Named by its finish, so the latest snapshot is always the last one to finish
     const finished = clock();
     let file = join(stateDir, "snapshots", `${stamp(finished)}.json`);
@@ -401,6 +426,7 @@ export async function pull(
       unique,
       managedSources: config.managedSources,
       managedChains: config.managedChains,
+      ...setting,
       run: want.run,
       range,
       rounds: round,

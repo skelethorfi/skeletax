@@ -18,6 +18,7 @@ test("the default tools are read-only", () => {
     "get_tax_report",
     "get_data_issues",
     "summ_get_latest_portfolio_computation",
+    "get_tax_settings",
   ]);
 });
 

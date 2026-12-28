@@ -48,10 +48,10 @@ function matchLines(entries: EditEntry[]): string[] {
   ];
 }
 
-/** The prices set in setPrices. Both are in the account's local currency, so there is no rate to read. */
-function setPriceLines(entries: EditEntry[], legs: Map<string, number>): string[] {
+/** Prices in the account's local currency, as Summ's is, so there is no rate to read. */
+function localPriceLines(entries: EditEntry[], legs: Map<string, number>): string[] {
   return [
-    "| Row | Leg | Value in Summ | Value after | Summ price | Set price |",
+    "| Row | Leg | Value in Summ | Value after | Summ price | New price |",
     "| --- | --- | --- | --- | --- | --- |",
     ...entries.flatMap((e) =>
       e.changes
@@ -62,6 +62,22 @@ function setPriceLines(entries: EditEntry[], legs: Map<string, number>): string[
           const amount = Number(e.changes.find((o) => o.legId === c.legId && o.field === "quantity")?.desired ?? held);
           return `| ${e.id} | \`${c.legId}\` | ${(held * Number(c.summ ?? 0)).toFixed(2)} | ${(amount * Number(c.desired)).toFixed(2)} | ${show(c.summ)} | ${show(c.desired)} |`;
         }),
+    ),
+  ];
+}
+
+/** Where the price of collateral paid back comes from: its value is that of these deposits together. */
+function depositLines(entries: EditEntry[]): string[] {
+  return [
+    "",
+    "| Paid back | Deposit | Amount | Price in Summ | Value |",
+    "| --- | --- | --- | --- | --- |",
+    ...entries.flatMap((e) =>
+      e.changes.flatMap((c) =>
+        (c.deposits ?? []).map(
+          (d) => `| ${e.id} | ${d.id} | ${d.amount} | ${d.price} | ${(d.amount * d.price).toFixed(2)} |`,
+        ),
+      ),
     ),
   ];
 }
@@ -129,7 +145,8 @@ export function renderPlan(
   rates: Map<string, number> = new Map(),
 ): string {
   const hasPrice = (e: EditEntry) => e.changes.some((c) => c.field === "price" && !c.local);
-  const hasSetPrice = (e: EditEntry) => e.changes.some((c) => c.local);
+  const hasSetPrice = (e: EditEntry) => e.changes.some((c) => c.local && !c.deposits);
+  const isPaidBack = (e: EditEntry) => e.changes.some((c) => c.deposits);
   const unpriced = (es: EditEntry[]) =>
     es
       .map((e) => ({ ...e, changes: e.changes.filter((c) => c.field !== "price") }))
@@ -140,6 +157,7 @@ export function renderPlan(
     plan.categorise.filter(has).map((e) => ({ ...e, id: `${e.id} (Summ's import)` }));
   const withPrices = [...plan.edit.filter((e) => hasPrice(e) || (e.match && !hasSetPrice(e))), ...imports(hasPrice)];
   const withSetPrices = [...plan.edit.filter(hasSetPrice), ...imports(hasSetPrice)];
+  const paidBack = [...plan.edit.filter(isPaidBack), ...imports(isPaidBack)];
   const lines = [
     "# Summ sync plan",
     "",
@@ -189,9 +207,16 @@ export function renderPlan(
     // Only when there is one: most plans have none
     ...(withSetPrices.length
       ? section("Edit: prices set in setPrices (in the Summ account's local currency)", withSetPrices, (es) => [
-          ...setPriceLines(es, legs),
+          ...localPriceLines(es, legs),
           ...matchLines(es),
         ])
+      : []),
+    ...(paidBack.length
+      ? section(
+          "Edit: collateral paid back, at its value when deposited (in the Summ account's local currency)",
+          paidBack,
+          (es) => [...localPriceLines(es, legs), ...depositLines(es)],
+        )
       : []),
     ...section("Upload (files in upload/, uploaded by you)", plan.upload, (es) =>
       es.map((e) => `- ${e.file}: ${e.ids.length} rows${uploadNote(plan, e.file)}`),
@@ -470,6 +495,7 @@ export function writePlan(
     now,
     scope,
     unmapped: readUnmapped(runDir),
+    collateralAsNonTaxable: pulled.collateralAsNonTaxable,
   });
 
   // A leg dated outside the range is not in the snapshot, so a row could look missing, or a tx's other copy go unseen.

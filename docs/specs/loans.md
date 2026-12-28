@@ -136,7 +136,8 @@ In tax terms:
   for the collateral less that value. The withdrawal has one USD price at the
   claim's time, while the deposits were earlier: in another currency its cost
   base differs from the deposits' value by the exchange rate's move between
-  the dates.
+  the dates. summ-sync's `collateralWithdrawalCostBase` can take that move out
+  (`summ-sync.md`, Prices).
 - **Acquisition of the TCY**, at its market value at the claim.
 - No income and no fee: the claim's own fee is its tx's (`thorfi-collapse.md`).
 

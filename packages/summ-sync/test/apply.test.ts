@@ -227,6 +227,20 @@ test("a set price is sent as it is, in the account's currency, whatever Summ's r
   }
 });
 
+test("collateral paid back is sent and logged as a set price is, without its deposits", async () => {
+  const summ = new FakeSumm();
+  summ.usdRate = 150;
+  summ.add("a", [pricedLeg()]);
+  const deposits = [{ id: "row-0", amount: 1, price: 100 }];
+  const { log } = await run(summ, planFile({ edit: [edit({ changes: [{ ...setPrice()[0], deposits }] })] }));
+  assert.deepEqual(summ.calls.find((c) => c.name === "edit_transaction")?.args, {
+    actionId: "a",
+    edits: [{ transactionId: "leg-1", updates: { price: 100 } }],
+  });
+  assert.equal(log.find((l) => l.legId === "leg-1" && !l.intent)?.after, 100);
+  assert.ok(log.every((l) => !("deposits" in l)));
+});
+
 test("a set price: a dry run writes nothing, and a price that moved since the pull stops the run", async () => {
   const plan = planFile({ edit: [edit({ changes: setPrice() })] });
   const dry = new FakeSumm();

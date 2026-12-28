@@ -120,3 +120,10 @@ export function parseDetail(markdown: string): ActionDetail {
     );
   return { action, history };
 }
+
+/** get_tax_settings: whether the account treats a loan's collateral as non-taxable, moved in and out with no sale. */
+export function parseCollateralAsNonTaxable(markdown: string): boolean {
+  const m = markdown.match(/"collateralAsNonTaxable":\s*(true|false)\b/);
+  if (!m) throw new FormatChanged("get_tax_settings", "no collateralAsNonTaxable", markdown);
+  return m[1] === "true";
+}
