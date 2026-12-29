@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { configSha, DEFAULTS, type Config } from "../src/config.ts";
-import { ADOPT_WINDOW, makePlan, parseScope, type PlanInput } from "../src/plan.ts";
+import { ADOPT_WINDOW, DAYLIGHT_SAVING_SLIP, makePlan, parseScope, type PlanInput } from "../src/plan.ts";
 import type { Row, RunFile } from "../src/run.ts";
 import { type Leg, legsOf as legsOfDetail, writeSnapshot } from "../src/snapshot.ts";
 import type { Override } from "../src/state.ts";
@@ -472,6 +472,52 @@ test("an old leg of another type in the same wallet is adopted and its type edit
     [own.id],
   );
   assert.deepEqual(both.plan.upload[0].ids, [near.id]);
+});
+
+test("an old leg exactly one hour after its row is adopted, its time edited or the row put back whole", () => {
+  const at = (r: Row, seconds: number) => new Date(Date.parse(r.timestamp) + seconds * 1000).toISOString();
+  const r = row({ description: "no txid" });
+  const old = (over: Partial<Leg>) => legsOf(r, { id: "old-file.csv:7", description: "", ...over });
+  const legs = old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) });
+  const { plan: p } = plan({ rows: [r], legs });
+  assert.deepEqual(p.adopted, [{ legId: legs[0].legId, id: r.id }]);
+  assert.deepEqual(
+    p.edit.map((e) => e.changes.map((c) => [c.field, c.desired])),
+    [[["timestamp", r.timestamp]]],
+  );
+  assert.deepEqual([p.upload, p.delete, p.report], [[], [], []]);
+
+  // The old leg has no fee and an edit cannot add one: it is deleted and the row uploaded, in one plan
+  const withFee = { ...r, feeCurrency: "RUNE", feeAmount: "0.02" };
+  const feeless = old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) });
+  const remade = plan({ rows: [withFee], legs: feeless }).plan;
+  assert.deepEqual(
+    [remade.delete.map((d) => [d.id, d.legIds]), remade.upload.map((u) => u.ids), remade.edit, remade.report],
+    [[[r.id, [feeless[0].legId]]], [[r.id]], [], []],
+  );
+
+  // An hour earlier, a second more or less, another type, or another wallet: reported, or replaced, not adopted
+  for (const over of [
+    { timestamp: at(r, -DAYLIGHT_SAVING_SLIP) },
+    { timestamp: at(r, DAYLIGHT_SAVING_SLIP + 1) },
+    { timestamp: at(r, DAYLIGHT_SAVING_SLIP - 1) },
+    { timestamp: at(r, DAYLIGHT_SAVING_SLIP), trade: "outgoingGift" },
+    { timestamp: at(r, DAYLIGHT_SAVING_SLIP), from: "wallet-z" },
+  ])
+    assert.deepEqual(plan({ rows: [r], legs: old(over) }).plan.adopted, []);
+
+  // Two rows an hour before the leg: neither is taken nor uploaded
+  const twin = row({ id: "2024-03-01T10:00:00.000Z.out.bbbbbbbbbbbb", description: "no txid" });
+  const between = plan({ rows: [r, twin], legs: old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) }) }).plan;
+  assert.deepEqual(
+    [between.report.map((x) => x.kind), between.adopted, between.delete, between.upload],
+    [["ambiguous-adoption"], [], [], []],
+  );
+
+  // A leg at the row's own time takes it before one an hour off
+  const exact = legsOf(r, { id: "old-file.csv:8", description: "" }, "action2");
+  const both = plan({ rows: [r], legs: [...old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) }), ...exact] }).plan;
+  assert.deepEqual(both.adopted, [{ legId: exact[0].legId, id: r.id }]);
 });
 
 test("an old leg with a row's currency and amount in the same wallet, but adopted to none, is reported, not deleted", () => {

@@ -307,7 +307,7 @@ all carrying the row's `ID`.
 Rows uploaded before stable IDs carry `<file>:<n>`: plan adopts each such
 leg to the one unmatched row with a leg on the same side, the same currency
 and amount and, when the leg's description holds txids (old descriptions
-often do not), the same txids. It takes the best of four fits, in order:
+often do not), the same txids. It takes the best of five fits, in order:
 
 1. the same type at the same second;
 2. the same type within `ADOPT_WINDOW` (120 s) and the same wallet (the
@@ -317,7 +317,14 @@ often do not), the same txids. It takes the best of four fits, in order:
 3. another type on the same side, at the same second and in the same
    wallet: an old type (a plain withdrawal that is now a bridge trade). The
    plan then edits the type, so Summ keeps the leg and its pairing;
-4. another type on the same side, within the window and in the same wallet.
+4. another type on the same side, within the window and in the same wallet;
+5. the same type and the same wallet, the leg exactly one hour later
+   (`DAYLIGHT_SAVING_SLIP`): exports before September 2024 formatted UTC
+   times through the computer's local clock, so a time in the hour that clock
+   skips when daylight saving starts came out one hour later. Any other gap,
+   or a leg an hour earlier, is still only reported (below). The plan
+   edits the time, or replaces the leg when an edit cannot make it the row
+   (e.g. it lacks the row's fee); either way Summ ends with the row once.
 
 Each rank is settled for all legacy legs before the next, so a looser fit
 of one leg never blocks or takes a row another leg fits exactly.

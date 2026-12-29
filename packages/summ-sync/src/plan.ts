@@ -278,6 +278,8 @@ const IGNORED = new Set(["ignoreIn", "ignoreOut"]);
 
 /** How far apart, in seconds, an old leg and its row may be when adopted by wallet instead of the exact second. */
 export const ADOPT_WINDOW = 120;
+/** How much later, in seconds, an old export put a UTC time in the hour the local clock skips for daylight saving. */
+export const DAYLIGHT_SAVING_SLIP = 3600;
 /** How far apart, in seconds, an unadopted old leg and a row with its currency, amount and wallet are reported. */
 export const LOOKALIKE_WINDOW = 86400;
 
@@ -961,8 +963,8 @@ export function makePlan(input: PlanInput): PlanResult {
   // and, when the leg's description has txids, the same txids. Best first: the same type at the same second;
   // the same type within ADOPT_WINDOW in the same wallet (old exports took some times from another source);
   // another type on the same side at the same second in the same wallet, then within the window (an old type,
-  // edited to the row's). Each rank is settled before the next, so a looser fit never blocks or takes a row an
-  // exact fit claims. At one rank, a row several old legs claim goes to the one not ignored, when exactly one is
+  // edited to the row's); the same type exactly DAYLIGHT_SAVING_SLIP after the row in the same wallet.
+  // Each rank is settled before the next, so a looser fit never blocks or takes a row an exact fit claims. At one rank, a row several old legs claim goes to the one not ignored, when exactly one is
   // not and it fits no other row there (rows held back at a closer rank aside): the others are its ignored
   // duplicates, deleted, and take no further part in adoption or the lookalike check.
   const unmatchedRows = managedRows.filter((r) => !matched.has(r.id));
@@ -985,7 +987,10 @@ export function makePlan(input: PlanInput): PlanResult {
         const apart = Math.abs(seconds(leg.timestamp) - seconds(row.timestamp));
         const sameType = leg.trade === type.trade;
         if (sameType && apart === 0) return [{ row, rank: 0 }];
-        if (apart > ADOPT_WINDOW || !sameWallet(leg, row)) return [];
+        if (!sameWallet(leg, row)) return [];
+        if (sameType && seconds(leg.timestamp) - seconds(row.timestamp) === DAYLIGHT_SAVING_SLIP)
+          return [{ row, rank: 4 }];
+        if (apart > ADOPT_WINDOW) return [];
         return [{ row, rank: sameType ? 1 : apart === 0 ? 2 : 3 }];
       }),
     );
@@ -995,7 +1000,7 @@ export function makePlan(input: PlanInput): PlanResult {
   const ignoredGroup = new Map(legacy.map(([summId, legs]) => [summId, legs.every((l) => IGNORED.has(l.trade))]));
   // An ignored twin that yielded a row to its kept leg takes no further part: it is that leg's duplicate, deleted
   const yielded = new Map<string, string[]>();
-  for (const rank of [0, 1, 2, 3]) {
+  for (const rank of [0, 1, 2, 3, 4]) {
     const atRank = (summId: string) =>
       (fits.get(summId) ?? []).filter((f) => f.rank === rank && !matched.has(f.row.id)).map((f) => f.row);
     // A row held back for an ambiguous leg is never taken by a looser fit
