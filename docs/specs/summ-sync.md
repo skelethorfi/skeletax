@@ -321,8 +321,9 @@ often do not), the same txids. It takes the best of five fits, in order:
 5. the same type and the same wallet, the leg exactly one hour later
    (`DAYLIGHT_SAVING_SLIP`): exports before commit `c6f40ad` formatted UTC
    times through the computer's local clock, so a time in the hour that clock
-   skips when daylight saving starts came out one hour later. Any other gap,
-   or a leg an hour earlier, is still only reported (below). The plan
+   skips when daylight saving starts came out one hour later. A leg at any
+   other gap past `ADOPT_WINDOW`, or an hour earlier, is not adopted: it is a
+   lookalike (below) or deleted. The plan
    edits the time, or replaces the leg when an edit cannot make it the row
    (e.g. it lacks the row's fee); either way Summ ends with the row once.
    It does not check that the time falls in a skipped hour: the export's
