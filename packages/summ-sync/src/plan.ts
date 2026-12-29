@@ -964,9 +964,10 @@ export function makePlan(input: PlanInput): PlanResult {
   // the same type within ADOPT_WINDOW in the same wallet (old exports took some times from another source);
   // another type on the same side at the same second in the same wallet, then within the window (an old type,
   // edited to the row's); the same type exactly DAYLIGHT_SAVING_SLIP after the row in the same wallet.
-  // Each rank is settled before the next, so a looser fit never blocks or takes a row an exact fit claims. At one rank, a row several old legs claim goes to the one not ignored, when exactly one is
-  // not and it fits no other row there (rows held back at a closer rank aside): the others are its ignored
-  // duplicates, deleted, and take no further part in adoption or the lookalike check.
+  // Each rank is settled before the next, so a looser fit never blocks or takes a row an exact fit claims. At one
+  // rank, a row several old legs claim goes to the one not ignored, when exactly one is not and it fits no other
+  // row there (rows held back at a closer rank aside): the others are its ignored duplicates, deleted, and take no
+  // further part in adoption or the lookalike check.
   const unmatchedRows = managedRows.filter((r) => !matched.has(r.id));
   const fits = new Map<string, { row: Row; rank: number }[]>();
   for (const [summId, legs] of legacy) {

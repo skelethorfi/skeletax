@@ -319,12 +319,14 @@ often do not), the same txids. It takes the best of five fits, in order:
    plan then edits the type, so Summ keeps the leg and its pairing;
 4. another type on the same side, within the window and in the same wallet;
 5. the same type and the same wallet, the leg exactly one hour later
-   (`DAYLIGHT_SAVING_SLIP`): exports before September 2024 formatted UTC
+   (`DAYLIGHT_SAVING_SLIP`): exports before commit `c6f40ad` formatted UTC
    times through the computer's local clock, so a time in the hour that clock
    skips when daylight saving starts came out one hour later. Any other gap,
    or a leg an hour earlier, is still only reported (below). The plan
    edits the time, or replaces the leg when an edit cannot make it the row
    (e.g. it lacks the row's fee); either way Summ ends with the row once.
+   It does not check that the time falls in a skipped hour: the export's
+   timezone is not known.
 
 Each rank is settled for all legacy legs before the next, so a looser fit
 of one leg never blocks or takes a row another leg fits exactly.
@@ -345,7 +347,8 @@ currency and amount in the same wallet within a day (and its txids, if the
 leg names any): that leg may be the row under another time or type, and
 deleting one while uploading the other could double a disposal or lose
 Summ's pairing, so both are reported (`legacy-lookalike`) and neither is
-planned. A legacy leg that fits several rows, or a row that several legacy
+planned. Once another leg is adopted to that row, the leg is no lookalike
+and is planned for deletion. A legacy leg that fits several rows, or a row that several legacy
 legs fit, is reported, and no row the leg fits at any rank is uploaded.
 
 **Misidentified currencies.** Summ's imports can give a leg the wrong token. Its Terra

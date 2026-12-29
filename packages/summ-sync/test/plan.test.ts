@@ -514,10 +514,44 @@ test("an old leg exactly one hour after its row is adopted, its time edited or t
     [["ambiguous-adoption"], [], [], []],
   );
 
-  // A leg at the row's own time takes it before one an hour off
-  const exact = legsOf(r, { id: "old-file.csv:8", description: "" }, "action2");
-  const both = plan({ rows: [r], legs: [...old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) }), ...exact] }).plan;
-  assert.deepEqual(both.adopted, [{ legId: exact[0].legId, id: r.id }]);
+  // Every closer fit takes the row before a leg an hour off, which is then no row's and deleted
+  for (const over of [
+    {},
+    { timestamp: at(r, 60) },
+    { trade: "outgoingGift" },
+    { timestamp: at(r, 60), trade: "outgoingGift" },
+  ]) {
+    const late = old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) });
+    const closer = legsOf(r, { id: "old-file.csv:8", description: "", ...over }, "action2");
+    const both = plan({ rows: [r], legs: [...late, ...closer] }).plan;
+    assert.deepEqual(
+      [both.adopted, both.delete.map((d) => d.legIds), both.upload, both.report],
+      [[{ legId: closer[0].legId, id: r.id }], [[late[0].legId]], [], []],
+    );
+  }
+
+  // Two legs an hour after one row: neither takes it, and it is not uploaded beside them
+  const second = legsOf(
+    r,
+    { id: "old-file.csv:8", description: "", timestamp: at(r, DAYLIGHT_SAVING_SLIP) },
+    "action2",
+  );
+  const two = plan({ rows: [r], legs: [...old({ timestamp: at(r, DAYLIGHT_SAVING_SLIP) }), ...second] }).plan;
+  assert.deepEqual(
+    [two.report.map((x) => x.kind), two.adopted, two.delete, two.upload],
+    [["ambiguous-adoption", "ambiguous-adoption"], [], [], []],
+  );
+
+  // An incoming leg, an hour later by the clock
+  const received = row({ type: "receive", description: "no txid" });
+  const incoming = legsOf(received, {
+    id: "old-file.csv:7",
+    description: "",
+    timestamp: "2024-03-01T11:00:00.000Z",
+  });
+  assert.deepEqual(plan({ rows: [received], legs: incoming }).plan.adopted, [
+    { legId: incoming[0].legId, id: received.id },
+  ]);
 });
 
 test("an old leg with a row's currency and amount in the same wallet, but adopted to none, is reported, not deleted", () => {
