@@ -163,7 +163,8 @@ describe("offline export of the golden cases", () => {
     assert.match(summary, new RegExp(`- Total exported: ${rows}\n`));
     assert.match(summary, /- Snapshot: \d+ records from \d+ wallet lists\. Fetched: 0 new, 0 changed, 0 unchanged\./);
     // Every row is in a configured wallet's file, and no action failed or is unsupported
-    assert.doesNotMatch(summary, /## Warnings/);
+    // The one warning is of the anonymised unbond (bond/unbond), which pays more than its wallet's only bond
+    assert.match(summary, /## Warnings \(1\)\n\n- WARN: 1 unbond\(s\) paid more RUNE than was bonded/);
     assert.doesNotMatch(summary, /## Failed actions/);
     assert.doesNotMatch(summary, /## Unsupported actions/);
     // The pending cases (a refund never paid, a pending loan open) and a failed send

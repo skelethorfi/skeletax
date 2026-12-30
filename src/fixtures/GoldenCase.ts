@@ -64,6 +64,8 @@ export interface GoldenCaseInput {
   loanOpenUsdPrices?: Record<string, string>;
   // The pending add a Viewblock withdrawal pays back (docs/specs/fees.md, Pending adds that are withdrawn)
   pendingAdd?: ViewblockTx;
+  // The RUNE still bonded before an unbond, base units (docs/specs/bond.md)
+  bonded?: string;
   // The config's treatment choices the case is mapped with, e.g. {mayaLiquidityAuction: 'income'}
   treatment?: Treatment;
 }
@@ -184,6 +186,7 @@ export function toBundle(input: GoldenCaseInput): RawBundle {
     ...(input.tcyClaim ? { tcyClaim: input.tcyClaim } : {}),
     ...(input.loanOpenUsdPrices ? { loanOpenUsdPrices: input.loanOpenUsdPrices } : {}),
     ...(input.pendingAdd ? { pendingAdd: input.pendingAdd } : {}),
+    ...(input.bonded !== undefined ? { bonded: input.bonded } : {}),
   };
 }
 
@@ -209,6 +212,7 @@ export function toCaseInput(bundle: RawBundle, description: string): GoldenCaseI
     ...(bundle.tcyClaim ? { tcyClaim: bundle.tcyClaim } : {}),
     ...(bundle.loanOpenUsdPrices ? { loanOpenUsdPrices: bundle.loanOpenUsdPrices } : {}),
     ...(bundle.pendingAdd ? { pendingAdd: bundle.pendingAdd } : {}),
+    ...(bundle.bonded !== undefined ? { bonded: bundle.bonded } : {}),
   };
 }
 

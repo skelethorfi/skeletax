@@ -8,6 +8,7 @@
 - [Test fixtures (golden cases)](./fixtures.md)
 - [Maya Protocol](./maya.md)
 - [Loans](./loans.md)
+- [Bonds](./bond.md)
 - [Actions that are not final](./pending.md)
 - [Rujira](./rujira.md)
 - [Source data snapshots](./snapshots.md)

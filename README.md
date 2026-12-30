@@ -24,7 +24,9 @@ which values are observed on-chain and which are assumed.
 - **Lending** (loan open and repayment): [loans.md](docs/specs/loans.md)
 - **Sends and receives**, including income from configured senders and sends
   from before April 2022 via Viewblock: [sends.md](docs/specs/sends.md)
-- **Bond and unbond, RUNEPool, TCY** (claim, stake, unstake, distributions),
+- **Bond and unbond**, with the rewards as income when unbonded if you choose:
+  [bond.md](docs/specs/bond.md)
+- **RUNEPool, TCY** (claim, stake, unstake, distributions),
   **THORNames**, and **switches** (BEP2 RUNE upgrade, KUJI):
   [activity.md](docs/specs/activity.md)
 - **Trade account deposits and withdrawals**: [trade.md](docs/specs/trade.md)
@@ -55,7 +57,9 @@ which values are observed on-chain and which are assumed.
 ## Not supported yet
 
 - Failed actions (only their fee moved): listed, not exported.
-- Bond rewards; Maya bonding; CACAO yield paid to MAYA token holders.
+- Bond rewards as each churn adds them to the bond (they can be income when
+  unbonded: [bond.md](docs/specs/bond.md)), or as they are paid out at each churn;
+  Maya bonding; CACAO yield paid to MAYA token holders.
 - Fees paid on Maya inbound transactions.
 - Rujira unbonding, staking revenue claims, FIN orders, BOW, GHOST and other
   Rujira contracts. Levana perps are discontinued: enter positions by hand

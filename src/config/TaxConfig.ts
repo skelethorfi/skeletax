@@ -1,4 +1,5 @@
 import {
+  ACCRUED_BOND_REWARDS,
   FREQUENCIES,
   type Frequency,
   type ITaxConfig,
@@ -97,6 +98,12 @@ export class TaxConfig {
     if (config.mayaLiquidityAuction !== undefined && !MAYA_LIQUIDITY_AUCTION.includes(config.mayaLiquidityAuction)) {
       throw new InputError(
         `Config: mayaLiquidityAuction must be ${MAYA_LIQUIDITY_AUCTION.map((value) => `"${value}"`).join(" or ")} (got ${JSON.stringify(config.mayaLiquidityAuction)})`,
+      );
+    }
+
+    if (config.accruedBondRewards !== undefined && !ACCRUED_BOND_REWARDS.includes(config.accruedBondRewards)) {
+      throw new InputError(
+        `Config: accruedBondRewards must be ${ACCRUED_BOND_REWARDS.map((value) => `"${value}"`).join(" or ")} (got ${JSON.stringify(config.accruedBondRewards)})`,
       );
     }
 

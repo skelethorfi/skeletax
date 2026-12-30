@@ -1,0 +1,29 @@
+wallet: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+timestamp: 2026-12-14T19:44:29.128Z
+type: staking-withdrawal
+baseCurrency: RUNE
+baseAmount: "1000"
+feeCurrency: RUNE
+feeAmount: "0.02"
+from: thorchain
+to: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+blockchain: THORChain
+description: 1/2 - Unbond 1000 RUNE from thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw; 702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA
+referencePricePerUnit: "0.439301264634865"
+referencePriceCurrency: USD
+id: 2026-12-14T19:44:29.128Z.in.25eda740ff39
+---
+wallet: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+timestamp: 2026-12-14T19:44:29.128Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "225.57238865"
+feeCurrency: ""
+feeAmount: ""
+from: thorchain
+to: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+blockchain: THORChain
+description: 2/2 - Bond reward 225.57238865 RUNE from thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw; 702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA
+referencePricePerUnit: "0.439301264634865"
+referencePriceCurrency: USD
+id: 2026-12-14T19:44:29.128Z.reward.cd5ac466fbf5

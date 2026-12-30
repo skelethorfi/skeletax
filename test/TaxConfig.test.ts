@@ -119,6 +119,18 @@ describe("TaxConfig", () => {
     );
   });
 
+  test("accruedBondRewards is income-on-unbond or not set", () => {
+    assert.equal(TaxConfig.applyDefaults(base, new Date()).accruedBondRewards, undefined);
+    assert.equal(
+      TaxConfig.applyDefaults({ ...base, accruedBondRewards: "income-on-unbond" }, new Date()).accruedBondRewards,
+      "income-on-unbond",
+    );
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, accruedBondRewards: "income-on-churn" as any }, new Date()),
+      /accruedBondRewards must be "income-on-unbond" \(got "income-on-churn"\)/,
+    );
+  });
+
   test("applyDefaults with populated config", () => {
     const config = {
       fromDate: "2020-01-01",

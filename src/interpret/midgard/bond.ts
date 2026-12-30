@@ -1,6 +1,6 @@
 import type { Action, BondMetadata } from "@xchainjs/xchain-midgard";
 import type { Activity, Leg } from "../../domain/Activity.ts";
-import { parseAmount } from "../../domain/Amount.ts";
+import { formatAmount, parseAmount } from "../../domain/Amount.ts";
 import { toAsset } from "../../domain/Asset.ts";
 import { getActionDate, oneCoin } from "../../sources/thorchain/MidgardUtils.ts";
 import type { Protocol } from "../../domain/Protocol.ts";
@@ -35,7 +35,13 @@ export function interpretBond(bundle: RawBundle, protocol: Protocol): Activity {
     memo: (action.metadata.bond as BondMetadata).memo,
     legs: [principal, { ...nativeGas(request.address, protocol), txid: requestTxid }],
     prices: [],
-    details: { node: (action.metadata.bond as BondMetadata).nodeAddress },
+    details: {
+      node: (action.metadata.bond as BondMetadata).nodeAddress,
+      // What was still bonded, so what of an unbond is reward (docs/specs/bond.md)
+      ...(bundle.bonded !== undefined
+        ? { bonded: formatAmount(parseAmount(bundle.bonded, protocol.decimals(coin.asset))) }
+        : {}),
+    },
   };
 }
 
