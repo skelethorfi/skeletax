@@ -88,8 +88,8 @@ The run can't tell when only some of a wallet's bonds are listed: an unbond then
 counts the missing bond as reward.
 
 A `LEAVE` can also pay out the operator's bond (THORNode `handler_leave.go`).
-Midgard doesn't list it as an unbond, so it is reported as unsupported, and the
-bond it paid out still counts as bonded: a later reward on that node is too low.
+Midgard doesn't list it as an unbond, so it is reported as unsupported: enter
+the bond it paid back, and any reward above it, by hand.
 
 ### Rewards paid out at each churn
 
