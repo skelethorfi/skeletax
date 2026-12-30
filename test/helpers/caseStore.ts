@@ -51,8 +51,8 @@ export function thorchainCases(root: string): { cases: Case[]; skipped: string[]
     .map((dir) => ({ name: path.relative(root, dir), input: readCaseInput(dir), expected: readCaseExpected(dir) }))
     .filter((c): c is Case => c.expected !== undefined && (c.input.protocol ?? "thorchain") === "thorchain")
     .filter((c) => c.input.source !== "maya-distribution")
-    // A case with bond rewards needs the config's bondRewardIncome, which the shared run does not set
-    .filter((c) => !c.input.treatment?.bondRewardIncome)
+    // A case with bond rewards needs the config's accruedBondRewards, which the shared run does not set
+    .filter((c) => !c.input.treatment?.accruedBondRewards)
     // A withdrawn pending add's case gives its add (pendingAdd) as found; in the store the withdrawal would have to
     // find it in the Viewblock list, which the anonymised case cannot do (its add and withdrawal share a time)
     .filter((c) => !c.input.pendingAdd)

@@ -1,5 +1,5 @@
 {
-  "description": "Unbond all RUNE from a node, with the rewards it earned, bondRewardIncome = when-unbonded",
+  "description": "Unbond all RUNE from a node, with the rewards it earned, accruedBondRewards = income-on-unbond",
   "source": "midgard",
   "wallet": "thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e",
   "data": {
@@ -39,6 +39,6 @@
   },
   "bonded": "100000000000",
   "treatment": {
-    "bondRewardIncome": "when-unbonded"
+    "accruedBondRewards": "income-on-unbond"
   }
 }

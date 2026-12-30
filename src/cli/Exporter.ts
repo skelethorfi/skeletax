@@ -385,7 +385,7 @@ export class Exporter {
       runBundle(bundle, this.protocolFor(bundle), {
         assets: this.config.assets,
         mayaLiquidityAuction: this.config.mayaLiquidityAuction,
-        bondRewardIncome: this.config.bondRewardIncome,
+        accruedBondRewards: this.config.accruedBondRewards,
         incomeFrom: this.config.incomeFrom,
         referencePrices: this.config.referencePrices,
       }),
@@ -412,7 +412,7 @@ export class Exporter {
     const distributors = knownDistributorReport(rows, this.config.incomeFrom);
     distributors.info.forEach((line) => this.report.info(line));
     this.endWarnings.push(...distributors.warnings);
-    this.endWarnings.push(...bondRewardWarnings(bonds, this.config.bondRewardIncome));
+    this.endWarnings.push(...bondRewardWarnings(bonds, this.config.accruedBondRewards));
     // Viewblock is best-effort: what it could not give is said here, not fatal (docs/specs/sends.md)
     this.endWarnings.push(...this.viewblock.warnings());
     this.endWarnings.push(...this.thornodeV1.warnings());

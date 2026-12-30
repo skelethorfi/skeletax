@@ -119,15 +119,15 @@ describe("TaxConfig", () => {
     );
   });
 
-  test("bondRewardIncome is when-unbonded or not set", () => {
-    assert.equal(TaxConfig.applyDefaults(base, new Date()).bondRewardIncome, undefined);
+  test("accruedBondRewards is income-on-unbond or not set", () => {
+    assert.equal(TaxConfig.applyDefaults(base, new Date()).accruedBondRewards, undefined);
     assert.equal(
-      TaxConfig.applyDefaults({ ...base, bondRewardIncome: "when-unbonded" }, new Date()).bondRewardIncome,
-      "when-unbonded",
+      TaxConfig.applyDefaults({ ...base, accruedBondRewards: "income-on-unbond" }, new Date()).accruedBondRewards,
+      "income-on-unbond",
     );
     assert.throws(
-      () => TaxConfig.applyDefaults({ ...base, bondRewardIncome: "at-each-churn" as any }, new Date()),
-      /bondRewardIncome must be "when-unbonded" \(got "at-each-churn"\)/,
+      () => TaxConfig.applyDefaults({ ...base, accruedBondRewards: "income-on-churn" as any }, new Date()),
+      /accruedBondRewards must be "income-on-unbond" \(got "income-on-churn"\)/,
     );
   });
 
