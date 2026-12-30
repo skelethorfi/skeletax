@@ -1,0 +1,44 @@
+{
+  "description": "Unbond all RUNE from a node, with the rewards it earned, bondRewards = unbonded",
+  "source": "midgard",
+  "wallet": "thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e",
+  "data": {
+    "date": "1797277469128452634",
+    "height": "29096395",
+    "in": [
+      {
+        "address": "thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e",
+        "coins": [],
+        "txID": "702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA"
+      }
+    ],
+    "metadata": {
+      "bond": {
+        "memo": "UNBOND:thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw:122557238865",
+        "nodeAddress": "thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw"
+      }
+    },
+    "out": [
+      {
+        "address": "thor17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv",
+        "coins": [
+          {
+            "amount": "122557238865",
+            "asset": "THOR.RUNE"
+          }
+        ],
+        "txID": "702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA"
+      }
+    ],
+    "pools": [],
+    "status": "success",
+    "type": "unbond"
+  },
+  "usdPrices": {
+    "THOR.RUNE": "0.439301264634865"
+  },
+  "bonded": "100000000000",
+  "treatment": {
+    "bondRewards": "unbonded"
+  }
+}

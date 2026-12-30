@@ -32,9 +32,11 @@ import { ageInDays, inboundSends, type NotFinal, type PendingAge, pendingAge } f
 import { getActionDate } from "../sources/thorchain/MidgardUtils.ts";
 import { ACTION_MEMO_WARNING, actionMemoSummary } from "../interpret/midgard/send.ts";
 import { knownDistributorReport } from "../export/summ/send.ts";
+import { bondRewardWarnings } from "../export/summ/bond.ts";
 import { RunSummary } from "./RunSummary.ts";
 import {
   attachAuctionDeposits,
+  attachBonded,
   dedupeBundles,
   getBundleDate,
   getBundleKey,
@@ -378,10 +380,12 @@ export class Exporter {
       this.report.info(`Attached ${auction.attached} Midgard sends to Maya liquidity auction adds as their deposits`);
     }
 
-    const results = auction.bundles.map((bundle) =>
+    const bonds = attachBonded(auction.bundles);
+    const results = bonds.bundles.map((bundle) =>
       runBundle(bundle, this.protocolFor(bundle), {
         assets: this.config.assets,
         mayaLiquidityAuction: this.config.mayaLiquidityAuction,
+        bondRewards: this.config.bondRewards,
         incomeFrom: this.config.incomeFrom,
         referencePrices: this.config.referencePrices,
       }),
@@ -408,6 +412,7 @@ export class Exporter {
     const distributors = knownDistributorReport(rows, this.config.incomeFrom);
     distributors.info.forEach((line) => this.report.info(line));
     this.endWarnings.push(...distributors.warnings);
+    this.endWarnings.push(...bondRewardWarnings(bonds, this.config.bondRewards));
     // Viewblock is best-effort: what it could not give is said here, not fatal (docs/specs/sends.md)
     this.endWarnings.push(...this.viewblock.warnings());
     this.endWarnings.push(...this.thornodeV1.warnings());

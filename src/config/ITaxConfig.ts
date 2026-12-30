@@ -7,6 +7,9 @@ export const MAYA_LIQUIDITY_AUCTION = ["income", "pool-units"] as const;
 export const MAYA_LIQUIDITY_AUCTION_OLD_NAMES: Record<string, MayaLiquidityAuction> = { deposit: "pool-units" };
 export type MayaLiquidityAuction = (typeof MAYA_LIQUIDITY_AUCTION)[number];
 
+export const BOND_REWARDS = ["unbonded"] as const;
+export type BondRewards = (typeof BOND_REWARDS)[number];
+
 export const FREQUENCIES = ["monthly", "yearly", "none"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 
@@ -40,6 +43,9 @@ export interface ITaxConfig {
   // end) or 'pool-units' (only the pool units are received; their cost is what was deposited). 'deposit' is
   // the earlier name of 'pool-units'. No default: a run that finds an auction position stops until it is set.
   mayaLiquidityAuction?: MayaLiquidityAuction;
+  // When the rewards THORChain adds to a node bond are income (docs/specs/bond.md): 'unbonded' (when an unbond pays
+  // them to the wallet). Unset: they are part of the staking withdrawal, not income, and the run warns.
+  bondRewards?: BondRewards;
   // Senders whose transfers to the config's wallets are income, e.g. a project's reward distribution wallet
   // (docs/specs/sends.md). Unset: the known distribution wallets' MAYA (KNOWN_DISTRIBUTORS); set, it replaces
   // them, so [] makes every transfer received a receive

@@ -1,0 +1,36 @@
+id: midgard/unbond.702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA
+protocol: thorchain
+kind: unbond
+status: success
+time: 2026-12-14T19:44:29.128Z
+memo: UNBOND:thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw:122557238865
+legs:
+  - direction: in
+    wallet: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: principal
+    basis: observed
+    txid: 702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA
+    amount: "1225.57238865"
+    decimals: 8
+  - direction: out
+    wallet: thor1dwx88rugycllvsnpj3ua4p0gkzzyhrxakzwa6e
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: gas
+    basis: default
+    txid: 702E2B2AD9A6E388CE5912678ACAAA30585B6775B843810C4F4C635BCBA000BA
+    amount: "0.02"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.439301264634865"
+    source: midgard:history.rune
+details:
+  node: thor1vt207wgvefjgk88mtfjuurcl3vw6z4d2gu5psw
+  bonded: "1000"

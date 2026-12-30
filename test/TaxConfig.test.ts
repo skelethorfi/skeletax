@@ -119,6 +119,15 @@ describe("TaxConfig", () => {
     );
   });
 
+  test("bondRewards is unbonded or not set", () => {
+    assert.equal(TaxConfig.applyDefaults(base, new Date()).bondRewards, undefined);
+    assert.equal(TaxConfig.applyDefaults({ ...base, bondRewards: "unbonded" }, new Date()).bondRewards, "unbonded");
+    assert.throws(
+      () => TaxConfig.applyDefaults({ ...base, bondRewards: "allocated" as any }, new Date()),
+      /bondRewards must be "unbonded" \(got "allocated"\)/,
+    );
+  });
+
   test("applyDefaults with populated config", () => {
     const config = {
       fromDate: "2020-01-01",

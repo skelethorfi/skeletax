@@ -44,6 +44,11 @@ frequency = "yearly"
 # "deposit" - the position's cost is the RUNE you deposited; any gain shows when you withdraw
 # mayaLiquidityAuction = "income"
 
+# Optional: when the rewards THORChain adds to a node bond are income (docs/specs/bond.md):
+# "unbonded" - when an unbond pays them to your wallet
+# Unset: they are part of the staking withdrawal, not income; the run warns when an unbond paid any.
+# bondRewards = "unbonded"
+
 # Optional: senders whose transfers to your wallets are income, e.g. a project's reward distribution wallet.
 # Every other transfer you receive is a plain receive. Unset: MAYA from the known Maya distribution wallets is
 # income (docs/specs/sends.md). Setting it replaces those; incomeFrom = [] makes every transfer a receive.

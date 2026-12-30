@@ -2,6 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   attachAuctionDeposits,
+  attachBonded,
   dedupeBundles,
   getBundleKey,
   type RawBundle,
@@ -280,5 +281,91 @@ describe("attachAuctionDeposits", () => {
     ];
 
     assert.deepEqual(attachAuctionDeposits([auctionAdd, ...sends]), { bundles: [auctionAdd, ...sends], attached: 0 });
+  });
+});
+
+describe("attachBonded", () => {
+  const WALLET = "thor1-provider";
+  let date = 0;
+  const move = (type: "bond" | "unbond", rune: number, { memo = "", node = "node-a", status = "success" } = {}) => {
+    const coins = [{ asset: "THOR.RUNE", amount: `${rune}00000000` }];
+    date += 1000;
+    return bundle("midgard", WALLET, {
+      type,
+      status,
+      date: `${date}`,
+      in: [{ address: WALLET, txID: `T${date}`, coins: type === "bond" ? coins : [] }],
+      out: type === "bond" ? [] : [{ address: "thor1-bond-module", txID: "", coins }],
+      pools: [],
+      metadata: { bond: { memo, nodeAddress: node } },
+    });
+  };
+  const rebond = (from: string, to: string) => {
+    date += 1000;
+    return bundle("midgard", from, {
+      type: "rebond",
+      status: "success",
+      date: `${date}`,
+      in: [{ address: from, txID: `T${date}`, coins: [] }],
+      out: [],
+      pools: [],
+      metadata: { rebond: { memo: "", newBondAddress: to, nodeAddress: "node-a" } },
+    });
+  };
+  const bonded = (bundles: RawBundle[]) => attachBonded(bundles).bundles.map((b) => b.bonded);
+
+  test("gives each unbond what was still bonded: the bond comes back first", () => {
+    const moves = [move("bond", 1000), move("unbond", 600), move("unbond", 700), move("unbond", 50)];
+
+    assert.deepEqual(bonded(moves), [undefined, "100000000000", "40000000000", "0"]);
+    assert.deepEqual(attachBonded(moves).rewarded, moves.slice(2));
+    assert.deepEqual(attachBonded(moves).unknown, []);
+  });
+
+  test("a later bond adds to what is left, and a shortfall stays in it", () => {
+    const moves = [move("bond", 1000), move("unbond", 900), move("bond", 200), move("unbond", 350)];
+
+    assert.deepEqual(bonded(moves), [undefined, "100000000000", undefined, "30000000000"]);
+  });
+
+  test("follows the order of the actions, not of the list, and leaves the list's order", () => {
+    const bond = move("bond", 1000);
+    const unbond = move("unbond", 1100);
+
+    assert.deepEqual(attachBonded([unbond, bond]).bundles, [{ ...unbond, bonded: "100000000000" }, bond]);
+  });
+
+  test("each node has its own, and an action that is not a success counts for nothing", () => {
+    const moves = [
+      move("bond", 1000),
+      move("bond", 500, { node: "node-b" }),
+      move("bond", 70, { status: "pending" }),
+      move("unbond", 1100),
+    ];
+
+    assert.deepEqual(bonded(moves), [undefined, undefined, undefined, "100000000000"]);
+  });
+
+  test("an unbond without a bond, or after a rebond on either side, is left as it is", () => {
+    const alone = move("unbond", 100);
+    assert.deepEqual(attachBonded([alone]), { bundles: [alone], rewarded: [], unknown: [alone] });
+
+    for (const moved of [rebond(WALLET, "thor1-other"), rebond("thor1-other", WALLET)]) {
+      const moves = [move("bond", 1000), moved, move("unbond", 1100)];
+      const [, , unbond] = moves;
+      // The rebond comes between the two
+      (moved.data as any).date = `${Number((unbond.data as any).date) - 1}`;
+      assert.deepEqual(attachBonded(moves), { bundles: moves, rewarded: [], unknown: [unbond] });
+    }
+  });
+
+  test("an unbond of another provider's bond is left as it is and takes nothing from the wallet's own", () => {
+    const other = move("unbond", 300, { memo: "UNBOND:node-a:30000000000:thor1-other" });
+    const own = [move("bond", 1000), other, move("unbond", 1100, { memo: `UNBOND:node-a:0:${WALLET.toUpperCase()}` })];
+    // Bonded before the operator's unbond
+    (own[0].data as any).date = "1";
+
+    assert.deepEqual(bonded(own), [undefined, undefined, "100000000000"]);
+    assert.deepEqual(attachBonded(own).unknown, [other]);
   });
 });
