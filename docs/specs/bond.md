@@ -28,7 +28,11 @@ When that is income is a tax choice, set by the config key `bondRewards`:
   above it a `Staking` row (income) at the same time, with RUNE's price.
 - Not set: the unbond is one `StakingWithdrawal` of all of it, as before the
   key existed. That leaves the reward out of income, so the run ends with a
-  warning that names each unbond that paid more than was bonded.
+  warning that names each unbond that paid more than was bonded. An unbond
+  whose bonded amount is not known (below) isn't named.
+
+Like the run's other warnings, these cover the wallet's whole history, not only
+the config's dates.
 
 Counting a reward when the churn adds it to the bond (`"allocated"`) is not
 supported yet: it needs the provider's bond before and after every churn, each
@@ -72,8 +76,9 @@ with a warning that names it, when:
 - the memo names another provider (`UNBOND:<node>:<amount>:<provider>`), or an
   earlier unbond on that node named this wallet.
 
-An unbond that names another provider is the operator's, of someone else's bond.
-THORChain pays that provider, but Midgard shows only the operator's address, so
+An unbond that names another provider is normally the operator's, of someone
+else's bond (THORNode ignores the name when anyone else sends it). THORChain
+pays that provider, but Midgard shows only the operator's address, so
 the row is in the operator's wallet although the RUNE went elsewhere. If only
 the provider's wallet is in the config, the run doesn't see the unbond at all,
 and the provider's later unbonds count too little as reward. This is not handled
@@ -83,7 +88,8 @@ The run can't tell when only some of a wallet's bonds are listed: an unbond then
 counts the missing bond as reward.
 
 A `LEAVE` can also pay out the operator's bond (THORNode `handler_leave.go`).
-Midgard doesn't list it as an unbond, so it is reported as unsupported.
+Midgard doesn't list it as an unbond, so it is reported as unsupported, and the
+bond it paid out still counts as bonded: a later reward on that node is too low.
 
 ### Rewards paid out at each churn
 

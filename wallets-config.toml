@@ -46,7 +46,7 @@ frequency = "yearly"
 
 # Optional: when the rewards THORChain adds to a node bond are income (docs/specs/bond.md):
 # "unbonded" - when an unbond pays them to your wallet
-# Unset: they are part of the staking withdrawal, not income; the run warns when an unbond paid any.
+# Unset: they are part of the staking withdrawal, not income; the run warns when an unbond paid more than was bonded.
 # bondRewards = "unbonded"
 
 # Optional: senders whose transfers to your wallets are income, e.g. a project's reward distribution wallet.
