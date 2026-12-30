@@ -103,8 +103,9 @@ Since 2026 a provider can ask for a share of the rewards to be paid to a wallet
 whenever they are distributed (`BONDYIELD:<node>:<basis points>`, THORNode
 ADR-029). Such a payout is income when it is received, whatever
 `accruedBondRewards` says. It isn't sent by a transaction either, and Midgard
-doesn't list it. The run has no row for it and doesn't warn: add that income by
-hand.
+doesn't list it. The run has no row for it; only the balance check shows the
+RUNE as a difference ([run-summary.md](run-summary.md), Balance check). Add that
+income by hand.
 
 ## Golden cases
 
