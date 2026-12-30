@@ -345,7 +345,7 @@ function isAuctionDeposit(send: Action, runeAddress: string, mayaAddress: string
 // Each unbond with the RUNE its wallet still had bonded with that node, from the bonds and unbonds listed before it
 // (docs/specs/bond.md): what an unbond pays above it is bond rewards. The bond comes back first, so an unbond takes
 // from it until nothing is left. An unbond whose bonded amount is not known is left as it is: no earlier bond, a
-// REBOND moved some of it, or an operator's unbond of another provider's bond.
+// REBOND moved some of it, or an operator's unbond of another provider's bond (then the provider's later ones too).
 // rewarded, unknown: the unbonds that paid more than was bonded, and those left as they are.
 export function attachBonded(bundles: RawBundle[]): {
   bundles: RawBundle[];
@@ -353,7 +353,8 @@ export function attachBonded(bundles: RawBundle[]): {
   unknown: RawBundle[];
 } {
   const bonded = new Map<string, bigint>();
-  const rebonded = new Set<string>();
+  // The wallets and nodes with bond moved by an action that doesn't say how much was left
+  const unclear = new Set<string>();
   const before = new Map<RawBundle, bigint>();
   const rewarded: RawBundle[] = [];
   const unknown: RawBundle[] = [];
@@ -373,7 +374,7 @@ export function attachBonded(bundles: RawBundle[]): {
     const key = `${wallet}/${nodeAddress}`;
 
     if (type === "rebond") {
-      rebonded.add(key).add(`${(newBondAddress ?? "").toLowerCase()}/${nodeAddress}`);
+      unclear.add(key).add(`${(newBondAddress ?? "").toLowerCase()}/${nodeAddress}`);
       continue;
     }
 
@@ -389,7 +390,13 @@ export function attachBonded(bundles: RawBundle[]): {
     // UNBOND:<node>:<amount>:<provider>
     const provider = (memo ?? "").split(":")[3]?.toLowerCase();
 
-    if (left === undefined || rebonded.has(key) || (provider && provider !== wallet)) {
+    if (provider && provider !== wallet) {
+      unclear.add(`${provider}/${nodeAddress}`);
+      unknown.push(bundle);
+      continue;
+    }
+
+    if (left === undefined || unclear.has(key)) {
       unknown.push(bundle);
       continue;
     }

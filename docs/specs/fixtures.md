@@ -33,6 +33,7 @@ test/cases/<group>/<name>/
 | `inbounds`          | Optional: the THORChain sends attached to a Maya liquidity auction position, its deposits (`maya.md`)                       |
 | `loanOpenUsdPrices` | Optional: the USD price of the collateral at each loan open behind a TCY claim, by the open's txid (`prices.md`)            |
 | `inboundUsdPrices`  | Optional: the USD prices of each of `inbounds` at its own time, in the same order (`prices.md`)                             |
+| `bonded`            | Optional: the RUNE the wallet still had bonded with the node before an unbond, in base units (`bond.md`)                    |
 | `treatment`         | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
 
 `test/GoldenCases.test.ts` runs every case through `runBundle`, the same path the

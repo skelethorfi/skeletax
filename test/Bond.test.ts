@@ -98,7 +98,7 @@ describe("a run with a bond and its unbond", () => {
       ["staking-withdrawal", "5000"],
     ]);
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /1 unbonds paid more RUNE than was bonded .*Set bondRewards = "unbonded"/);
+    assert.match(warnings[0], /1 unbond\(s\) paid more RUNE than was bonded .*Set bondRewards = "unbonded"/);
   });
 
   test("an unbond whose bond is not listed is left whole, with a warning only when the key is set", () => {
@@ -106,7 +106,7 @@ describe("a run with a bond and its unbond", () => {
     const { types, warnings } = run([unbond], 'bondRewards = "unbonded"');
 
     assert.deepEqual(types, whole);
-    assert.match(warnings[0], /1 unbonds are exported without bond rewards, as what was bonded is not known/);
+    assert.match(warnings[0], /1 unbond\(s\) exported without bond rewards, as what was bonded is not known/);
     assert.deepEqual(run([unbond]), { types: whole, warnings: [] });
   });
 });

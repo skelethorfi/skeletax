@@ -368,4 +368,13 @@ describe("attachBonded", () => {
     assert.deepEqual(bonded(own), [undefined, undefined, "100000000000"]);
     assert.deepEqual(attachBonded(own).unknown, [other]);
   });
+
+  test("after an operator's unbond of a provider's bond, what that provider had bonded is not known", () => {
+    const bond = move("bond", 1000);
+    const byOperator = move("unbond", 1100, { memo: `UNBOND:node-a:0:${WALLET}` });
+    (byOperator.data as any).in[0].address = "thor1-operator";
+    const moves = [bond, byOperator, move("bond", 1100), move("unbond", 1300)];
+
+    assert.deepEqual(attachBonded(moves), { bundles: moves, rewarded: [], unknown: [byOperator, moves[3]] });
+  });
 });

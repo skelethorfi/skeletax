@@ -69,14 +69,27 @@ with a warning that names it, when:
   mapped yet: they are reported as unsupported. If Midgard lists one only for
   the other address, the run can't see it, and bond moved to a wallet that
   also bonded itself then counts as reward;
-- the memo names another provider (`UNBOND:<node>:<amount>:<provider>`).
+- the memo names another provider (`UNBOND:<node>:<amount>:<provider>`), or an
+  earlier unbond on that node named this wallet.
 
-In the last case the operator unbonded someone else's bond. THORChain pays that
-provider, but Midgard shows only the operator's address, so the row is in the
-operator's wallet although the RUNE went elsewhere. This is not handled yet:
-check such an unbond by hand.
+An unbond that names another provider is the operator's, of someone else's bond.
+THORChain pays that provider, but Midgard shows only the operator's address, so
+the row is in the operator's wallet although the RUNE went elsewhere. If only
+the provider's wallet is in the config, the run doesn't see the unbond at all,
+and the provider's later unbonds count too little as reward. This is not handled
+yet: check such an unbond by hand.
+
+The run can't tell when only some of a wallet's bonds are listed: an unbond then
+counts the missing bond as reward.
+
+A `LEAVE` can also pay out the operator's bond (THORNode `handler_leave.go`).
+Midgard doesn't list it as an unbond, so it is reported as unsupported.
 
 ### Rewards paid out at each churn
+
+The operator's fee is paid to the operator's wallet at each churn (THORNode
+`payNodeAccountBondAward`), with no transaction for Midgard to list. The run
+has no row for it: an operator has to add that income by hand.
 
 Since 2026 a provider can ask for a share of the rewards to be paid to a wallet
 whenever they are distributed (`BONDYIELD:<node>:<basis points>`, THORNode

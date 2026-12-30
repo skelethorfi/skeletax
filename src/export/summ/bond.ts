@@ -73,14 +73,14 @@ export function bondRewardWarnings(
   if (!bondRewards) {
     return rewarded.length
       ? [
-          `WARN: ${rewarded.length} unbonds paid more RUNE than was bonded (${txids(rewarded)}): the rest is bond rewards, exported as part of the staking withdrawal. Set bondRewards = "unbonded" to export it as staking income (docs/specs/bond.md)`,
+          `WARN: ${rewarded.length} unbond(s) paid more RUNE than was bonded (${txids(rewarded)}): the rest is bond rewards, exported as part of the staking withdrawal. Set bondRewards = "unbonded" to export it as staking income (docs/specs/bond.md)`,
         ]
       : [];
   }
 
   return unknown.length
     ? [
-        `WARN: ${unknown.length} unbonds are exported without bond rewards, as what was bonded is not known (${txids(unknown)}; docs/specs/bond.md): if one paid rewards, enter them by hand`,
+        `WARN: ${unknown.length} unbond(s) exported without bond rewards, as what was bonded is not known (${txids(unknown)}; docs/specs/bond.md): if one paid rewards, enter them by hand`,
       ]
     : [];
 }
