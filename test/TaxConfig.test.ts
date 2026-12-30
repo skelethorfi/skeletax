@@ -119,12 +119,15 @@ describe("TaxConfig", () => {
     );
   });
 
-  test("bondRewards is unbonded or not set", () => {
-    assert.equal(TaxConfig.applyDefaults(base, new Date()).bondRewards, undefined);
-    assert.equal(TaxConfig.applyDefaults({ ...base, bondRewards: "unbonded" }, new Date()).bondRewards, "unbonded");
+  test("bondRewardIncome is when-unbonded or not set", () => {
+    assert.equal(TaxConfig.applyDefaults(base, new Date()).bondRewardIncome, undefined);
+    assert.equal(
+      TaxConfig.applyDefaults({ ...base, bondRewardIncome: "when-unbonded" }, new Date()).bondRewardIncome,
+      "when-unbonded",
+    );
     assert.throws(
-      () => TaxConfig.applyDefaults({ ...base, bondRewards: "allocated" as any }, new Date()),
-      /bondRewards must be "unbonded" \(got "allocated"\)/,
+      () => TaxConfig.applyDefaults({ ...base, bondRewardIncome: "at-each-churn" as any }, new Date()),
+      /bondRewardIncome must be "when-unbonded" \(got "at-each-churn"\)/,
     );
   });
 

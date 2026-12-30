@@ -16,14 +16,14 @@ const cases = path.join(import.meta.dirname, "cases", "bond");
 // An unbond of 5000 RUNE
 const unbond = toBundle(readCaseInput(path.join(cases, "unbond")));
 const rune = (amount: number) => `${amount}00000000`;
-const rows = (bonded: string | undefined, bondRewards?: "unbonded") =>
-  runBundle({ ...unbond, bonded }, THORCHAIN, { bondRewards }).rows;
+const rows = (bonded: string | undefined, bondRewardIncome?: "when-unbonded") =>
+  runBundle({ ...unbond, bonded }, THORCHAIN, { bondRewardIncome }).rows;
 const summary = (result: ReturnType<typeof rows>) =>
   result.map((row) => [row.type, row.baseAmount, row.feeAmount, row.description?.split(" - ")[0]]);
 
 describe("an unbond's rows", () => {
   test("the reward has a row of its own; the withdrawal keeps its ID and the fee", () => {
-    const split = rows(rune(4000), "unbonded");
+    const split = rows(rune(4000), "when-unbonded");
 
     assert.deepEqual(summary(split), [
       ["staking-withdrawal", "4000", "0.02", "1/2"],
@@ -34,16 +34,16 @@ describe("an unbond's rows", () => {
   });
 
   test("an unbond of rewards only is one reward row, with the fee", () => {
-    assert.deepEqual(summary(rows("0", "unbonded")), [["staking", "5000", "0.02", "1/1"]]);
+    assert.deepEqual(summary(rows("0", "when-unbonded")), [["staking", "5000", "0.02", "1/1"]]);
   });
 
   test("without a reward, without what was bonded, or without the key, the row is as before", () => {
     const whole = rows(undefined);
 
     assert.deepEqual(summary(whole), [["staking-withdrawal", "5000", "0.02", "1/1"]]);
-    assert.deepEqual(rows(rune(5000), "unbonded"), whole);
-    assert.deepEqual(rows(rune(6000), "unbonded"), whole);
-    assert.deepEqual(rows(undefined, "unbonded"), whole);
+    assert.deepEqual(rows(rune(5000), "when-unbonded"), whole);
+    assert.deepEqual(rows(rune(6000), "when-unbonded"), whole);
+    assert.deepEqual(rows(undefined, "when-unbonded"), whole);
     assert.deepEqual(rows(rune(4000)), whole);
   });
 });
@@ -79,8 +79,8 @@ describe("a run with a bond and its unbond", () => {
     return { types, warnings: exporter.endWarnings.filter((line) => /unbond/.test(line)) };
   }
 
-  test("with bondRewards, what is above the bond is income", () => {
-    assert.deepEqual(run([bond, unbond], 'bondRewards = "unbonded"'), {
+  test("with bondRewardIncome, what is above the bond is income", () => {
+    assert.deepEqual(run([bond, unbond], 'bondRewardIncome = "when-unbonded"'), {
       types: [
         ["staking-deposit", "1"],
         ["staking-withdrawal", "1"],
@@ -98,12 +98,12 @@ describe("a run with a bond and its unbond", () => {
       ["staking-withdrawal", "5000"],
     ]);
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /1 unbond\(s\) paid more RUNE than was bonded .*Set bondRewards = "unbonded"/);
+    assert.match(warnings[0], /1 unbond\(s\) paid more RUNE than was bonded .*Set bondRewardIncome = "when-unbonded"/);
   });
 
   test("an unbond whose bond is not listed is left whole, with a warning only when the key is set", () => {
     const whole = [["staking-withdrawal", "5000"]];
-    const { types, warnings } = run([unbond], 'bondRewards = "unbonded"');
+    const { types, warnings } = run([unbond], 'bondRewardIncome = "when-unbonded"');
 
     assert.deepEqual(types, whole);
     assert.match(warnings[0], /1 unbond\(s\) exported without bond rewards, as what was bonded is not known/);

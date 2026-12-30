@@ -1,5 +1,5 @@
 import {
-  BOND_REWARDS,
+  BOND_REWARD_INCOME,
   FREQUENCIES,
   type Frequency,
   type ITaxConfig,
@@ -101,9 +101,9 @@ export class TaxConfig {
       );
     }
 
-    if (config.bondRewards !== undefined && !BOND_REWARDS.includes(config.bondRewards)) {
+    if (config.bondRewardIncome !== undefined && !BOND_REWARD_INCOME.includes(config.bondRewardIncome)) {
       throw new InputError(
-        `Config: bondRewards must be ${BOND_REWARDS.map((value) => `"${value}"`).join(" or ")} (got ${JSON.stringify(config.bondRewards)})`,
+        `Config: bondRewardIncome must be ${BOND_REWARD_INCOME.map((value) => `"${value}"`).join(" or ")} (got ${JSON.stringify(config.bondRewardIncome)})`,
       );
     }
 

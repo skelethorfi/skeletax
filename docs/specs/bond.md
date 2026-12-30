@@ -3,11 +3,11 @@
 What a THORChain node bond gives: the RUNE bonded and unbonded, and the
 rewards it earns.
 
-| Action | Rows                                                                         | Fee                                                    |
-| ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Bond   | `StakingDeposit`, the RUNE sent                                              | 0.02 RUNE                                              |
-| Unbond | `StakingWithdrawal`, the RUNE paid out                                       | 0.02 RUNE                                              |
-|        | with `bondRewards = "unbonded"`, a `Staking` row for the part that is reward | none, or 0.02 RUNE when the whole unbond is the reward |
+| Action | Rows                                                                                   | Fee                                                    |
+| ------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Bond   | `StakingDeposit`, the RUNE sent                                                        | 0.02 RUNE                                              |
+| Unbond | `StakingWithdrawal`, the RUNE paid out                                                 | 0.02 RUNE                                              |
+|        | with `bondRewardIncome = "when-unbonded"`, a `Staking` row for the part that is reward | none, or 0.02 RUNE when the whole unbond is the reward |
 
 A bond is not treated as a sale of the RUNE: Summ's staking deposit and
 withdrawal are not taxable, and the RUNE keeps its cost. Whether bonding is a
@@ -21,9 +21,9 @@ lists nothing. The added RUNE earns further rewards, can be slashed, and
 can't be unbonded while the node is active or ready. It reaches the wallet
 with an unbond, which can therefore pay out more than was ever bonded.
 
-When that is income is a tax choice, set by the config key `bondRewards`:
+When that is income is a tax choice, set by the config key `bondRewardIncome`:
 
-- `"unbonded"`: when an unbond pays the reward to the wallet. The unbond's
+- `"when-unbonded"`: when an unbond pays the reward to the wallet. The unbond's
   row is split: the bond coming back is a `StakingWithdrawal`, and what is
   above it a `Staking` row (income) at the same time, with RUNE's price.
 - Not set: the unbond is one `StakingWithdrawal` of all of it, as before the
@@ -34,7 +34,7 @@ When that is income is a tax choice, set by the config key `bondRewards`:
 Like the run's other warnings, these cover the wallet's whole history, not only
 the config's dates.
 
-Counting a reward when the churn adds it to the bond (`"allocated"`) is not
+Counting a reward when the churn adds it to the bond (`"at-each-churn"`) is not
 supported yet: it needs the provider's bond before and after every churn, each
 a THORNode read at a past height.
 
@@ -99,10 +99,10 @@ has no row for it: an operator has to add that income by hand.
 
 Since 2026 a provider can ask for a share of the rewards to be paid to a wallet
 whenever they are distributed (`BONDYIELD:<node>:<basis points>`, THORNode
-ADR-029). Such a payout is income when it is received, whatever `bondRewards`
+ADR-029). Such a payout is income when it is received, whatever `bondRewardIncome`
 says. It is not supported yet, so check that the run has a row for each.
 
 ## Golden cases
 
 - `bond/bond`, `bond/unbond`: one row each
-- `bond/unbond-rewards`: a bond and its rewards, with `bondRewards = "unbonded"`
+- `bond/unbond-rewards`: a bond and its rewards, with `bondRewardIncome = "when-unbonded"`

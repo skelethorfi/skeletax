@@ -11,7 +11,7 @@ import { rujiraStakeRows, rujiraTradeRows } from "./rujira.ts";
 import { failedDepositRows, noopDepositRows, sendRows } from "./send.ts";
 import { mayaDistributionRows } from "./maya.ts";
 import { tradeRows } from "./trade.ts";
-import type { BondRewards, MayaLiquidityAuction } from "../../config/ITaxConfig.ts";
+import type { BondRewardIncome, MayaLiquidityAuction } from "../../config/ITaxConfig.ts";
 import { type ReferencePrices, withReferencePrice } from "./prices.ts";
 import { type AssetNamesConfig, getProtocol, type Protocol, withAssetNames } from "../../domain/Protocol.ts";
 
@@ -21,7 +21,7 @@ export interface Treatment {
   assets?: AssetNamesConfig;
   mayaLiquidityAuction?: MayaLiquidityAuction;
   // When a bond's rewards are income (docs/specs/bond.md); unset: never, they are part of the withdrawal
-  bondRewards?: BondRewards;
+  bondRewardIncome?: BondRewardIncome;
   // Senders whose transfers to the wallet are income (ITaxConfig.incomeFrom); unset: the known distributors
   incomeFrom?: string[];
   // Which rows carry a reference price (docs/specs/prices.md). Default: 'all'
@@ -60,7 +60,7 @@ function toRows(activity: Activity, protocol: Protocol, treatment: Treatment): S
   switch (activity.kind) {
     case "bond":
     case "unbond":
-      return bondRows(activity, protocol, treatment.bondRewards);
+      return bondRows(activity, protocol, treatment.bondRewardIncome);
     case "swap":
       // A stuck swap that paid nothing out is a stuck refund (docs/specs/pending.md)
       return activity.status === "pending" ? refundRows(activity, protocol) : swapRows(activity, protocol);
