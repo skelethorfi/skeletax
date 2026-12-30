@@ -102,7 +102,9 @@ has no row for it: an operator has to add that income by hand.
 Since 2026 a provider can ask for a share of the rewards to be paid to a wallet
 whenever they are distributed (`BONDYIELD:<node>:<basis points>`, THORNode
 ADR-029). Such a payout is income when it is received, whatever
-`accruedBondRewards` says. It is not supported yet, so check that the run has a row for each.
+`accruedBondRewards` says. It isn't sent by a transaction either, and Midgard
+doesn't list it. The run has no row for it and doesn't warn: add that income by
+hand.
 
 ## Golden cases
 

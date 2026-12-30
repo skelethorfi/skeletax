@@ -20,7 +20,7 @@ import { type AssetNamesConfig, getProtocol, type Protocol, withAssetNames } fro
 export interface Treatment {
   assets?: AssetNamesConfig;
   mayaLiquidityAuction?: MayaLiquidityAuction;
-  // When a bond's rewards are income (docs/specs/bond.md); unset: never, they are part of the withdrawal
+  // The rewards added to a node bond (ITaxConfig.accruedBondRewards); unset: part of the withdrawal, not income
   accruedBondRewards?: AccruedBondRewards;
   // Senders whose transfers to the wallet are income (ITaxConfig.incomeFrom); unset: the known distributors
   incomeFrom?: string[];
