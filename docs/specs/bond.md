@@ -102,10 +102,14 @@ has no row for it: an operator has to add that income by hand.
 Since 2026 a provider can ask for a share of the rewards to be paid to a wallet
 whenever they are distributed (`BONDYIELD:<node>:<basis points>`, THORNode
 ADR-029). Such a payout is income when it is received, whatever
-`accruedBondRewards` says. It isn't sent by a transaction either, and Midgard
-doesn't list it. The run has no row for it; only the balance check shows the
-RUNE as a difference ([run-summary.md](run-summary.md), Balance check). Add that
-income by hand.
+`accruedBondRewards` says. It is not supported yet, so add that income by hand:
+
+- Paid in RUNE: it isn't sent by a transaction either, and Midgard doesn't list
+  it. The run has no row for it; only the balance check shows the RUNE as a
+  difference ([run-summary.md](run-summary.md), Balance check).
+- Paid to a THORName with a preferred asset: THORChain collects the RUNE, swaps
+  it and pays that asset to the name's address on its chain. The run has no row
+  for that swap either.
 
 ## Golden cases
 

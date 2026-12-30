@@ -47,8 +47,8 @@ frequency = "yearly"
 # Optional: how the rewards THORChain adds to your node bond are treated (docs/specs/bond.md):
 # "income-on-unbond" - income when an unbond pays them to your wallet
 # Unset: they are part of the staking withdrawal, not income; the run warns when an unbond paid more than was bonded.
-# Rewards paid out to your wallet at each churn (BONDYIELD) are always income, whatever this says. The run has
-# no row for them: add them by hand.
+# Rewards paid out to your wallet at each churn (BONDYIELD) are always income, whatever this says, but not
+# supported yet: add them by hand.
 # accruedBondRewards = "income-on-unbond"
 
 # Optional: senders whose transfers to your wallets are income, e.g. a project's reward distribution wallet.
