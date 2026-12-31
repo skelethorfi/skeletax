@@ -158,7 +158,9 @@ part or there is no other provider.
 
 **Old blocks.** THORNode servers keep only recent blocks (about 50 days of them
 at the end of 2026). Churns before the oldest one served can't be read, and the
-run says how much the bond changed over them. Reads already in the store stay,
+run says how much the bond changed over them. A block counts as not served when
+THORNode answers that it can't load its state, or Liquify's gateway answers 503
+"No archive nodes configured for this chain"; neither is retried. Reads already in the store stay,
 so run the exporter at least once a month while bonded. `--offline` and
 `--replay` use only stored reads.
 
@@ -166,7 +168,9 @@ A gateway can answer from its cache with the bonds of another block. THORNode's
 reply names its block (the `Grpc-Metadata-X-Cosmos-Block-Height` header). One
 from another block is not stored, and the wallet is skipped
 ([run-summary.md](run-summary.md), Not fetched). Run it again later, without
-`--refetch-all`: the reads made so far are kept. A server that leaves out the
+`--refetch-all`: the reads made so far are kept. If the same server keeps doing
+it, read from another one with `THORNODE_API_URL`
+([nodejs-instructions.md](../nodejs-instructions.md)). A server that leaves out the
 header can't be checked.
 
 **In a bond while already income.** The rows give the wallet each reward at its
