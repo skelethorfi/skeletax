@@ -107,9 +107,6 @@ bonds from THORNode (`/thorchain/node/<node>?height=`) in the block before each
 churn and in the churn's block, from the wallet's first bond with it until the
 wallet has nothing left there, and right after each of its unbonds
 (`BondService`). Each read is stored, so later runs read only the new churns.
-THORNode may serve only recent blocks (about 50 days of them at the end of
-2026), so run at least once a month: a churn it no longer serves can't be read
-later.
 What the wallet's bond changed by between two reads, besides its own bonds and
 unbonds, is one of these (`bondChanges`):
 
@@ -127,9 +124,9 @@ in all. An unbond that pays only rewards is a `Fee` row for its 0.02 RUNE. One
 that leaves nothing with the node returns the whole bond, even when it paid
 less: the difference is in the `Lost` rows. A fall over churns that couldn't be
 read has no `Lost` row, only an entry under Enter by hand. If it was too large
-for fees, the unbond returns only what it paid (above): when you enter that
-fall as a loss, also set the withdrawal to the RUNE still bonded before it, or
-the loss counts twice.
+for fees, such an unbond returns only what it paid (above): when you enter that
+fall as a loss, also set this withdrawal, the one that leaves nothing, to the
+RUNE that was still bonded, or the loss counts twice.
 
 **A loss** is slashing, or the node's own costs: THORChain takes the network
 fee of each message a node sends (0.02 RUNE) from its bond, shared by all its
@@ -159,10 +156,11 @@ wasn't served before. Midgard's churn list can miss a churn; its reward is then
 found, and dated, at the next read, if another provider's bond rose by the same
 part or there is no other provider.
 
-**Old blocks.** THORNode servers keep only only recent blocks. Churns
-before the oldest one served can't be read, and the run says how much the bond
-changed over them. Reads already in the store stay, so run the exporter every
-few weeks while bonded. `--offline` and `--replay` use only stored reads.
+**Old blocks.** THORNode servers keep only recent blocks (about 50 days of them
+at the end of 2026). Churns before the oldest one served can't be read, and the
+run says how much the bond changed over them. Reads already in the store stay,
+so run the exporter at least once a month while bonded. `--offline` and
+`--replay` use only stored reads.
 
 **In a bond while already income.** The rows give the wallet each reward at its
 churn, but its bank balance doesn't have it yet. The balance check allows for
