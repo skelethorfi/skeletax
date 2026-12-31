@@ -7,6 +7,7 @@ import type { ViewblockInbound, ViewblockTx } from "../viewblock/ViewblockTx.ts"
 import type { EvmReceipt, EvmTokenPayout } from "../evm/EvmReceipts.ts";
 import type { TcyDistributionItem } from "../tcy/TcyDistributionService.ts";
 import { getPayoutDate, type MayaDistributionPayout } from "../maya/MayaDistributionService.ts";
+import type { BondRead } from "../thorchain/BondChanges.ts";
 import type { CosmosTx } from "../thorchain/CosmosTxService.ts";
 import type { OpenLoan, TcyClaimData } from "../tcy/TcyClaimService.ts";
 import type { NativeFee } from "../maya/MayanodeService.ts";
@@ -244,6 +245,15 @@ export function mayaDistributionList(wallet: string): ListOptions<MayaDistributi
   };
 }
 
+// Each read of a node's bond is a record, keyed by the wallet it was read for, the node and the height; final, as a past
+// height doesn't change (docs/specs/bond.md, Rewards at each churn)
+export function bondReadList(wallet: string): ListOptions<BondRead> {
+  return {
+    keyOf: (read) => `${wallet}.${read.node}.${read.height}`,
+    rules: { folderOf: (read) => monthFolder(new Date(Number(BigInt(read.date) / 1_000_000n))) },
+  };
+}
+
 // Old Midgard (before its 2022-03-22 store migration) reports LP positions that existed then as adds with
 // the txid 'genesisTx'. Midgard's archive (Liquify) has the real adds instead, so importing both would
 // count those positions twice.
@@ -296,6 +306,7 @@ export const SOURCES: { [source: string]: ListSource | { kind: "record"; rules: 
     legacyItems: (data) => data.distributions ?? [],
   },
   "maya-distribution": { kind: "list", options: mayaDistributionList },
+  "thornode-bond": { kind: "list", options: bondReadList },
   thornode: { kind: "record", rules: THORNODE_RULES },
   "thornode-cosmos": { kind: "record", rules: COSMOS_TX_RULES },
   "midgard-rune-price": { kind: "record", rules: RUNE_PRICE_RULES },

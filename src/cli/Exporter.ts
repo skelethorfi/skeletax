@@ -17,6 +17,7 @@ import { type FetchMode, RecordStore, StoreMissError } from "../sources/store/Re
 import { SnapshotManifest } from "../sources/store/SnapshotManifest.ts";
 import { getProtocol, MAYA, type Protocol, THORCHAIN, withAssetNames } from "../domain/Protocol.ts";
 import {
+  BondSource,
   BUNDLE_CONCURRENCY,
   MayaDistributionSource,
   MidgardSource,
@@ -26,13 +27,14 @@ import {
   ViewblockSource,
 } from "../sources/Source.ts";
 import { atBlockTime, ThornodeV1, THORNODE_V1_UNTIL } from "../sources/thorchain/ThornodeV1.ts";
+import { BondService } from "../sources/thorchain/BondService.ts";
 import { mapConcurrent } from "../utils/Concurrency.ts";
 import { MayaDistributionService } from "../sources/maya/MayaDistributionService.ts";
 import { ageInDays, inboundSends, type NotFinal, type PendingAge, pendingAge } from "../sources/Pending.ts";
 import { getActionDate } from "../sources/thorchain/MidgardUtils.ts";
 import { ACTION_MEMO_WARNING, actionMemoSummary } from "../interpret/midgard/send.ts";
 import { knownDistributorReport } from "../export/summ/send.ts";
-import { bondRewardWarnings } from "../export/summ/bond.ts";
+import { bondRewardWarnings, rewardsStillBonded } from "../export/summ/bond.ts";
 import { RunSummary } from "./RunSummary.ts";
 import {
   attachAuctionDeposits,
@@ -57,7 +59,7 @@ import { addressKey } from "../utils/Address.ts";
 import { InputError } from "../utils/InputError.ts";
 import { knownErrorMessage } from "./args.ts";
 import { BankBalanceService, bankCurrency } from "../sources/thorchain/BankBalanceService.ts";
-import { balanceReport, computeHoldings, fromBase, type WalletBalances } from "../pipeline/balances.ts";
+import { balanceReport, computeHoldings, formatDecimal, fromBase, type WalletBalances } from "../pipeline/balances.ts";
 import { API_URLS } from "../config/apiUrls.ts";
 
 // Written to the run's folder when a wallet could not be fetched: summ-sync refuses such a run, since the wallet's
@@ -105,11 +107,14 @@ export class Exporter {
   tcyDistribution: TcyDistributionService;
   tcyClaims: TcyClaimService;
   thornodeV1: ThornodeV1;
+  bonds: BondService;
   defillama: DefiLlamaService;
   // What the run printed that is worth keeping, written to its folder as summary.md
   report = new RunSummary();
   // Warnings for the end of the run, set by getRows
   endWarnings: string[] = [];
+  // RUNE the rows give a wallet that is still in its node bonds, base units by addressKey, set by getRows
+  private rewardsStillBonded = new Map<string, bigint>();
   // Midgard actions whose status is not 'success', filled by the Midgard sources
   notFinal: NotFinal[] = [];
   // Wallets skipped because a source failed for them, filled by collectBundles
@@ -165,6 +170,7 @@ export class Exporter {
     this.tcyDistribution = new TcyDistributionService(store);
     this.tcyClaims = new TcyClaimService(store);
     this.thornodeV1 = new ThornodeV1(store);
+    this.bonds = new BondService(store);
     this.defillama = new DefiLlamaService(store);
     this.thorchain = withAssetNames(THORCHAIN, this.config.assets);
     this.otherMidgards = (this.config.protocols ?? ["thorchain"])
@@ -184,7 +190,8 @@ export class Exporter {
   // Each source's bundles for the wallet, in this order: Viewblock (only when the run starts before Midgard's send
   // history is complete, docs/specs/sends.md), THORChain v1's native txs (only when the run overlaps the time from
   // then to the v1 chain's end, docs/specs/sends.md, Txs Midgard omits; both by instant, sendSources), THORChain
-  // Midgard, other protocols' Midgards (e.g. Maya), TCY distributions, CACAO payouts to MAYA holders
+  // Midgard, other protocols' Midgards (e.g. Maya), TCY distributions, CACAO payouts to MAYA holders, and the
+  // rewards in node bonds (only when they are income at each churn, docs/specs/bond.md)
   sources(): Source[] {
     const reads = sendSources(this.config.fromDate, this.config.toDate, this.config.timezone);
     return [
@@ -209,6 +216,7 @@ export class Exporter {
       ...this.otherMidgards.flatMap(({ midgard, distribution }) =>
         distribution ? [new MayaDistributionSource(midgard, distribution)] : [],
       ),
+      ...(this.config.accruedBondRewards === "income-at-each-churn" ? [new BondSource(this.midgard, this.bonds)] : []),
     ];
   }
 
@@ -391,6 +399,11 @@ export class Exporter {
       }),
     );
     results.forEach((result) => this.handleIssues(result, outputPath));
+
+    if (this.config.accruedBondRewards === "income-at-each-churn") {
+      this.rewardsStillBonded = rewardsStillBonded(results);
+    }
+
     // Always written, so summ-sync can tell a run that failed on nothing from one made before this file
     fs.outputFileSync(path.join(outputPath, UNMAPPED_FILE), renderUnmapped(results));
     const actionMemos = results
@@ -433,6 +446,22 @@ export class Exporter {
     } catch (error: any) {
       this.report.warn(`Balance check skipped: ${error?.message}`);
       return;
+    }
+
+    // Rewards are income while still in the bond, but not in the bank balance
+    for (const [wallet, base] of this.rewardsStillBonded) {
+      const held = holdings.get(wallet);
+      const amount = fromBase(base.toString(), 8);
+
+      if (held && amount !== 0n) {
+        held.set("RUNE", (held.get("RUNE") ?? 0n) - amount);
+        const name = this.config.wallets.find(({ address }) => addressKey(address) === wallet)?.name ?? wallet;
+        this.report.info(
+          amount > 0n
+            ? `${name}: ${formatDecimal(amount)} RUNE of bond rewards counted as income is still in node bonds, so the balance check leaves it out`
+            : `${name}: ${formatDecimal(-amount)} RUNE exported as lost was taken from node bonds, not from the wallet, so the balance check adds it back`,
+        );
+      }
     }
 
     const enabled = this.config.protocols ?? ["thorchain"];

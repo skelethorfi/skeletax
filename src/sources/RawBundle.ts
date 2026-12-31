@@ -10,6 +10,7 @@ import {
 } from "./viewblock/index.ts";
 import type { EvmReceipt, EvmTokenPayout } from "./evm/EvmReceipts.ts";
 import { getDistributionDate, type TcyDistributionItem } from "./tcy/TcyDistributionService.ts";
+import { type BondChange, getBondChangeDate } from "./thorchain/BondChanges.ts";
 import type { CosmosTx } from "./thorchain/CosmosTxService.ts";
 import type { TcyClaimData } from "./tcy/TcyClaimService.ts";
 import { getActionDate } from "./thorchain/MidgardUtils.ts";
@@ -17,18 +18,18 @@ import { type ProtocolId, THORCHAIN } from "../domain/Protocol.ts";
 import { isDonateAdd, mayaDistributionList, midgardActionKey, tcyList, VIEWBLOCK_LIST } from "./store/Sources.ts";
 import { getPayoutDate, type MayaDistributionPayout } from "./maya/MayaDistributionService.ts";
 
-export type BundleSource = "midgard" | "viewblock" | "thornode-v1" | "tcy" | "maya-distribution";
+export type BundleSource = "midgard" | "viewblock" | "thornode-v1" | "tcy" | "maya-distribution" | "thornode-bond";
 
 // Everything one action needs to be mapped: the listed item plus the related txs fetched for it.
 // The exporter and the fixture tool build bundles the same way (Source.ts); a golden case's
 // input.json holds one.
 export interface RawBundle {
   source: BundleSource;
-  // Protocol of a midgard action; 'thorchain' for viewblock and tcy, 'maya' for maya-distribution
+  // Protocol of a midgard action; 'thorchain' for viewblock, tcy and thornode-bond, 'maya' for maya-distribution
   protocol: ProtocolId;
   // The wallet it was listed for
   wallet: string;
-  data: Action | ViewblockTx | TcyDistributionItem | MayaDistributionPayout;
+  data: Action | ViewblockTx | TcyDistributionItem | MayaDistributionPayout | BondChange;
   // The inbound THORNode tx statuses (gas the wallet paid on an L1 chain)
   thornodeTxs: TxStatusResponse[];
   // The Cosmos tx of a contract action
@@ -69,6 +70,8 @@ export interface RawBundle {
   // The RUNE the wallet still had bonded with the node before an unbond, in base units (docs/specs/bond.md,
   // attachBonded)
   bonded?: string;
+  // The unbond left nothing with the node, by a read of it, so it paid back all of `bonded` (docs/specs/bond.md)
+  emptied?: boolean;
 }
 
 export function getBundleDate(bundle: RawBundle): Date {
@@ -82,6 +85,8 @@ export function getBundleDate(bundle: RawBundle): Date {
       return getDistributionDate(bundle.data as TcyDistributionItem);
     case "maya-distribution":
       return getPayoutDate(bundle.data as MayaDistributionPayout);
+    case "thornode-bond":
+      return getBondChangeDate(bundle.data as BondChange);
   }
 }
 
@@ -104,6 +109,10 @@ export function getBundleKey(bundle: RawBundle): string {
       return `tcy/${tcyList(bundle.wallet).keyOf(bundle.data as TcyDistributionItem)}`;
     case "maya-distribution":
       return `maya-distribution/${mayaDistributionList(bundle.wallet).keyOf(bundle.data as MayaDistributionPayout)}`;
+    case "thornode-bond": {
+      const { node, height, change } = bundle.data as BondChange;
+      return `thornode-bond/${bundle.wallet}.${node}.${height}.${change}`;
+    }
   }
 }
 
@@ -346,6 +355,8 @@ function isAuctionDeposit(send: Action, runeAddress: string, mayaAddress: string
 // (docs/specs/bond.md): what an unbond pays above it is bond rewards. The bond comes back first, so an unbond takes
 // from it until nothing is left. An unbond whose bonded amount is not known is left as it is: no earlier bond, a
 // REBOND moved some of it, or an operator's unbond of another provider's bond (then the provider's later ones too).
+// Where the node's bond was read (thornode-bond bundles), an unbond that emptied it is marked, and one after a change
+// that may have moved some of the bond is not known either, until the bond is emptied.
 // rewarded, unknown: the unbonds that paid more than was bonded, and those left as they are.
 export function attachBonded(bundles: RawBundle[]): {
   bundles: RawBundle[];
@@ -358,6 +369,16 @@ export function attachBonded(bundles: RawBundle[]): {
   const before = new Map<RawBundle, bigint>();
   const rewarded: RawBundle[] = [];
   const unknown: RawBundle[] = [];
+  const changes = bundles.filter((bundle) => bundle.source === "thornode-bond");
+  const emptied = new Set(changes.map((bundle) => (bundle.data as BondChange).unbond).filter(Boolean));
+  // An unread rise is rewards, to enter by hand, and a minor fall the node's fees: the bond itself is as listed
+  const unexplained = changes
+    .map((bundle) => ({ ...(bundle.data as BondChange), wallet: bundle.wallet.toLowerCase() }))
+    .filter(
+      ({ change, amount, minor }) => change === "unexplained" || (change === "unread" && BigInt(amount) < 0n && !minor),
+    );
+  // The height each bond was last emptied at
+  const emptiedAt = new Map<string, number>();
   const moves = bundles
     .filter((bundle) => bundle.source === "midgard" && bundle.protocol === THORCHAIN.id)
     .filter((bundle) => {
@@ -396,13 +417,34 @@ export function attachBonded(bundles: RawBundle[]): {
       continue;
     }
 
-    if (left === undefined || unclear.has(key)) {
+    const height = Number(action.height);
+    const isUnclear =
+      unclear.has(key) ||
+      unexplained.some(
+        (change) =>
+          `${change.wallet}/${change.node}` === key &&
+          change.height <= height &&
+          change.height > (emptiedAt.get(key) ?? 0),
+      );
+    const isEmptied = emptied.has(action.in[0].txID);
+
+    if (isEmptied) {
+      // Whatever moved before no longer matters
+      unclear.delete(key);
+      emptiedAt.set(key, height);
+      bonded.set(key, 0n);
+    }
+
+    if (left === undefined || isUnclear) {
       unknown.push(bundle);
       continue;
     }
 
     before.set(bundle, left);
-    bonded.set(key, amount < left ? left - amount : 0n);
+
+    if (!isEmptied) {
+      bonded.set(key, amount < left ? left - amount : 0n);
+    }
 
     if (amount > left) {
       rewarded.push(bundle);
@@ -410,9 +452,16 @@ export function attachBonded(bundles: RawBundle[]): {
   }
 
   return {
-    bundles: bundles.map((bundle) =>
-      before.has(bundle) ? { ...bundle, bonded: before.get(bundle)!.toString() } : bundle,
-    ),
+    bundles: bundles.map((bundle) => {
+      const isEmptied = moves.includes(bundle) && emptied.has((bundle.data as Action).in[0].txID);
+      return before.has(bundle) || isEmptied
+        ? {
+            ...bundle,
+            ...(before.has(bundle) ? { bonded: before.get(bundle)!.toString() } : {}),
+            ...(isEmptied ? { emptied: true } : {}),
+          }
+        : bundle;
+    }),
     rewarded,
     unknown,
   };

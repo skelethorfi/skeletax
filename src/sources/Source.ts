@@ -5,6 +5,8 @@ import { ThornodeService } from "./thorchain/ThornodeService.ts";
 import { CosmosTxService, getCosmosTxIds } from "./thorchain/CosmosTxService.ts";
 import { MayanodeService } from "./maya/MayanodeService.ts";
 import { TcyDistributionService } from "./tcy/TcyDistributionService.ts";
+import { bondChanges, bondMoves } from "./thorchain/BondChanges.ts";
+import type { BondService } from "./thorchain/BondService.ts";
 import type { MayaDistributionService } from "./maya/MayaDistributionService.ts";
 import type { TcyClaimService } from "./tcy/TcyClaimService.ts";
 import { MAYA } from "../domain/Protocol.ts";
@@ -457,6 +459,39 @@ export class TcySource implements Source {
       protocol: THORCHAIN.id,
       wallet,
       data: item,
+      thornodeTxs: [],
+      cosmosTxs: [],
+    }));
+  }
+}
+
+// What changed in a THORChain wallet's node bonds with no action of its own: rewards at each churn, and losses. Read
+// only with accruedBondRewards = "income-at-each-churn" (docs/specs/bond.md, Rewards at each churn)
+export class BondSource implements Source {
+  readonly name = "thornode-bond";
+  private midgard: MidgardService;
+  private bonds: BondService;
+  constructor(midgard: MidgardService, bonds: BondService) {
+    this.midgard = midgard;
+    this.bonds = bonds;
+  }
+
+  async bundlesFor(wallet: string): Promise<RawBundle[]> {
+    if (!wallet.toLowerCase().startsWith("thor1")) {
+      return [];
+    }
+
+    const moves = bondMoves(await this.midgard.getActions(wallet), wallet);
+
+    if (moves.length === 0) {
+      return [];
+    }
+
+    return bondChanges(await this.bonds.getReads(wallet, moves), moves, wallet).map((change) => ({
+      source: "thornode-bond",
+      protocol: THORCHAIN.id,
+      wallet,
+      data: change,
       thornodeTxs: [],
       cosmosTxs: [],
     }));

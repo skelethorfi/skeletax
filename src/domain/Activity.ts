@@ -10,6 +10,8 @@ import type { Asset } from "./Asset.ts";
 export type ActivityKind =
   | "bond"
   | "unbond"
+  | "bond.reward"
+  | "bond.loss"
   | "swap"
   | "refund"
   | "lp.add"

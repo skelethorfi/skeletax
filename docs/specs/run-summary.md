@@ -50,8 +50,8 @@ whole and the run goes on with the next one:
   how many). A wallet file never misses one source's rows while looking
   complete;
 - the line `<name> (<address>): <source>: <error>` goes under Not fetched,
-  where the source is `viewblock`, `midgard`, `<protocol>-midgard`, `tcy` or
-  `maya-distribution`. The stack is printed for an unexpected error, not for
+  where the source is `viewblock`, `midgard`, `<protocol>-midgard`, `tcy`,
+  `maya-distribution` or `thornode-bond`. The stack is printed for an unexpected error, not for
   a record missing from the store;
 - the run writes `not-fetched.json` to its folder, before the CSV files:
   `{ "version": 1, "wallets": [{ "name", "address", "source", "error" }] }`.
@@ -84,6 +84,12 @@ What the rows say, for each wallet and currency, over every row of the run
   From is its wallet sent it out. A sell (From and To both the wallet, a FIN swap)
   sent the base out and brought the quote in.
 - The fee is paid by the row's wallet.
+- With `accruedBondRewards = "income-at-each-churn"`, the rewards still in the
+  wallet's node bonds, less what was lost, are taken off its RUNE: the rows
+  count them as received at each churn, but the bank balance has them only after
+  an unbond. The summary gives the amount (`bond.md`, Rewards at each churn).
+  Only exported rows count, so a reward without a row shows as a difference once
+  an unbond has paid it.
 - A `failed-in` or `failed-out` row
   moves only its fee, as in Summ.
 

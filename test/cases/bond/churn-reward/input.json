@@ -1,0 +1,16 @@
+{
+  "description": "The reward a churn added to a provider's node bond (made-up values), accruedBondRewards = income-at-each-churn",
+  "source": "thornode-bond",
+  "wallet": "thor1provider",
+  "data": {
+    "node": "thor1node",
+    "change": "reward",
+    "height": 40000000,
+    "date": "1893456000000000000",
+    "since": 39999999,
+    "amount": "250000000"
+  },
+  "usdPrices": {
+    "THOR.RUNE": "2"
+  }
+}

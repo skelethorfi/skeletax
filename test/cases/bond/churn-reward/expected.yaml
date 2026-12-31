@@ -1,0 +1,12 @@
+wallet: thor1provider
+timestamp: 2030-01-01T00:00:00.000Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "2.5"
+from: thorchain
+to: thor1provider
+blockchain: THORChain
+description: 1/1 - Bond reward 2.5 RUNE from thor1node; height 40000000
+referencePricePerUnit: "2"
+referencePriceCurrency: USD
+id: 2030-01-01T00:00:00.000Z.reward.26bdeb2da0ca

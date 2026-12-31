@@ -10,6 +10,7 @@ import { runBundle } from "../pipeline/run.ts";
 import type { Treatment } from "../export/summ/index.ts";
 import type { TcyDistributionItem } from "../sources/tcy/TcyDistributionService.ts";
 import type { TcyClaimData } from "../sources/tcy/TcyClaimService.ts";
+import type { BondChange } from "../sources/thorchain/BondChanges.ts";
 import type { MayaDistributionPayout } from "../sources/maya/MayaDistributionService.ts";
 import { getProtocol, type ProtocolId } from "../domain/Protocol.ts";
 import type { CosmosTx } from "../sources/thorchain/CosmosTxService.ts";
@@ -32,9 +33,9 @@ export interface GoldenCaseInput {
   source: GoldenCaseSource;
   // Protocol of a midgard case. Default: thorchain
   protocol?: ProtocolId;
-  // The wallet being exported. Required for viewblock, tcy and maya-distribution, which map relative to a wallet.
+  // The wallet being exported. Required for viewblock, tcy, maya-distribution and thornode-bond, which map relative to a wallet.
   wallet: string;
-  data: Action | ViewblockTx | TcyDistributionItem | MayaDistributionPayout;
+  data: Action | ViewblockTx | TcyDistributionItem | MayaDistributionPayout | BondChange;
   // Related THORNode transactions (midgard swaps and switches)
   thornodeTxs?: TxStatusResponse[];
   // The Cosmos tx of a contract action
@@ -66,6 +67,8 @@ export interface GoldenCaseInput {
   pendingAdd?: ViewblockTx;
   // The RUNE still bonded before an unbond, base units (docs/specs/bond.md)
   bonded?: string;
+  // The unbond left nothing with the node
+  emptied?: boolean;
   // The config's treatment choices the case is mapped with, e.g. {mayaLiquidityAuction: 'income'}
   treatment?: Treatment;
 }
@@ -187,6 +190,7 @@ export function toBundle(input: GoldenCaseInput): RawBundle {
     ...(input.loanOpenUsdPrices ? { loanOpenUsdPrices: input.loanOpenUsdPrices } : {}),
     ...(input.pendingAdd ? { pendingAdd: input.pendingAdd } : {}),
     ...(input.bonded !== undefined ? { bonded: input.bonded } : {}),
+    ...(input.emptied ? { emptied: true } : {}),
   };
 }
 
@@ -213,6 +217,7 @@ export function toCaseInput(bundle: RawBundle, description: string): GoldenCaseI
     ...(bundle.loanOpenUsdPrices ? { loanOpenUsdPrices: bundle.loanOpenUsdPrices } : {}),
     ...(bundle.pendingAdd ? { pendingAdd: bundle.pendingAdd } : {}),
     ...(bundle.bonded !== undefined ? { bonded: bundle.bonded } : {}),
+    ...(bundle.emptied ? { emptied: true } : {}),
   };
 }
 

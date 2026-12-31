@@ -2,7 +2,7 @@ import { type Action, ActionTypeEnum as ActionType } from "@xchainjs/xchain-midg
 import type { Issue } from "../domain/Issue.ts";
 import type { RawBundle } from "../sources/RawBundle.ts";
 import { type Protocol, THORCHAIN } from "../domain/Protocol.ts";
-import { interpretBond } from "./midgard/bond.ts";
+import { interpretBond, interpretBondChange } from "./midgard/bond.ts";
 import { interpretSwap } from "./midgard/swap.ts";
 import { interpretRefund } from "./midgard/refund.ts";
 import { interpretAddLiquidity, interpretWithdraw } from "./midgard/liquidity.ts";
@@ -67,6 +67,7 @@ const REGISTRY: Record<string, Interpreter> = {
     activities: interpretMayaDistribution(bundle, protocol),
     issues: [],
   }),
+  "thornode-bond/change": interpretBondChange,
 };
 
 // Midgard action types handled on protocols other than THORChain (see docs/specs/maya.md)
@@ -107,6 +108,8 @@ export function getBundleType(bundle: RawBundle): { type: string; subtype?: stri
       return { type: "distribution" };
     case "maya-distribution":
       return { type: "payout" };
+    case "thornode-bond":
+      return { type: "change" };
   }
 }
 
