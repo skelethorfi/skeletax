@@ -80,9 +80,10 @@ with a warning that names it, when:
   earlier unbond on that node named this wallet;
 - with `"income-at-each-churn"`, the bond changed earlier for a reason the run
   can't explain, or fell over churns it couldn't read by more than 1 part in
-  1,000 (or 1 RUNE, for the wallet's first bond), and the wallet hasn't unbonded
-  all of it since (Rewards at each churn, below). The whole unbond is then the
-  bond coming back, and may include rewards already exported as income.
+  1,000 (or 1 RUNE, when the wallet bonded with nothing there before), and the
+  wallet hasn't unbonded all of it since (Rewards at each churn, below). The
+  whole unbond is then the bond coming back, and may include rewards already
+  exported as income.
 
 An unbond that names another provider is normally the operator's, of someone
 else's bond (THORNode ignores the name when anyone else sends it). THORChain
@@ -106,6 +107,9 @@ bonds from THORNode (`/thorchain/node/<node>?height=`) in the block before each
 churn and in the churn's block, from the wallet's first bond with it until the
 wallet has nothing left there, and right after each of its unbonds
 (`BondService`). Each read is stored, so later runs read only the new churns.
+THORNode may serve only recent blocks (about 50 days of them at the end of
+2026), so run at least once a month: a churn it no longer serves can't be read
+later.
 What the wallet's bond changed by between two reads, besides its own bonds and
 unbonds, is one of these (`bondChanges`):
 
@@ -121,8 +125,11 @@ the RUNE still bonded, as above, and the rewards it also pays were income at
 their churns, so they are not counted again. The description says what it paid
 in all. An unbond that pays only rewards is a `Fee` row for its 0.02 RUNE. One
 that leaves nothing with the node returns the whole bond, even when it paid
-less: the difference is in the `Lost` rows, or listed under Enter by hand when
-it was lost over churns that couldn't be read.
+less: the difference is in the `Lost` rows. A fall over churns that couldn't be
+read has no `Lost` row, only an entry under Enter by hand. If it was too large
+for fees, the unbond returns only what it paid (above): when you enter that
+fall as a loss, also raise the withdrawal to the whole bond, or the loss counts
+twice.
 
 **A loss** is slashing, or the node's own costs: THORChain takes the network
 fee of each message a node sends (0.02 RUNE) from its bond, shared by all its
