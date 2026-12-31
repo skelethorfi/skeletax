@@ -63,7 +63,7 @@ export function interpretBondChange(bundle: RawBundle, protocol: Protocol): Inte
     const moved = `the bond with ${node} ${base < 0n ? "fell" : "rose"} by ${formatAmount(amount)} RUNE between blocks ${since} and ${height}, besides the wallet's own bonds and unbonds`;
     const why =
       change === "unread"
-        ? `THORNode no longer serves the churns in between: its rewards, less any loss`
+        ? `THORNode no longer serves the churns in between: ${base < 0n ? "a loss, less its rewards" : "its rewards, less any loss"}`
         : `neither a churn's reward nor a loss every provider shared: check for a REBOND, a LEAVE or the operator's unbond`;
     return { activities: [], issues: [{ kind: "manual", message: `${moved}. ${why} (docs/specs/bond.md)` }] };
   }

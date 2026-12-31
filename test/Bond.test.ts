@@ -232,7 +232,10 @@ describe("a run with a bond and its unbond", () => {
 
     assert.deepEqual(result.rows, []);
     assert.equal(result.issues[0].kind, "manual");
-    assert.match(result.issues[0].message, /rose by 7 RUNE between blocks 300 and 900/);
+    assert.match(result.issues[0].message, /rose by 7 RUNE between blocks 300 and 900.*its rewards, less any loss/);
+
+    const [fall] = runBundle(change("unread", `-${rune(7)}`), THORCHAIN).issues;
+    assert.match(fall.message, /fell by 7 RUNE .*a loss, less its rewards/);
   });
 });
 

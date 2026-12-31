@@ -79,10 +79,10 @@ with a warning that names it, when:
 - the memo names another provider (`UNBOND:<node>:<amount>:<provider>`), or an
   earlier unbond on that node named this wallet;
 - with `"income-at-each-churn"`, the bond changed earlier for a reason the run
-  can't explain, or fell by more than fees over churns it couldn't read (Rewards
-  at each churn, below), and the wallet hasn't unbonded all of it since. The
-  whole unbond is then the bond coming back, and may include rewards already
-  exported as income.
+  can't explain, or fell over churns it couldn't read by more than 1 part in
+  1,000 (or 1 RUNE, for the wallet's first bond), and the wallet hasn't unbonded
+  all of it since (Rewards at each churn, below). The whole unbond is then the
+  bond coming back, and may include rewards already exported as income.
 
 An unbond that names another provider is normally the operator's, of someone
 else's bond (THORNode ignores the name when anyone else sends it). THORChain
@@ -121,7 +121,8 @@ the RUNE still bonded, as above, and the rewards it also pays were income at
 their churns, so they are not counted again. The description says what it paid
 in all. An unbond that pays only rewards is a `Fee` row for its 0.02 RUNE. One
 that leaves nothing with the node returns the whole bond, even when it paid
-less: the difference is in the `Lost` rows.
+less: the difference is in the `Lost` rows, or listed under Enter by hand when
+it was lost over churns that couldn't be read.
 
 **A loss** is slashing, or the node's own costs: THORChain takes the network
 fee of each message a node sends (0.02 RUNE) from its bond, shared by all its
