@@ -5,8 +5,11 @@ import os from "os";
 import path from "path";
 import { Exporter } from "../src/cli/Exporter.ts";
 import { readCaseInput, toBundle } from "../src/fixtures/GoldenCase.ts";
+import { rewardsStillBonded } from "../src/export/summ/bond.ts";
 import { runBundle } from "../src/pipeline/run.ts";
 import { THORCHAIN } from "../src/domain/Protocol.ts";
+import type { AccruedBondRewards } from "../src/config/ITaxConfig.ts";
+import type { BondChange } from "../src/sources/thorchain/BondChanges.ts";
 import type { RawBundle } from "../src/sources/RawBundle.ts";
 
 // Bond rewards (docs/specs/bond.md)
@@ -16,8 +19,8 @@ const cases = path.join(import.meta.dirname, "cases", "bond");
 // An unbond of 5000 RUNE
 const unbond = toBundle(readCaseInput(path.join(cases, "unbond")));
 const rune = (amount: number) => `${amount}00000000`;
-const rows = (bonded: string | undefined, accruedBondRewards?: "income-on-unbond") =>
-  runBundle({ ...unbond, bonded }, THORCHAIN, { accruedBondRewards }).rows;
+const rows = (bonded: string | undefined, accruedBondRewards?: AccruedBondRewards, emptied?: boolean) =>
+  runBundle({ ...unbond, bonded, emptied }, THORCHAIN, { accruedBondRewards }).rows;
 const summary = (result: ReturnType<typeof rows>) =>
   result.map((row) => [row.type, row.baseAmount, row.feeAmount, row.description?.split(" - ")[0]]);
 
@@ -45,6 +48,30 @@ describe("an unbond's rows", () => {
     assert.deepEqual(rows(rune(6000), "income-on-unbond"), whole);
     assert.deepEqual(rows(undefined, "income-on-unbond"), whole);
     assert.deepEqual(rows(rune(4000)), whole);
+  });
+
+  test("with income at each churn, only the bond comes back, and the row says what was paid", () => {
+    const [row, ...others] = rows(rune(4000), "income-at-each-churn");
+
+    assert.deepEqual(others, []);
+    assert.deepEqual(summary([row]), [["staking-withdrawal", "4000", "0.02", "1/1"]]);
+    assert.match(row.description!, /; paid 5000 RUNE; /);
+    assert.equal(row.id, rows(undefined)[0].id);
+  });
+
+  test("with income at each churn, an unbond of rewards only is its fee", () => {
+    const fee = rows("0", "income-at-each-churn");
+
+    assert.deepEqual(summary(fee), [["fee", "0.02", undefined, "1/1"]]);
+    assert.match(fee[0].description!, /paid 5000 RUNE of rewards already counted as income/);
+  });
+
+  test("with income at each churn, an unbond that left nothing gives back the whole bond, though it paid less", () => {
+    assert.deepEqual(summary(rows(rune(5100), "income-at-each-churn", true)), [
+      ["staking-withdrawal", "5100", "0.02", "1/1"],
+    ]);
+    assert.deepEqual(rows(rune(5100), "income-at-each-churn"), rows(undefined));
+    assert.deepEqual(rows(undefined, "income-at-each-churn"), rows(undefined));
   });
 });
 
@@ -111,5 +138,91 @@ describe("a run with a bond and its unbond", () => {
     assert.deepEqual(types, whole);
     assert.match(warnings[0], /1 unbond\(s\) exported without bond rewards, as what was bonded is not known/);
     assert.deepEqual(run([unbond]), { types: whole, warnings: [] });
+  });
+
+  // Changes of the bond with the unbond's node
+  const { nodeAddress } = (unbond.data as any).metadata.bond;
+  const { height, in: requests } = unbond.data as any;
+  const change = (kind: BondChange["change"], amount: string, extra: Partial<BondChange> = {}): RawBundle => ({
+    source: "thornode-bond",
+    protocol: "thorchain",
+    wallet: WALLET,
+    data: {
+      node: nodeAddress,
+      change: kind,
+      height: Number(height) - 100,
+      since: 1,
+      date: `${BigInt((unbond.data as any).date) - 1_000_000_000n}`,
+      amount,
+      ...extra,
+    },
+    thornodeTxs: [],
+    cosmosTxs: [],
+  });
+  const atChurn = 'accruedBondRewards = "income-at-each-churn"';
+
+  test("with income at each churn, rewards and losses have rows, and the unbond gives back the bond", () => {
+    const emptied = change("emptied", "0", {
+      height: Number(height),
+      date: (unbond.data as any).date,
+      unbond: requests[0].txID,
+    });
+
+    assert.deepEqual(run([bond, unbond, change("reward", rune(5000)), change("loss", rune(1)), emptied], atChurn), {
+      types: [
+        ["staking-deposit", "1"],
+        ["staking-withdrawal", "1"],
+        ["staking", "5000"],
+        ["lost", "1"],
+      ],
+      warnings: [],
+    });
+  });
+
+  test("after a fall nothing explains, the unbond is left whole and the run warns", () => {
+    const { types, warnings } = run([bond, unbond, change("unexplained", `-${rune(1)}`)], atChurn);
+
+    assert.deepEqual(types, [
+      ["staking-deposit", "1"],
+      ["staking-withdrawal", "5000"],
+    ]);
+    assert.match(warnings[0], /1 unbond\(s\) exported whole, .*may include rewards already exported as income/);
+  });
+
+  test("rewards no longer served are an issue to enter by hand, with the amount and the blocks", () => {
+    const result = runBundle(change("unread", rune(7), { height: 900, since: 300 }), THORCHAIN);
+
+    assert.deepEqual(result.rows, []);
+    assert.equal(result.issues[0].kind, "manual");
+    assert.match(result.issues[0].message, /rose by 7 RUNE between blocks 300 and 900/);
+  });
+});
+
+describe("the rewards still in the bonds, which the balance check leaves out", () => {
+  const change = (kind: "reward" | "loss", amount: string): RawBundle => ({
+    source: "thornode-bond",
+    protocol: "thorchain",
+    wallet: WALLET,
+    data: { node: "node-a", change: kind, height: 10, since: 1, date: "1900000000000000000", amount },
+    thornodeTxs: [],
+    cosmosTxs: [],
+  });
+  const held = (bundles: RawBundle[]) =>
+    rewardsStillBonded(
+      bundles.map((item) => runBundle(item, THORCHAIN, { accruedBondRewards: "income-at-each-churn" })),
+    ).get(WALLET);
+
+  test("are the rewards less the losses, until an unbond pays them", () => {
+    assert.equal(held([change("reward", rune(1100)), change("loss", rune(100))]), 1000_00000000n);
+    // 5000 paid: 4000 bonded and the 1000
+    assert.equal(
+      held([change("reward", rune(1100)), change("loss", rune(100)), { ...unbond, bonded: rune(4000), emptied: true }]),
+      0n,
+    );
+  });
+
+  test("are below 0 while a loss is more than the rewards, until the bond comes back whole", () => {
+    assert.equal(held([change("loss", rune(100))]), -100_00000000n);
+    assert.equal(held([change("loss", rune(100)), { ...unbond, bonded: rune(5100), emptied: true }]), 0n);
   });
 });

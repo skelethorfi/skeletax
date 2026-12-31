@@ -103,7 +103,7 @@ function importItems(
   return items.map(options.keyOf);
 }
 
-const WALLET_KEYED = ["tcy", "maya-distribution"];
+const WALLET_KEYED = ["tcy", "maya-distribution", "thornode-bond"];
 
 // A store, in either layout. A record's key is recomputed from its data where the source has a keyOf, so
 // a store made with older keys gets today's.

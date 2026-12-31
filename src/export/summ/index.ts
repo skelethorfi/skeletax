@@ -1,6 +1,6 @@
 import type { Activity } from "../../domain/Activity.ts";
 import { type SummRow, rowId } from "./csv/index.ts";
-import { bondRows } from "./bond.ts";
+import { bondChangeRows, bondRows } from "./bond.ts";
 import { swapRows } from "./swap.ts";
 import { refundRows } from "./refund.ts";
 import { addLiquidityRows, auctionDepositRows, auctionPositionRows, withdrawRows } from "./liquidity.ts";
@@ -61,6 +61,9 @@ function toRows(activity: Activity, protocol: Protocol, treatment: Treatment): S
     case "bond":
     case "unbond":
       return bondRows(activity, protocol, treatment.accruedBondRewards);
+    case "bond.reward":
+    case "bond.loss":
+      return bondChangeRows(activity, protocol);
     case "swap":
       // A stuck swap that paid nothing out is a stuck refund (docs/specs/pending.md)
       return activity.status === "pending" ? refundRows(activity, protocol) : swapRows(activity, protocol);
