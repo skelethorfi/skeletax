@@ -455,8 +455,11 @@ export class Exporter {
 
       if (held && amount !== 0n) {
         held.set("RUNE", (held.get("RUNE") ?? 0n) - amount);
+        const name = this.config.wallets.find(({ address }) => addressKey(address) === wallet)?.name ?? wallet;
         this.report.info(
-          `${this.config.wallets.find(({ address }) => addressKey(address) === wallet)?.name ?? wallet}: ${formatDecimal(amount)} RUNE of bond rewards counted as income is still in node bonds, so the balance check leaves it out`,
+          amount > 0n
+            ? `${name}: ${formatDecimal(amount)} RUNE of bond rewards counted as income is still in node bonds, so the balance check leaves it out`
+            : `${name}: ${formatDecimal(-amount)} RUNE exported as lost was taken from node bonds, not from the wallet, so the balance check adds it back`,
         );
       }
     }

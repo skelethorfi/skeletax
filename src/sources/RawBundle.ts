@@ -355,8 +355,8 @@ function isAuctionDeposit(send: Action, runeAddress: string, mayaAddress: string
 // (docs/specs/bond.md): what an unbond pays above it is bond rewards. The bond comes back first, so an unbond takes
 // from it until nothing is left. An unbond whose bonded amount is not known is left as it is: no earlier bond, a
 // REBOND moved some of it, or an operator's unbond of another provider's bond (then the provider's later ones too).
-// Where the node's bond was read (thornode-bond bundles), an unbond that emptied it is marked, and one after a fall
-// nothing explains is not known either.
+// Where the node's bond was read (thornode-bond bundles), an unbond that emptied it is marked, and one after a change
+// that may have moved some of the bond is not known either, until the bond is emptied.
 // rewarded, unknown: the unbonds that paid more than was bonded, and those left as they are.
 export function attachBonded(bundles: RawBundle[]): {
   bundles: RawBundle[];
@@ -371,9 +371,12 @@ export function attachBonded(bundles: RawBundle[]): {
   const unknown: RawBundle[] = [];
   const changes = bundles.filter((bundle) => bundle.source === "thornode-bond");
   const emptied = new Set(changes.map((bundle) => (bundle.data as BondChange).unbond).filter(Boolean));
+  // An unread rise is rewards, to enter by hand: the bond itself is as listed
   const unexplained = changes
-    .filter((bundle) => (bundle.data as BondChange).change === "unexplained")
-    .map((bundle) => ({ ...(bundle.data as BondChange), wallet: bundle.wallet.toLowerCase() }));
+    .map((bundle) => ({ ...(bundle.data as BondChange), wallet: bundle.wallet.toLowerCase() }))
+    .filter(({ change, amount }) => change === "unexplained" || (change === "unread" && BigInt(amount) < 0n));
+  // The height each bond was last emptied at
+  const emptiedAt = new Map<string, number>();
   const moves = bundles
     .filter((bundle) => bundle.source === "midgard" && bundle.protocol === THORCHAIN.id)
     .filter((bundle) => {
@@ -412,20 +415,34 @@ export function attachBonded(bundles: RawBundle[]): {
       continue;
     }
 
-    const isAfterFall = unexplained.some(
-      (change) =>
-        `${change.wallet}/${change.node}` === key &&
-        BigInt(change.amount) < 0n &&
-        change.height <= Number(action.height),
-    );
+    const height = Number(action.height);
+    const isUnclear =
+      unclear.has(key) ||
+      unexplained.some(
+        (change) =>
+          `${change.wallet}/${change.node}` === key &&
+          change.height <= height &&
+          change.height > (emptiedAt.get(key) ?? 0),
+      );
+    const isEmptied = emptied.has(action.in[0].txID);
 
-    if (left === undefined || unclear.has(key) || isAfterFall) {
+    if (isEmptied) {
+      // Whatever moved before no longer matters
+      unclear.delete(key);
+      emptiedAt.set(key, height);
+      bonded.set(key, 0n);
+    }
+
+    if (left === undefined || isUnclear) {
       unknown.push(bundle);
       continue;
     }
 
     before.set(bundle, left);
-    bonded.set(key, amount < left && !emptied.has(action.in[0].txID) ? left - amount : 0n);
+
+    if (!isEmptied) {
+      bonded.set(key, amount < left ? left - amount : 0n);
+    }
 
     if (amount > left) {
       rewarded.push(bundle);
@@ -433,15 +450,16 @@ export function attachBonded(bundles: RawBundle[]): {
   }
 
   return {
-    bundles: bundles.map((bundle) =>
-      before.has(bundle)
+    bundles: bundles.map((bundle) => {
+      const isEmptied = moves.includes(bundle) && emptied.has((bundle.data as Action).in[0].txID);
+      return before.has(bundle) || isEmptied
         ? {
             ...bundle,
-            bonded: before.get(bundle)!.toString(),
-            ...(emptied.has((bundle.data as Action).in[0].txID) ? { emptied: true } : {}),
+            ...(before.has(bundle) ? { bonded: before.get(bundle)!.toString() } : {}),
+            ...(isEmptied ? { emptied: true } : {}),
           }
-        : bundle,
-    ),
+        : bundle;
+    }),
     rewarded,
     unknown,
   };

@@ -138,6 +138,45 @@ describe("bondChanges", () => {
     ]);
   });
 
+  test("RUNE a REBOND brought in is not a reward, though others bonded more meanwhile", () => {
+    const before = [read(99, 1000, 4000), read(100, 1000, 4000)];
+
+    assert.deepEqual(summary([...before, read(199, 1500, 4600)], [bond]), [["unexplained", 199, 500]]);
+    // From before the first read
+    assert.deepEqual(summary([read(99, 1500, 4600)], [bond]), [["unexplained", 99, 500]]);
+  });
+
+  test("an unbond with no listed bond before it gives no reward, whatever is left", () => {
+    assert.deepEqual(summary([read(50, 600, 4000)], [move(50, -400)]), [["unexplained", 50, 1000]]);
+    assert.deepEqual(summary([read(50, 0)], [move(50, -1000)]), [
+      ["unexplained", 50, 1000],
+      ["emptied", 50, 0],
+    ]);
+    // In a churn's block, and a bond that came back by REBOND after the wallet's own was emptied
+    assert.deepEqual(summary([read(100, 600, 4000)], [move(100, -400)]), [["unexplained", 100, 1000]]);
+    assert.deepEqual(summary([read(60, 0, 4000), read(150, 600, 4000)], [bond, move(60, -1000), move(150, -400)]), [
+      ["emptied", 60, 0],
+      ["unexplained", 150, 1000],
+    ]);
+  });
+
+  test("a loss is compared with the others' whether it came before or after the wallet's bond in between", () => {
+    const last = [read(99, 1000, 4000), read(100, 1000, 4000)];
+    const moves = [bond, move(150, 9000)];
+
+    assert.deepEqual(summary([...last, read(199, 9500, 3800)], moves), [["loss", 199, 500]]);
+    assert.deepEqual(summary([...last, read(199, 9950, 3800)], moves), [["loss", 199, 50]]);
+  });
+
+  test("a loss soon after bonding again to an emptied bond", () => {
+    const reads = [read(60, 0, 4000), read(199, 990, 3960)];
+
+    assert.deepEqual(summary(reads, [bond, move(60, -1000), move(150, 1000)]), [
+      ["emptied", 60, 0],
+      ["loss", 199, 10],
+    ]);
+  });
+
   test("a later read changes nothing found before it", () => {
     const reads = [read(99, 1000), read(100, 1010), read(199, 1009.996), read(200, 1020), read(299, 1019.99)];
     const all = bondChanges(reads, [bond], WALLET);
@@ -262,6 +301,17 @@ describe("BondService", () => {
       ["reward", 300, 1],
       ["reward", 400, 1],
     ]);
+  });
+
+  test("a reply without the node's bonds is an error, not an empty bond", async () => {
+    mock.method(http, "get", async (url: string) => ({
+      data: url.endsWith("/v2/churns") ? [{ height: "100", date: at(100) }] : {},
+    }));
+
+    await assert.rejects(
+      new BondService(new RecordStore(root())).getReads(WALLET, [move(50, 1000)]),
+      /has no bond_providers/,
+    );
   });
 
   test("--refetch-all keeps a stored read that is no longer served", async () => {

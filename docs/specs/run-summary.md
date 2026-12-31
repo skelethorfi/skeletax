@@ -88,6 +88,8 @@ What the rows say, for each wallet and currency, over every row of the run
   wallet's node bonds, less what was lost, are taken off its RUNE: the rows
   count them as received at each churn, but the bank balance has them only after
   an unbond. The summary gives the amount (`bond.md`, Rewards at each churn).
+  Only exported rows count, so a reward without a row shows as a difference once
+  an unbond has paid it.
 - A `failed-in` or `failed-out` row
   moves only its fee, as in Summ.
 

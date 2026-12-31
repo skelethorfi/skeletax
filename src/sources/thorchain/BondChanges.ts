@@ -139,10 +139,17 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
         ...extra,
       });
 
-    if (difference !== 0n && read.previousChurn > since) {
+    // The most the wallet had bonded between the reads
+    const bonded = own.reduce((sum, { amount }) => (amount > 0n ? sum + amount : sum), before);
+    const isAlone = others(last, wallet).length === 0;
+
+    if (before === 0n && own[0].amount < 0n) {
+      // It unbonded RUNE that no listed bond put there: that is not a reward
+      add("unexplained", difference);
+    } else if (difference !== 0n && read.previousChurn > since) {
       add("unread", difference);
     } else if (difference > 0n) {
-      if (read.churn || total(read) - (last ? total(last) : 0n) >= difference + (expected - before)) {
+      if (last && (read.churn || isAlone || isShared(difference, [before, bonded], last, read, wallet))) {
         add("reward", difference, read.churn ? {} : { unlisted: true });
       } else {
         add("unexplained", difference);
@@ -151,13 +158,10 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
       // THORChain takes 1 RUNE from an operator's first bond
       const isFirstBondFee = before === 0n && -difference <= ONE_RUNE;
       const isGone = now === 0n && !isEmptied;
-      const bonded = own.reduce((sum, { amount }) => (amount > 0n ? sum + amount : sum), before);
       const isUpTo = (part: bigint) => -difference * part <= bonded;
       const isLoss =
         isUpTo(TINY_LOSS) ||
-        (isEmptied || others(last, wallet).length === 0
-          ? isUpTo(SMALL_LOSS)
-          : isShared(-difference, last!, read, wallet));
+        (isEmptied || isAlone ? isUpTo(SMALL_LOSS) : isShared(difference, [before, bonded], last!, read, wallet));
 
       if (isFirstBondFee || (!isGone && isLoss)) {
         small -= difference;
@@ -181,10 +185,6 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
   return changes;
 }
 
-function total(read: BondRead): bigint {
-  return read.providers.reduce((sum, { bond }) => sum + BigInt(bond), 0n);
-}
-
 // The other providers with 1 RUNE or more
 function others(read: BondRead | undefined, wallet: string): { address: string; bond: string }[] {
   return (read?.providers ?? []).filter(
@@ -192,15 +192,21 @@ function others(read: BondRead | undefined, wallet: string): { address: string; 
   );
 }
 
-// Slashing and the node's fees take the same part of every provider's bond. A REBOND, a LEAVE or an operator's unbond
-// of one provider doesn't. One other provider that lost the same part is enough: the rest may have bonded meanwhile.
-function isShared(loss: bigint, last: BondRead, read: BondRead, wallet: string): boolean {
-  const before = bondOf(last, wallet);
+// A churn's rewards, slashing and the node's fees change every provider's bond by the same part. A REBOND, a LEAVE or an
+// operator's unbond of one provider doesn't. One other provider that changed by the same part is enough: the rest may
+// have bonded meanwhile. bases: what the wallet had bonded at the time, which its own bond between the reads leaves open.
+function isShared(difference: bigint, bases: bigint[], last: BondRead, read: BondRead, wallet: string): boolean {
+  return bases
+    .filter((base) => base > 0n)
+    .some((base) =>
+      others(last, wallet).some(({ address, bond }) => {
+        const share = (difference * BigInt(bond)) / base;
+        // Shares are rounded, and move a little when a provider bonds between two changes
+        return abs(bondOf(read, address) - BigInt(bond) - share) <= abs(share) / 100n + 100n;
+      }),
+    );
+}
 
-  return others(last, wallet).some(({ address, bond }) => {
-    const share = (loss * BigInt(bond)) / before;
-    const off = BigInt(bond) - bondOf(read, address) - share;
-    // Shares are rounded, and move a little when a provider bonds between two losses
-    return (off < 0n ? -off : off) <= share / 100n + 100n;
-  });
+function abs(value: bigint): bigint {
+  return value < 0n ? -value : value;
 }

@@ -78,9 +78,10 @@ with a warning that names it, when:
   also bonded itself then counts as reward;
 - the memo names another provider (`UNBOND:<node>:<amount>:<provider>`), or an
   earlier unbond on that node named this wallet;
-- with `"income-at-each-churn"`, the bond fell earlier for a reason the run
-  can't explain (Rewards at each churn, above). The whole unbond is then the
-  bond coming back, and may include rewards already exported as income.
+- with `"income-at-each-churn"`, the bond changed earlier for a reason the run
+  can't explain, or fell over churns it couldn't read (Rewards at each churn,
+  below), and hasn't been emptied since. The whole unbond is then the bond
+  coming back, and may include rewards already exported as income.
 
 An unbond that names another provider is normally the operator's, of someone
 else's bond (THORNode ignores the name when anyone else sends it). THORChain
@@ -143,9 +144,10 @@ provider, or an unbond emptied the bond, up to 1 part in 10 does.
   it. Enter it by hand, together with the loss it reduces: treat them as one
   event, not as a loss and an income.
 
-**A read never changes an earlier row.** Midgard's churn list can miss a
-churn; its reward is then found, and dated, at the next read, if the node's
-whole bond rose with it.
+**A new read never changes an earlier row**, unless it is of an old block that
+wasn't served before. Midgard's churn list can miss a churn; its reward is then
+found, and dated, at the next read, if another provider's bond rose by the same
+part or there is no other provider.
 
 **Old blocks.** THORNode servers keep only some months of past blocks. Churns
 before the oldest one served can't be read, and the run says how much the bond

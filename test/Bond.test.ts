@@ -10,7 +10,7 @@ import { runBundle } from "../src/pipeline/run.ts";
 import { THORCHAIN } from "../src/domain/Protocol.ts";
 import type { AccruedBondRewards } from "../src/config/ITaxConfig.ts";
 import type { BondChange } from "../src/sources/thorchain/BondChanges.ts";
-import type { RawBundle } from "../src/sources/RawBundle.ts";
+import { attachBonded, type RawBundle } from "../src/sources/RawBundle.ts";
 
 // Bond rewards (docs/specs/bond.md)
 
@@ -189,6 +189,43 @@ describe("a run with a bond and its unbond", () => {
     assert.match(warnings[0], /1 unbond\(s\) exported whole, .*may include rewards already exported as income/);
   });
 
+  test("a change that may have moved some of the bond counts until the bond is emptied; an unread rise doesn't", () => {
+    const whole = ["staking-withdrawal", "5000"];
+    const withdrawal = (...changes: RawBundle[]) =>
+      run([bond, unbond, ...changes], atChurn).types.find(([type]) => type === "staking-withdrawal");
+
+    assert.deepEqual(withdrawal(change("unexplained", rune(1))), whole);
+    assert.deepEqual(withdrawal(change("unread", `-${rune(1)}`)), whole);
+    assert.deepEqual(withdrawal(change("unread", rune(1))), ["staking-withdrawal", "1"]);
+
+    // The same bond and unbond again, 1000 blocks later
+    const later = (bundle: RawBundle): RawBundle => {
+      const data = structuredClone(bundle.data) as any;
+      data.height = `${Number(height) + 1000}`;
+      data.date = `${BigInt((unbond.data as any).date) + (data.type === "bond" ? 1n : 2n) * 1_000_000_000n}`;
+      data.in[0].txID = `LATER-${data.type}`;
+      return { ...bundle, data };
+    };
+    const emptied = change("emptied", "0", { height: Number(height), unbond: requests[0].txID });
+    const { bundles, unknown } = attachBonded([
+      bond,
+      unbond,
+      later(bond),
+      later(unbond),
+      change("unexplained", `-${rune(1)}`),
+      emptied,
+    ]);
+    assert.deepEqual(unknown, [unbond]);
+    assert.deepEqual(
+      bundles.slice(1, 4).map(({ bonded, emptied }) => [bonded, emptied]),
+      [
+        [undefined, true],
+        [undefined, undefined],
+        [rune(1), undefined],
+      ],
+    );
+  });
+
   test("rewards no longer served are an issue to enter by hand, with the amount and the blocks", () => {
     const result = runBundle(change("unread", rune(7), { height: 900, since: 300 }), THORCHAIN);
 
@@ -203,7 +240,14 @@ describe("the rewards still in the bonds, which the balance check leaves out", (
     source: "thornode-bond",
     protocol: "thorchain",
     wallet: WALLET,
-    data: { node: "node-a", change: kind, height: 10, since: 1, date: "1900000000000000000", amount },
+    data: {
+      node: (unbond.data as any).metadata.bond.nodeAddress,
+      change: kind,
+      height: 10,
+      since: 1,
+      date: `${BigInt((unbond.data as any).date) - 1_000_000_000n}`,
+      amount,
+    },
     thornodeTxs: [],
     cosmosTxs: [],
   });
@@ -224,5 +268,17 @@ describe("the rewards still in the bonds, which the balance check leaves out", (
   test("are below 0 while a loss is more than the rewards, until the bond comes back whole", () => {
     assert.equal(held([change("loss", rune(100))]), -100_00000000n);
     assert.equal(held([change("loss", rune(100)), { ...unbond, bonded: rune(5100), emptied: true }]), 0n);
+  });
+
+  test("RUNE an unbond paid that has no row still shows as a difference", () => {
+    // 1000 above the bond: 200 were exported as rewards, the rest was not read
+    assert.equal(held([{ ...unbond, bonded: rune(4000) }]), 0n);
+    assert.equal(held([change("reward", rune(200)), { ...unbond, bonded: rune(4000) }]), 0n);
+    // Exported whole, so the rewards are counted twice
+    assert.equal(held([change("reward", rune(200)), { ...unbond, emptied: true }]), 0n);
+  });
+
+  test("an unbond of part of the rewards leaves the rest", () => {
+    assert.equal(held([change("reward", rune(1500)), { ...unbond, bonded: rune(4000) }]), 500_00000000n);
   });
 });

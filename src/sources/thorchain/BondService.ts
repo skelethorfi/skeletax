@@ -132,7 +132,13 @@ export class BondService {
 
     try {
       const { data } = await http.get(url);
-      const providers = (data.bond_providers?.providers ?? []).map(({ bond_address, bond }: any) => ({
+
+      // A node without providers has the object too, so a reply without it says nothing about the bond
+      if (!data.bond_providers) {
+        throw new Error(`THORNode's reply for ${point.node} at block ${point.height} has no bond_providers`);
+      }
+
+      const providers = (data.bond_providers.providers ?? []).map(({ bond_address, bond }: any) => ({
         address: bond_address,
         bond,
       }));

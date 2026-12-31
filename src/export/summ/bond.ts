@@ -4,7 +4,7 @@ import type { Protocol } from "../../domain/Protocol.ts";
 import type { AccruedBondRewards } from "../../config/ITaxConfig.ts";
 import type { Action } from "@xchainjs/xchain-midgard";
 import type { RawBundle } from "../../sources/RawBundle.ts";
-import { formatAmount, parseDecimal } from "../../domain/Amount.ts";
+import { type Amount, formatAmount, parseDecimal } from "../../domain/Amount.ts";
 import { addressKey } from "../../utils/Address.ts";
 import { fee, leg, legTrace, named } from "./common.ts";
 
@@ -111,24 +111,47 @@ export function bondChangeRows(activity: Activity, protocol: Protocol): SummRow[
 }
 
 // How much more RUNE the rows give each wallet than it was paid, base units, with "income-at-each-churn": the rewards
-// still in its bonds, less what was lost (docs/specs/run-summary.md, Balance check)
+// still in its bonds, less what was lost (docs/specs/run-summary.md, Balance check). Per node, an unbond settles no more
+// than the reward and loss rows before it, and one that empties the bond settles all of them, so RUNE without a row
+// still shows as a difference.
 export function rewardsStillBonded(results: { activities: Activity[]; rows: SummRow[] }[]): Map<string, bigint> {
-  const bonded = new Map<string, bigint>();
+  const byNode = new Map<string, { wallet: string; base: bigint }>();
+  const changes = results
+    .flatMap(({ activities, rows }) => activities.map((activity) => ({ activity, rows })))
+    .filter(({ activity }) => ["bond.reward", "bond.loss", "unbond"].includes(activity.kind))
+    // An unbond after the reward or loss found with it
+    .sort(
+      (a, b) =>
+        a.activity.time.getTime() - b.activity.time.getTime() ||
+        Number(a.activity.kind === "unbond") - Number(b.activity.kind === "unbond"),
+    );
 
-  for (const { activities, rows } of results) {
-    for (const activity of activities.filter(({ kind }) => ["bond.reward", "bond.loss", "unbond"].includes(kind))) {
-      const moved = leg(activity, activity.kind === "bond.reward" ? "reward" : "principal");
-      const { base, decimals } = moved.amount;
-      const returned = rows
-        .filter((row) => row.type === SummRowType.StakingWithdrawal)
-        .reduce((sum, row) => sum + toBase(row.baseAmount, decimals), 0n);
-      const more = activity.kind === "bond.reward" ? base : activity.kind === "bond.loss" ? -base : returned - base;
-      const wallet = addressKey(moved.wallet);
-      bonded.set(wallet, (bonded.get(wallet) ?? 0n) + more);
-    }
+  for (const { activity, rows } of changes) {
+    const { wallet, amount } = leg(activity, activity.kind === "bond.reward" ? "reward" : "principal");
+    const key = `${addressKey(wallet)}/${activity.details.node}`;
+    const still = byNode.get(key)?.base ?? 0n;
+    byNode.set(key, { wallet: addressKey(wallet), base: after(activity, rows, still, amount) });
   }
 
+  const bonded = new Map<string, bigint>();
+  byNode.forEach(({ wallet, base }) => bonded.set(wallet, (bonded.get(wallet) ?? 0n) + base));
   return bonded;
+}
+
+function after(activity: Activity, rows: SummRow[], still: bigint, { base, decimals }: Amount): bigint {
+  if (activity.kind !== "unbond") {
+    return activity.kind === "bond.reward" ? still + base : still - base;
+  }
+
+  const returned = rows
+    .filter((row) => row.type === SummRowType.StakingWithdrawal)
+    .reduce((sum, row) => sum + toBase(row.baseAmount, decimals), 0n);
+  const rewards = base - returned;
+  return activity.details.emptied === "true" || (still > 0n && rewards > still)
+    ? 0n
+    : still > 0n
+      ? still - rewards
+      : still;
 }
 
 function toBase(text: string, decimals: number): bigint {
