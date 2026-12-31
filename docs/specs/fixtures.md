@@ -20,8 +20,8 @@ test/cases/<group>/<name>/
 | Field               | Meaning                                                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `description`       | What the case covers                                                                                                        |
-| `source`            | `midgard`, `viewblock` or `tcy`                                                                                             |
-| `wallet`            | The wallet being exported (used by the viewblock and tcy mappers)                                                           |
+| `source`            | `midgard`, `viewblock`, `tcy`, `maya-distribution` or `thornode-bond`                                                       |
+| `wallet`            | The wallet being exported (every source but `midgard` is mapped for a wallet)                                               |
 | `data`              | The Midgard action, Viewblock tx or TCY distribution item, as returned by the API                                           |
 | `protocol`          | Optional, `maya` for a Maya case (default `thorchain`)                                                                      |
 | `thornodeTxs`       | Optional related THORNode `tx/status` responses (swaps and switches)                                                        |
@@ -34,6 +34,7 @@ test/cases/<group>/<name>/
 | `loanOpenUsdPrices` | Optional: the USD price of the collateral at each loan open behind a TCY claim, by the open's txid (`prices.md`)            |
 | `inboundUsdPrices`  | Optional: the USD prices of each of `inbounds` at its own time, in the same order (`prices.md`)                             |
 | `bonded`            | Optional: the RUNE the wallet still had bonded with the node before an unbond, in base units (`bond.md`)                    |
+| `emptied`           | Optional: `true` when the unbond left nothing of the wallet's bond with the node (`bond.md`)                                |
 | `treatment`         | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
 
 `test/GoldenCases.test.ts` runs every case through `runBundle`, the same path the

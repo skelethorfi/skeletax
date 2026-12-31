@@ -45,7 +45,10 @@ frequency = "yearly"
 # mayaLiquidityAuction = "income"
 
 # Optional: how the rewards THORChain adds to your node bond are treated (docs/specs/bond.md):
-# "income-on-unbond" - income when an unbond pays them to your wallet
+# "income-on-unbond"     - income when an unbond pays them to your wallet
+# "income-at-each-churn" - income when a churn adds them to your bond (every few days, when THORChain rotates its
+#                          nodes; automatic). RUNE taken from the bond, e.g. by slashing, is exported as lost.
+# Which one is right for you is a tax choice; this is not advice.
 # Unset: they are part of the staking withdrawal, not income; the run warns when an unbond paid more than was bonded.
 # Rewards paid out to your wallet at each churn (BONDYIELD) are always income, whatever this says, but not
 # supported yet: add them by hand.
