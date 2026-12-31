@@ -128,8 +128,8 @@ that leaves nothing with the node returns the whole bond, even when it paid
 less: the difference is in the `Lost` rows. A fall over churns that couldn't be
 read has no `Lost` row, only an entry under Enter by hand. If it was too large
 for fees, the unbond returns only what it paid (above): when you enter that
-fall as a loss, also raise the withdrawal to the whole bond, or the loss counts
-twice.
+fall as a loss, also set the withdrawal to the RUNE still bonded before it, or
+the loss counts twice.
 
 **A loss** is slashing, or the node's own costs: THORChain takes the network
 fee of each message a node sends (0.02 RUNE) from its bond, shared by all its
@@ -159,7 +159,7 @@ wasn't served before. Midgard's churn list can miss a churn; its reward is then
 found, and dated, at the next read, if another provider's bond rose by the same
 part or there is no other provider.
 
-**Old blocks.** THORNode servers keep only some months of past blocks. Churns
+**Old blocks.** THORNode servers keep only only recent blocks. Churns
 before the oldest one served can't be read, and the run says how much the bond
 changed over them. Reads already in the store stay, so run the exporter every
 few weeks while bonded. `--offline` and `--replay` use only stored reads.
