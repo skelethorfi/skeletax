@@ -371,10 +371,12 @@ export function attachBonded(bundles: RawBundle[]): {
   const unknown: RawBundle[] = [];
   const changes = bundles.filter((bundle) => bundle.source === "thornode-bond");
   const emptied = new Set(changes.map((bundle) => (bundle.data as BondChange).unbond).filter(Boolean));
-  // An unread rise is rewards, to enter by hand: the bond itself is as listed
+  // An unread rise is rewards, to enter by hand, and a minor fall the node's fees: the bond itself is as listed
   const unexplained = changes
     .map((bundle) => ({ ...(bundle.data as BondChange), wallet: bundle.wallet.toLowerCase() }))
-    .filter(({ change, amount }) => change === "unexplained" || (change === "unread" && BigInt(amount) < 0n));
+    .filter(
+      ({ change, amount, minor }) => change === "unexplained" || (change === "unread" && BigInt(amount) < 0n && !minor),
+    );
   // The height each bond was last emptied at
   const emptiedAt = new Map<string, number>();
   const moves = bundles

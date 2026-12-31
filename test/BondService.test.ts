@@ -125,6 +125,16 @@ describe("bondChanges", () => {
     assert.deepEqual(summary([read(300, 980)], [bond]), [["unread", 300, -20]]);
   });
 
+  test("an unread fall as small as the node's fees is minor", () => {
+    const minor = (first: number, bonded = 1000) =>
+      bondChanges([read(299, first)], [move(50, bonded)], WALLET).map(({ change, minor }) => [change, minor]);
+
+    assert.deepEqual(minor(999), [["unread", true]]);
+    assert.deepEqual(minor(4, 5), [["unread", true]]);
+    assert.deepEqual(minor(998), [["unread", undefined]]);
+    assert.deepEqual(minor(1001), [["unread", undefined]]);
+  });
+
   test("a reward with no churn listed is still one, found at the next read", () => {
     const changes = bondChanges([read(99, 1000, 4000), read(100, 1000, 4000), read(199, 1010, 4040)], [bond], WALLET);
 

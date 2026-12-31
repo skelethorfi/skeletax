@@ -197,6 +197,7 @@ describe("a run with a bond and its unbond", () => {
     assert.deepEqual(withdrawal(change("unexplained", rune(1))), whole);
     assert.deepEqual(withdrawal(change("unread", `-${rune(1)}`)), whole);
     assert.deepEqual(withdrawal(change("unread", rune(1))), ["staking-withdrawal", "1"]);
+    assert.deepEqual(withdrawal(change("unread", "-100", { minor: true })), ["staking-withdrawal", "1"]);
 
     // The same bond and unbond again, 1000 blocks later
     const later = (bundle: RawBundle): RawBundle => {

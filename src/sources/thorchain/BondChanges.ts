@@ -52,6 +52,8 @@ export interface BondChange {
   amount: string;
   // A reward found away from a listed churn
   unlisted?: boolean;
+  // An unread fall too small to be bond that was moved
+  minor?: boolean;
   // The unbond that emptied the bond
   unbond?: string;
 }
@@ -142,12 +144,15 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
     // The most the wallet had bonded between the reads
     const bonded = own.reduce((sum, { amount }) => (amount > 0n ? sum + amount : sum), before);
     const isAlone = others(last, wallet).length === 0;
+    const isUpTo = (part: bigint) => -difference * part <= bonded;
+    // THORChain takes 1 RUNE from an operator's first bond
+    const isFirstBondFee = before === 0n && -difference <= ONE_RUNE;
 
     if (before === 0n && own[0].amount < 0n) {
       // It unbonded RUNE that no listed bond put there: that is not a reward
       add("unexplained", difference);
     } else if (difference !== 0n && read.previousChurn > since) {
-      add("unread", difference);
+      add("unread", difference, difference < 0n && (isFirstBondFee || isUpTo(TINY_LOSS)) ? { minor: true } : {});
     } else if (difference > 0n) {
       if (last && (read.churn || isAlone || isShared(difference, [before, bonded], last, read, wallet))) {
         add("reward", difference, read.churn ? {} : { unlisted: true });
@@ -155,10 +160,7 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
         add("unexplained", difference);
       }
     } else if (difference < 0n) {
-      // THORChain takes 1 RUNE from an operator's first bond
-      const isFirstBondFee = before === 0n && -difference <= ONE_RUNE;
       const isGone = now === 0n && !isEmptied;
-      const isUpTo = (part: bigint) => -difference * part <= bonded;
       const isLoss =
         isUpTo(TINY_LOSS) ||
         (isEmptied || isAlone ? isUpTo(SMALL_LOSS) : isShared(difference, [before, bonded], last!, read, wallet));

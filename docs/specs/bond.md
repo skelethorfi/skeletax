@@ -79,9 +79,10 @@ with a warning that names it, when:
 - the memo names another provider (`UNBOND:<node>:<amount>:<provider>`), or an
   earlier unbond on that node named this wallet;
 - with `"income-at-each-churn"`, the bond changed earlier for a reason the run
-  can't explain, or fell over churns it couldn't read (Rewards at each churn,
-  below), and hasn't been emptied since. The whole unbond is then the bond
-  coming back, and may include rewards already exported as income.
+  can't explain, or fell by more than fees over churns it couldn't read (Rewards
+  at each churn, below), and the wallet hasn't unbonded all of it since. The
+  whole unbond is then the bond coming back, and may include rewards already
+  exported as income.
 
 An unbond that names another provider is normally the operator's, of someone
 else's bond (THORNode ignores the name when anyone else sends it). THORChain
@@ -129,7 +130,8 @@ they are added up until they reach that, or until an unbond leaves nothing.
 The 1 RUNE taken from an operator's first bond is counted here too. A fall
 counts as a loss when it is up to 1 part in 1,000 of the wallet's bond, or
 when another provider lost the same part of theirs. When there is no other
-provider, or an unbond emptied the bond, up to 1 part in 10 does.
+provider or no earlier read to compare with, or an unbond emptied the bond, up
+to 1 part in 10 does.
 
 - The row is dated at the read that found it, up to a churn after the loss, or
   at the unbond that emptied the bond. If a large one falls in the days around
