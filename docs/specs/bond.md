@@ -125,8 +125,8 @@ that leaves nothing with the node returns the whole bond, even when it paid
 less: the difference is in the `Lost` rows. A fall over churns that couldn't be
 read has no `Lost` row, only an entry under Enter by hand. If it was too large
 for fees, such an unbond returns only what it paid (above): when you enter that
-fall as a loss, also set this withdrawal, the one that leaves nothing, to the
-RUNE that was still bonded, or the loss counts twice.
+fall as a loss, also set this withdrawal, the one that leaves nothing, to all
+the RUNE bonded less what earlier unbonds returned, or the loss counts twice.
 
 **A loss** is slashing, or the node's own costs: THORChain takes the network
 fee of each message a node sends (0.02 RUNE) from its bond, shared by all its
