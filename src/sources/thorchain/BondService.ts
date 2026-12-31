@@ -131,7 +131,15 @@ export class BondService {
     const url = `${API_URLS.thornode}/thorchain/node/${point.node}?height=${point.height}`;
 
     try {
-      const { data } = await http.get(url);
+      const { data, headers } = await http.get(url);
+      // The block the reply is from; a gateway's cache has given another one's. Not every server says.
+      const block = headers?.["grpc-metadata-x-cosmos-block-height"];
+
+      if (block && Number(block) !== point.height) {
+        throw new Error(
+          `THORNode's reply for ${point.node} at block ${point.height} is from block ${block}: run it again later`,
+        );
+      }
 
       // A node without providers has the object too, so a reply without it says nothing about the bond
       if (!data.bond_providers) {

@@ -324,6 +324,38 @@ describe("BondService", () => {
     );
   });
 
+  test("a reply from another block is an error, and is not stored", async () => {
+    const dir = root();
+    const reply = (block: (height: number) => number) =>
+      mock.method(http, "get", async (url: string) => {
+        if (url.endsWith("/v2/churns")) {
+          return { data: [{ height: "100", date: at(100) }] };
+        }
+
+        const height = block(Number(/height=(\d+)$/.exec(url)![1]));
+        return {
+          data: { bond_providers: { providers: [{ bond_address: WALLET, bond: base(height).toString() }] } },
+          headers: { "grpc-metadata-x-cosmos-block-height": `${height}` },
+        };
+      });
+    const getReads = () => new BondService(new RecordStore(dir)).getReads(WALLET, [move(50, 99)]);
+
+    reply((height) => (height === 100 ? 999 : height));
+    await assert.rejects(getReads(), /at block 100 is from block 999/);
+
+    mock.restoreAll();
+    mock.method(console, "log", () => {});
+    const get = reply((height) => height);
+    assert.deepEqual(
+      (await getReads()).map(({ height, providers }) => [height, providers[0].bond]),
+      [
+        [99, base(99).toString()],
+        [100, base(100).toString()],
+      ],
+    );
+    assert.deepEqual(heights(get as ReturnType<typeof fake>), [100]);
+  });
+
   test("--refetch-all keeps a stored read that is no longer served", async () => {
     const dir = root();
     fake(() => 1000);

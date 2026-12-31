@@ -162,6 +162,11 @@ run says how much the bond changed over them. Reads already in the store stay,
 so run the exporter at least once a month while bonded. `--offline` and
 `--replay` use only stored reads.
 
+A gateway can answer from its cache with the bonds of another block. THORNode's
+reply names its block (the `Grpc-Metadata-X-Cosmos-Block-Height` header), so one
+from another block stops the run instead of being stored. Run it again later:
+the reads made so far are kept.
+
 **In a bond while already income.** The rows give the wallet each reward at its
 churn, but its bank balance doesn't have it yet. The balance check allows for
 it ([run-summary.md](run-summary.md), Balance check).
