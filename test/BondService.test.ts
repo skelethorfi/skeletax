@@ -313,6 +313,25 @@ describe("BondService", () => {
     ]);
   });
 
+  test("a gateway with no server for the oldest blocks doesn't serve them", async () => {
+    fake(() => 1000);
+    const served = http.get;
+    mock.method(http, "get", async (url: string) => {
+      if (/height=(99|100)$/.test(url)) {
+        const data = "No archive nodes configured for this chain";
+        throw Object.assign(new Error("503"), { response: { status: 503, data } });
+      }
+
+      return served(url);
+    });
+    const reads = await new BondService(new RecordStore(root())).getReads(WALLET, [move(50, 1000)]);
+
+    assert.deepEqual(
+      reads.map(({ height }) => height),
+      [199, 200, 299, 300, 399, 400],
+    );
+  });
+
   test("a reply without the node's bonds is an error, not an empty bond", async () => {
     mock.method(http, "get", async (url: string) => ({
       data: url.endsWith("/v2/churns") ? [{ height: "100", date: at(100) }] : {},
@@ -341,7 +360,7 @@ describe("BondService", () => {
     const getReads = () => new BondService(new RecordStore(dir)).getReads(WALLET, [move(50, 99)]);
 
     reply((height) => (height === 100 ? 999 : height));
-    await assert.rejects(getReads(), /at block 100 is from block 999/);
+    await assert.rejects(getReads(), { name: "FetchError", message: /at block 100 is from block 999/ });
 
     mock.restoreAll();
     mock.method(console, "log", () => {});

@@ -163,9 +163,11 @@ so run the exporter at least once a month while bonded. `--offline` and
 `--replay` use only stored reads.
 
 A gateway can answer from its cache with the bonds of another block. THORNode's
-reply names its block (the `Grpc-Metadata-X-Cosmos-Block-Height` header), so one
-from another block stops the run instead of being stored. Run it again later:
-the reads made so far are kept.
+reply names its block (the `Grpc-Metadata-X-Cosmos-Block-Height` header). One
+from another block is not stored, and the wallet is skipped
+([run-summary.md](run-summary.md), Not fetched). Run it again later, without
+`--refetch-all`: the reads made so far are kept. A server that leaves out the
+header can't be checked.
 
 **In a bond while already income.** The rows give the wallet each reward at its
 churn, but its bank balance doesn't have it yet. The balance check allows for
