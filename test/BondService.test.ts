@@ -93,6 +93,22 @@ describe("bondChanges", () => {
     assert.deepEqual([emptied.change, emptied.unbond], ["emptied", "T150"]);
   });
 
+  test("what changed before the unbond that emptied the bond is dated at it, however late the read", () => {
+    const changes = bondChanges(
+      [read(99, 1000), read(100, 999.996), read(900, 0)],
+      [bond, move(150, -999.996)],
+      WALLET,
+    );
+
+    assert.deepEqual(
+      changes.map(({ change, height, date }) => [change, height, date]),
+      [
+        ["loss", 150, at(150)],
+        ["emptied", 150, at(150)],
+      ],
+    );
+  });
+
   test("a bond unbonded before any churn, for a little less, is a loss and emptied", () => {
     assert.deepEqual(summary([read(80, 0)], [bond, move(80, -950)]), [
       ["loss", 80, 50],

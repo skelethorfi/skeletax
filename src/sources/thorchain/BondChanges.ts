@@ -123,19 +123,21 @@ function nodeChanges(reads: BondRead[], moves: BondMove[], wallet: string): Bond
     const since = before === 0n ? own[0].height - 1 : last!.height;
     const expected = own.reduce((sum, { amount }) => sum + amount, before);
     const difference = now - expected;
+    const lastUnbond = own.findLastIndex(({ amount }) => amount < 0n);
+    const bondedAfter = own.slice(lastUnbond + 1).reduce((sum, { amount }) => sum + amount, 0n);
+    const isEmptied = lastUnbond >= 0 && now === bondedAfter;
+    // Nothing can change after the unbond that emptied the bond, though the read may be much later
+    const { height, date } = isEmptied ? own[lastUnbond] : read;
     const add = (change: BondChange["change"], amount: bigint, extra: Partial<BondChange> = {}) =>
       changes.push({
         node: read.node,
         change,
-        height: read.height,
-        date: read.date,
+        height,
+        date,
         since,
         amount: amount.toString(),
         ...extra,
       });
-    const lastUnbond = own.findLastIndex(({ amount }) => amount < 0n);
-    const bondedAfter = own.slice(lastUnbond + 1).reduce((sum, { amount }) => sum + amount, 0n);
-    const isEmptied = lastUnbond >= 0 && now === bondedAfter;
 
     if (difference !== 0n && read.previousChurn > since) {
       add("unread", difference);

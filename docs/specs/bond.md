@@ -130,9 +130,9 @@ counts as a loss when it is up to 1 part in 1,000 of the wallet's bond, or
 when another provider lost the same part of theirs. When there is no other
 provider, or an unbond emptied the bond, up to 1 part in 10 does.
 
-- The row is dated at the read that found it, up to a churn after the loss. If
-  a large one falls in the days around the end of a tax year, look up its
-  date and correct the row by hand.
+- The row is dated at the read that found it, up to a churn after the loss, or
+  at the unbond that emptied the bond. If a large one falls in the days around
+  the end of a tax year, look up its date and correct the row by hand.
 - A `Lost` row comes out of the RUNE the wallet holds outside its bonds as far
   as the rows go, so a wallet that bonded nearly everything can show a small
   balance below zero.
