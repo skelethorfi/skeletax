@@ -131,7 +131,15 @@ export class BondService {
     const url = `${API_URLS.thornode}/thorchain/node/${point.node}?height=${point.height}`;
 
     try {
-      const { data } = await http.get(url);
+      const { data, headers } = await http.get(url);
+      // The block the reply is from; a gateway's cache has given another one's. Not every server says.
+      const block = headers?.["grpc-metadata-x-cosmos-block-height"];
+
+      if (block && Number(block) !== point.height) {
+        throw new FetchError(
+          `THORNode's reply for ${point.node} at block ${point.height} is from block ${block}: run it again later`,
+        );
+      }
 
       // A node without providers has the object too, so a reply without it says nothing about the bond
       if (!data.bond_providers) {
@@ -144,8 +152,8 @@ export class BondService {
       }));
       return { data: { ...point, providers }, url };
     } catch (error: any) {
-      // A 500, but trying again doesn't help
-      if (/failed to load state|no commit info/.test(JSON.stringify(error?.response?.data ?? ""))) {
+      // A 500, or Liquify's 503 for the oldest blocks, but trying again doesn't help
+      if (/failed to load state|no commit info|No archive nodes/.test(JSON.stringify(error?.response?.data ?? ""))) {
         throw new HeightNotServedError(`THORNode no longer serves block ${point.height}`);
       }
 
