@@ -95,6 +95,13 @@ and 1 with two, both ETH to the destination, together the collateral withdrawn
 the borrower record shows 3,496.12 ETH collateral withdrawn; the two outputs
 add up to the swap's 3,444.45 ETH out less the two outbound fees).
 
+The `CollateralWithdrawal` has the coin's price of the day it came back
+(`prices.md`), not its value when deposited. It is in the BTC or ETH wallet's
+file, which is not uploaded when Summ imports that chain (`periods.md`, Files),
+so a price on it would not reach Summ. Pricing it at its deposits' value is done in Summ: by hand
+(`../summ.md`, Collateral of a repaid loan), or by summ-sync's
+`collateralWithdrawalCostBase` (`summ-sync.md`, Prices).
+
 ## Loans open at the ThorFi collapse
 
 Lending was suspended in January 2025. A loan still open then was never
