@@ -16,7 +16,10 @@ prices the rows and computes the gains; the CSVs give the transactions.
 4. Categorise the related transactions of your other chains (BTC, ETH, ...) by
    hand ([Categorising transactions](#categorising-transactions)), and add the
    [missing market prices](#missing-market-prices).
-5. Recalculate in Summ before you read gains or reports. Summ may pause its
+5. Enter by hand what the run's `summary.md` lists under Enter by hand, and
+   check its warnings, balance check, and unsupported and failed actions
+   ([run summary](specs/run-summary.md)).
+6. Recalculate in Summ before you read gains or reports. Summ may pause its
    automatic calculation after uploads and edits, and until it runs, the
    figures are the old ones.
 
@@ -58,7 +61,7 @@ exception: a chain Summ does not import for you. Then upload that wallet's
 `csv/wallets/` file into its own account instead of its files in
 `csv/upload/`, never both.
 
-A refund still pending is written as `lost`. When a later run finds it paid,
+A refund still pending past `pendingStuckDays` (default 30) is written as `lost`. When a later run finds it paid,
 that row is gone: delete it in Summ by hand (summ-sync does this for you).
 
 ### Periods uploaded before the folders
