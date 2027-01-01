@@ -1,0 +1,1060 @@
+{
+  "description": "A wallet's bond on a node, read at each churn, accruedBondRewards = income-at-each-churn",
+  "source": "thornode-bond",
+  "wallet": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+  "bondReads": [
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 28722158,
+      "date": "1794988554683422712",
+      "churn": false,
+      "previousChurn": 28203871,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "991568210"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899173729093"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "11994787729970"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "599739091719"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "5823332055971"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "700198370635"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "1685268918563"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "106253899281"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "999566381"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "200234598330"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "216904739357"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2499677222764"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4229997673821"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9776758125459"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "499999850873"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 28722159,
+      "date": "1794988554683422712",
+      "churn": true,
+      "previousChurn": 28203871,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1017873311"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899173729093"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12312994886863"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "615649441743"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "5977817985934"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "718773783372"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "1685268918563"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "109072686237"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "1026083664"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "205546579140"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "222658958771"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2565990624894"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4342214376922"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9906440887537"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "513264239921"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 28766909,
+      "date": "1795263898715050128",
+      "churn": false,
+      "previousChurn": 28722159,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1017873311"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899173729093"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12312994886863"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "615649441743"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "5977817985934"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "718773783372"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "1685268918563"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "109072686237"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "1026083664"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "205546579140"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "222658958771"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2565990624894"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4342214376922"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9906440887537"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "513264239921"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 28766910,
+      "date": "1795263898715050128",
+      "churn": true,
+      "previousChurn": 28722159,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1029270978"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899173729093"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12450870001375"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "622543194080"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "6044754774824"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "726822273492"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "1685268918563"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "110294030779"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "1037573265"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "207848192874"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "225152188868"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2594723378744"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4390836447341"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9961904715969"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "519011531015"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 29081663,
+      "date": "1797189814905940406",
+      "churn": false,
+      "previousChurn": 28766910,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1029270168"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899172212175"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12450860056552"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "622542696840"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "6044749946726"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "742821691748"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "2681267465994"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "110293942684"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "1037572436"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "207848026860"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "225152009033"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2594721306273"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4390832940270"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9961896759145"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "519011116467"
+        },
+        {
+          "address": "thor1rj9e0ge45rjve8u9lmlgljlyuj2atjvs765lc6",
+          "bond": "118163366651"
+        },
+        {
+          "address": "thor1epwp02eqfxfq7f3pf9md9gg84jzwjudqq2qnam",
+          "bond": "104999987078"
+        },
+        {
+          "address": "thor15fxagqz5dcsezclvkqhl0n5x49sj8lhk570ca6",
+          "bond": "0"
+        },
+        {
+          "address": "thor1xp6cq6xt6uhf533r5ulm89qk82r0nvte7k7fml",
+          "bond": "0"
+        },
+        {
+          "address": "thor192hnwa0yrsq57yvftqfvrd6ld8t6ss75l9wyxr",
+          "bond": "99999987693"
+        },
+        {
+          "address": "thor19qvxrmklc5v2kqxy8pdhwhsrvv5uxkzjtgdxk0",
+          "bond": "0"
+        },
+        {
+          "address": "thor1v60urj9l5jcqqluzhvnr8uphtz7phaf9zx4nry",
+          "bond": "9999999242086"
+        },
+        {
+          "address": "thor10pvc373gfgr49ru7037saq4adhtet6j0dygs5t",
+          "bond": "131600246781"
+        },
+        {
+          "address": "thor186j5thtum43sj3h5rqhcwc63hhtd6vyxw7daz0",
+          "bond": "0"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 29081664,
+      "date": "1797189814905940406",
+      "churn": true,
+      "previousChurn": 28766910,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1071772400"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899172212175"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12965000427709"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "648249702763"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "6044749946726"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "773495445895"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "2681267465994"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "114848372528"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "1080417499"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "216430812402"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "234449337648"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2701866593377"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4572146075856"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9961896759145"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "540442934578"
+        },
+        {
+          "address": "thor1rj9e0ge45rjve8u9lmlgljlyuj2atjvs765lc6",
+          "bond": "118163366651"
+        },
+        {
+          "address": "thor1epwp02eqfxfq7f3pf9md9gg84jzwjudqq2qnam",
+          "bond": "109335810634"
+        },
+        {
+          "address": "thor15fxagqz5dcsezclvkqhl0n5x49sj8lhk570ca6",
+          "bond": "0"
+        },
+        {
+          "address": "thor1xp6cq6xt6uhf533r5ulm89qk82r0nvte7k7fml",
+          "bond": "0"
+        },
+        {
+          "address": "thor192hnwa0yrsq57yvftqfvrd6ld8t6ss75l9wyxr",
+          "bond": "104129343461"
+        },
+        {
+          "address": "thor19qvxrmklc5v2kqxy8pdhwhsrvv5uxkzjtgdxk0",
+          "bond": "0"
+        },
+        {
+          "address": "thor1v60urj9l5jcqqluzhvnr8uphtz7phaf9zx4nry",
+          "bond": "9999999242086"
+        },
+        {
+          "address": "thor10pvc373gfgr49ru7037saq4adhtet6j0dygs5t",
+          "bond": "137034489831"
+        },
+        {
+          "address": "thor186j5thtum43sj3h5rqhcwc63hhtd6vyxw7daz0",
+          "bond": "0"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 29125591,
+      "date": "1797456072684030487",
+      "churn": false,
+      "previousChurn": 29081664,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1071772147"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899171748567"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "12964997262822"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "648249544518"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "6295058447241"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "773495257076"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "2831266802582"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "114848344493"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "101080411310"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "216430759570"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "234449280417"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2701865933824"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4572144959750"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9961894327346"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "540442802650"
+        },
+        {
+          "address": "thor1rj9e0ge45rjve8u9lmlgljlyuj2atjvs765lc6",
+          "bond": "118163337806"
+        },
+        {
+          "address": "thor1epwp02eqfxfq7f3pf9md9gg84jzwjudqq2qnam",
+          "bond": "109335783944"
+        },
+        {
+          "address": "thor15fxagqz5dcsezclvkqhl0n5x49sj8lhk570ca6",
+          "bond": "0"
+        },
+        {
+          "address": "thor1xp6cq6xt6uhf533r5ulm89qk82r0nvte7k7fml",
+          "bond": "0"
+        },
+        {
+          "address": "thor192hnwa0yrsq57yvftqfvrd6ld8t6ss75l9wyxr",
+          "bond": "504129279849"
+        },
+        {
+          "address": "thor19qvxrmklc5v2kqxy8pdhwhsrvv5uxkzjtgdxk0",
+          "bond": "0"
+        },
+        {
+          "address": "thor1v60urj9l5jcqqluzhvnr8uphtz7phaf9zx4nry",
+          "bond": "12868996717791"
+        },
+        {
+          "address": "thor10pvc373gfgr49ru7037saq4adhtet6j0dygs5t",
+          "bond": "137034456380"
+        },
+        {
+          "address": "thor186j5thtum43sj3h5rqhcwc63hhtd6vyxw7daz0",
+          "bond": "99999990451"
+        },
+        {
+          "address": "thor13dtrshuylqqcs4edxrzs48gnm9csf76nlk3yqt",
+          "bond": "0"
+        },
+        {
+          "address": "thor1ym3vk67ldc2jwlwmgzpenq78kkln7naxch6rey",
+          "bond": "449999957034"
+        },
+        {
+          "address": "thor1unrtm2agxlkrv6jfzse469petlqty99y9tfdmg",
+          "bond": "183899982441"
+        },
+        {
+          "address": "thor1rwspskechkncugnh3rg0sj3wfrcmgf28m4w5tp",
+          "bond": "10543099375281"
+        },
+        {
+          "address": "thor1xr2lc6a66lgzkk9q2htm9xjeg87jczj7ggvk58",
+          "bond": "99999994074"
+        },
+        {
+          "address": "thor1tumaj3y4l6q425d8kg0yjppljyuxv5prp2rtjs",
+          "bond": "260000000000"
+        }
+      ]
+    },
+    {
+      "node": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+      "height": 29125592,
+      "date": "1797456072684030487",
+      "churn": true,
+      "previousChurn": 29081664,
+      "providers": [
+        {
+          "address": "thor1f4xsyqwn3e0k8kca94pd090k3gxpushzua2mtk",
+          "bond": "1093274725"
+        },
+        {
+          "address": "thor1vdrljzdv8lkyv9l6nhpe7ajzrhavgj75mhrsyx",
+          "bond": "0"
+        },
+        {
+          "address": "thor1c5q3j23rvjjwkududg9ah2krrjt4emtzzvwj0m",
+          "bond": "1899171748567"
+        },
+        {
+          "address": "thor1uzq9cvjrpvmky2d04ku3xplpz9p276904g3rhc",
+          "bond": "13225109328152"
+        },
+        {
+          "address": "thor1redp0k4cscxhgvtz4uy0zracnslm7cpjrt0y0h",
+          "bond": "0"
+        },
+        {
+          "address": "thor17vngul7c990n0umzj8qjjf5exng6xxpte0pqx8",
+          "bond": "661255141392"
+        },
+        {
+          "address": "thor12p854ms0fatcmpz5ht5pmkntlvvry3z97mz6d9",
+          "bond": "6295058447241"
+        },
+        {
+          "address": "thor1ayysyz3rz5stve7mfvcslvaek76upwet0vkgj9",
+          "bond": "789013613522"
+        },
+        {
+          "address": "thor1s9hht2uwpq3ucpf05ed5aqlf9rfu5y99w72dhq",
+          "bond": "2831266802582"
+        },
+        {
+          "address": "thor10guhjpr9w3u5kq2nxuzrqm47d9yrm60kerf99q",
+          "bond": "0"
+        },
+        {
+          "address": "thor12axd9kfjhv2fmzjyudtvcxy9zuv4n5zxrv6f2p",
+          "bond": "0"
+        },
+        {
+          "address": "thor1tvzrpkh7hy2avkd6rw9nk07f4qwwyftv4l8gkf",
+          "bond": "117152505418"
+        },
+        {
+          "address": "thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l",
+          "bond": "0"
+        },
+        {
+          "address": "thor17xn4e53auf4xla7g84ln2f4vjv2ks30fz6s7sa",
+          "bond": "101080411310"
+        },
+        {
+          "address": "thor13g7v9wu2sehp3ec8cl7mzds4dydzq7qvypmxzt",
+          "bond": "216430759570"
+        },
+        {
+          "address": "thor1tjnsyxjxxfmghey46sfhc5qzvtfkg4xqalhknv",
+          "bond": "239152951795"
+        },
+        {
+          "address": "thor14yp8tk359jefxskwp6qx2wfh4ytupz4ey5tams",
+          "bond": "2756072495850"
+        },
+        {
+          "address": "thor1enhmz57mpn4umspa8hqgqwwqpe02q4hpqmqr0k2zftxr8fu3nxmqjy3tqx",
+          "bond": "0"
+        },
+        {
+          "address": "thor164savn2dcqwy66qtl3z8u7ynqpdekmldu7yrhe",
+          "bond": "4663874255511"
+        },
+        {
+          "address": "thor1vwsv7sd9nehy6294rvpac4p56tqtxyn9h9wkey",
+          "bond": "0"
+        },
+        {
+          "address": "thor13nsa9gc8svlnqpxdns64dwq5zlvhhhwq8j3cus",
+          "bond": "0"
+        },
+        {
+          "address": "thor16wnnf9jmp8qlkgcz7vvh2hhhcpur02whkycu9m",
+          "bond": "9961894327346"
+        },
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "bond": "551285511734"
+        },
+        {
+          "address": "thor1rj9e0ge45rjve8u9lmlgljlyuj2atjvs765lc6",
+          "bond": "120534006247"
+        },
+        {
+          "address": "thor1epwp02eqfxfq7f3pf9md9gg84jzwjudqq2qnam",
+          "bond": "111529348354"
+        },
+        {
+          "address": "thor15fxagqz5dcsezclvkqhl0n5x49sj8lhk570ca6",
+          "bond": "0"
+        },
+        {
+          "address": "thor1xp6cq6xt6uhf533r5ulm89qk82r0nvte7k7fml",
+          "bond": "0"
+        },
+        {
+          "address": "thor192hnwa0yrsq57yvftqfvrd6ld8t6ss75l9wyxr",
+          "bond": "514243443818"
+        },
+        {
+          "address": "thor19qvxrmklc5v2kqxy8pdhwhsrvv5uxkzjtgdxk0",
+          "bond": "0"
+        },
+        {
+          "address": "thor1v60urj9l5jcqqluzhvnr8uphtz7phaf9zx4nry",
+          "bond": "12868996717791"
+        },
+        {
+          "address": "thor10pvc373gfgr49ru7037saq4adhtet6j0dygs5t",
+          "bond": "139783729268"
+        },
+        {
+          "address": "thor186j5thtum43sj3h5rqhcwc63hhtd6vyxw7daz0",
+          "bond": "99999990451"
+        },
+        {
+          "address": "thor13dtrshuylqqcs4edxrzs48gnm9csf76nlk3yqt",
+          "bond": "0"
+        },
+        {
+          "address": "thor1ym3vk67ldc2jwlwmgzpenq78kkln7naxch6rey",
+          "bond": "449999957034"
+        },
+        {
+          "address": "thor1unrtm2agxlkrv6jfzse469petlqty99y9tfdmg",
+          "bond": "187589501480"
+        },
+        {
+          "address": "thor1rwspskechkncugnh3rg0sj3wfrcmgf28m4w5tp",
+          "bond": "10754621776550"
+        },
+        {
+          "address": "thor1xr2lc6a66lgzkk9q2htm9xjeg87jczj7ggvk58",
+          "bond": "102006257898"
+        },
+        {
+          "address": "thor1tumaj3y4l6q425d8kg0yjppljyuxv5prp2rtjs",
+          "bond": "265216286252"
+        }
+      ]
+    }
+  ],
+  "bondActions": [
+    {
+      "date": "1794430403746158434",
+      "height": "28631205",
+      "in": [
+        {
+          "address": "thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs",
+          "coins": [
+            {
+              "amount": "500000000000",
+              "asset": "THOR.RUNE"
+            }
+          ],
+          "txID": "63006B663294E6AB5824C2B81841CEB40013ABEB1D202EAA8D6639FDAF4BC2B0"
+        }
+      ],
+      "metadata": {
+        "bond": {
+          "memo": "BOND:thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu",
+          "nodeAddress": "thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu"
+        }
+      },
+      "out": [
+        {
+          "address": "thor17gw75axcnr8747pkanye45pnrwk7p9c3cqncsv",
+          "coins": [
+            {
+              "amount": "500000000000",
+              "asset": "THOR.RUNE"
+            }
+          ],
+          "txID": "63006B663294E6AB5824C2B81841CEB40013ABEB1D202EAA8D6639FDAF4BC2B0"
+        }
+      ],
+      "pools": [],
+      "status": "success",
+      "type": "bond"
+    }
+  ],
+  "bondUsdPrices": {
+    "28722159": {
+      "THOR.RUNE": "0.5592436264994083"
+    },
+    "28766910": {
+      "THOR.RUNE": "0.49095293821687763"
+    },
+    "29081664": {
+      "THOR.RUNE": "0.4474110588569841"
+    },
+    "29125592": {
+      "THOR.RUNE": "0.43112510489478256"
+    }
+  }
+}

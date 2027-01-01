@@ -14,6 +14,8 @@ import { TcyClaimService } from "../sources/tcy/TcyClaimService.ts";
 import { Viewblock } from "../sources/viewblock/index.ts";
 import { MidgardService } from "../sources/thorchain/MidgardService.ts";
 import { MidgardSource, ThornodeV1Source } from "../sources/Source.ts";
+import { BondService } from "../sources/thorchain/BondService.ts";
+import { type BondChange, bondMoves } from "../sources/thorchain/BondChanges.ts";
 import { PriceSource } from "../sources/Prices.ts";
 import { DefiLlamaService } from "../sources/defillama/DefiLlamaService.ts";
 import { http } from "../sources/http.ts";
@@ -25,6 +27,7 @@ import {
   formatRows,
   type GoldenCaseInput,
   INPUT_FILE,
+  caseBundles,
   readCaseInput,
   runCaseLayers,
   toCaseInput,
@@ -45,6 +48,7 @@ import { getProtocol, type Protocol, THORCHAIN } from "../domain/Protocol.ts";
 //   fetch <txid>                 save a (possibly private) tx into the private folder (or --out)
 //   similar <input.json>         find public txs with the same shape
 //   add <txid> <group/name>      fetch a public tx into test/cases (refuses private data)
+//   bond <wallet> <node> <group/name>  a public wallet's bond on a node, read at each churn, into test/cases
 //   anonymise <input.json> <group/name>   fallback: anonymised copy of a private tx
 //   show <case-dir> [--write]    print the mapped rows; --write saves expected.yaml after review
 //
@@ -131,6 +135,45 @@ async function fetchInput(txid: string, protocol: Protocol, index?: number): Pro
   }
 
   return toCaseInput(bundle, describeShape(getActionShape(action)));
+}
+
+// A wallet's bonds and unbonds on one node, and the node read around each churn since its first bond, as a run with
+// accruedBondRewards = "income-at-each-churn" reads them (docs/specs/bond.md), with the USD price of each change.
+// THORNode serves only recent blocks, so the wallet's first bond there must be recent too.
+async function fetchBondInput(wallet: string, node: string): Promise<GoldenCaseInput> {
+  const store = new RecordStore(fs.mkdtempSync(path.join(os.tmpdir(), "tc-ct-fixture-")));
+  const midgard = new MidgardService(store);
+  const bondActions = (await midgard.getActions(wallet)).filter(
+    (action) => ["bond", "unbond"].includes(action.type) && (action.metadata as any).bond?.nodeAddress === node,
+  );
+  const moves = bondMoves(bondActions, wallet);
+
+  if (moves.length === 0) {
+    throw new Error(`${mask(wallet)} has no bond on ${mask(node)}`);
+  }
+
+  const bondReads = await new BondService(store).getReads(wallet, moves);
+
+  const input: GoldenCaseInput = {
+    description: `A wallet's bond on a node, read at each churn, accruedBondRewards = income-at-each-churn`,
+    source: "thornode-bond",
+    wallet,
+    bondReads,
+    bondActions,
+  };
+  const prices = new PriceSource(new Map([[THORCHAIN.id, midgard]]), new DefiLlamaService(store));
+  const bondUsdPrices: Record<string, Record<string, string>> = {};
+
+  for (const bundle of caseBundles(input)) {
+    if ((bundle.data as BondChange).change === "unread") {
+      console.warn("Note: some churns are no longer served, so the case has a gap (an unread change)");
+    }
+
+    const { usdPrices } = await prices.add(bundle);
+    if (usdPrices) bondUsdPrices[(bundle.data as BondChange).height] = usdPrices;
+  }
+
+  return { ...input, bondUsdPrices };
 }
 
 // A THORChain v1 tx Midgard does not list (docs/specs/sends.md, Txs Midgard omits), as the exporter gives it: the
@@ -348,6 +391,18 @@ async function main() {
       writeCase(name, input);
       break;
     }
+    case "bond": {
+      const [wallet, node, name] = positional;
+
+      if (privateData.isPrivate(wallet) || privateData.isPrivate(node)) {
+        throw new Error("that wallet or node is private; choose someone else's");
+      }
+
+      const input = await fetchBondInput(wallet, node);
+      assertNoPrivateData(input, privateData);
+      writeCase(name, input);
+      break;
+    }
     case "anonymise": {
       const [file, name] = positional;
       const original: GoldenCaseInput = fs.readJSONSync(file);
@@ -386,7 +441,7 @@ async function main() {
       break;
     }
     default:
-      console.log("usage: npm run fixture -- <fetch|similar|add|anonymise|show> ...  (see src/fixtures/cli.ts)");
+      console.log("usage: npm run fixture -- <fetch|similar|add|bond|anonymise|show> ...  (see src/fixtures/cli.ts)");
       process.exitCode = 1;
   }
 }

@@ -42,8 +42,9 @@ describe("golden cases", () => {
     });
   }
 
-  // The fixture tool writes input.json from a RawBundle, so every case must survive the round trip
-  for (const dir of caseDirs) {
+  // The fixture tool writes input.json from a RawBundle, so every case must survive the round trip. A case of bond
+  // reads stands for several bundles, worked out when it runs
+  for (const dir of caseDirs.filter((dir) => !readCaseInput(dir).bondReads)) {
     test(`${name(dir)} input.json is a RawBundle`, () => {
       const { treatment, ...input } = readCaseInput(dir);
       assert.deepEqual(toCaseInput(toBundle(input), input.description), input);

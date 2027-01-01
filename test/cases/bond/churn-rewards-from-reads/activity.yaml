@@ -1,0 +1,99 @@
+id: thornode-bond/thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs.thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu.28722159.reward
+protocol: thorchain
+kind: bond.reward
+status: success
+time: 2026-11-18T07:55:54.683Z
+legs:
+  - direction: in
+    wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: reward
+    basis: observed
+    amount: "132.64389048"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.5592436264994083"
+    source: midgard:history.rune
+details:
+  node: thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu
+  height: "28722159"
+---
+id: thornode-bond/thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs.thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu.28766910.reward
+protocol: thorchain
+kind: bond.reward
+status: success
+time: 2026-11-21T12:24:58.715Z
+legs:
+  - direction: in
+    wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: reward
+    basis: observed
+    amount: "57.47291094"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.49095293821687763"
+    source: midgard:history.rune
+details:
+  node: thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu
+  height: "28766910"
+---
+id: thornode-bond/thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs.thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu.29081664.reward
+protocol: thorchain
+kind: bond.reward
+status: success
+time: 2026-12-13T19:23:34.905Z
+legs:
+  - direction: in
+    wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: reward
+    basis: observed
+    amount: "214.31818111"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.4474110588569841"
+    source: midgard:history.rune
+details:
+  node: thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu
+  height: "29081664"
+---
+id: thornode-bond/thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs.thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu.29125592.reward
+protocol: thorchain
+kind: bond.reward
+status: success
+time: 2026-12-16T21:21:12.684Z
+legs:
+  - direction: in
+    wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+    asset:
+      notation: THOR.RUNE
+      kind: native
+    role: reward
+    basis: observed
+    amount: "108.42709084"
+    decimals: 8
+prices:
+  - asset:
+      notation: THOR.RUNE
+      kind: native
+    usd: "0.43112510489478256"
+    source: midgard:history.rune
+details:
+  node: thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu
+  height: "29125592"
