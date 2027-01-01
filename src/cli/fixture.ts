@@ -167,7 +167,7 @@ async function fetchBondInput(wallet: string, node: string): Promise<GoldenCaseI
 
   if (bundles.length === 0) {
     throw new Error(
-      "the reads give no change of the bond (no churn read since the bond, or none that paid a reward or loss row)",
+      "the reads give no reward or loss row: no churn read since the bond (THORNode serves only about 50 days, so choose a wallet whose first bond is recent), or its changes were too small for a row",
     );
   }
 
