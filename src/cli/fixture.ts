@@ -166,7 +166,7 @@ async function fetchBondInput(wallet: string, node: string): Promise<GoldenCaseI
   const bundles = caseBundles(input);
 
   if (bundles.length === 0) {
-    throw new Error("no change of the bond was read: THORNode no longer serves its churns");
+    throw new Error("no change of the bond was read: no churn since the bond, or THORNode no longer serves them");
   }
 
   if (bundles.some((bundle) => (bundle.data as BondChange).change === "unread")) {
