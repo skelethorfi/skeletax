@@ -137,8 +137,9 @@ A loan ended by its TCY claim mostly needs none of this: its rows are in
 `csv/upload/` and carry the deposits' value in USD
 ([specs/loans.md](specs/loans.md#loans-open-at-the-thorfi-collapse)). Summ
 converts it at the claim day's rate, so for an account in another currency the
-cost base moves with the exchange rate since the deposits; summ-sync's setting
-takes that out.
+cost base moves with the exchange rate since the deposits. summ-sync's setting
+takes that out; by hand, set the withdrawal's price as above, or leave it if
+that move is small.
 
 ## Missing market prices
 
