@@ -25,7 +25,9 @@ which values are observed on-chain and which are assumed.
 - **Sends and receives**, including income from configured senders and sends
   from before April 2022 via Viewblock: [sends.md](docs/specs/sends.md)
 - **Bond and unbond**, with the rewards as income when unbonded or at each churn if you choose:
-  [bond.md](docs/specs/bond.md)
+  [bond.md](docs/specs/bond.md). At each churn, the run reads your bond from THORNode, which keeps only
+  about 50 days of blocks: run it at least once a month while bonded. Churns it can no longer read are
+  listed to enter by hand.
 - **RUNEPool, TCY** (claim, stake, unstake, distributions),
   **THORNames**, and **switches** (BEP2 RUNE upgrade, KUJI):
   [activity.md](docs/specs/activity.md)
@@ -57,8 +59,12 @@ which values are observed on-chain and which are assumed.
 ## Not supported yet
 
 - Failed actions (only their fee moved): listed, not exported.
-- Bond rewards paid out to a wallet at each churn ([bond.md](docs/specs/bond.md));
-  Maya bonding; CACAO yield paid to MAYA token holders.
+- Bond rewards paid out to a wallet at each churn; `REBOND`; a `LEAVE` that pays
+  out a bond; an operator's unbond of another provider's bond, which is put in
+  the operator's wallet though the provider is paid. An unbond the run can't
+  split into bond and rewards stays one withdrawal, with a warning
+  ([bond.md](docs/specs/bond.md)).
+- Maya bonding; CACAO yield paid to MAYA token holders.
 - Fees paid on Maya inbound transactions.
 - Rujira unbonding, staking revenue claims, FIN orders, BOW, GHOST and other
   Rujira contracts. Levana perps are discontinued: enter positions by hand
