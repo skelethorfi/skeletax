@@ -14,8 +14,9 @@ prices the rows and computes the gains; the CSVs give the transactions.
 3. Upload the files in the run's `csv/upload/thorchain/` and
    `csv/upload/maya/` folders ([Import](#import)).
 4. Categorise the related transactions of your other chains (BTC, ETH, ...) by
-   hand ([Categorising transactions](#categorising-transactions)), and add the
-   [missing market prices](#missing-market-prices).
+   hand ([Categorising transactions](#categorising-transactions)), add the
+   [missing market prices](#missing-market-prices), and choose how to price the
+   [collateral of a repaid loan](#collateral-of-a-repaid-loan).
 5. Enter by hand what the run's `summary.md` lists under Enter by hand, and
    check its warnings, balance check, and unsupported and failed actions
    ([run summary](specs/run-summary.md)).
@@ -100,17 +101,19 @@ categorised the same way, e.g. **Add Liquidity** and **Remove Liquidity**.
 
 A repaid THORChain loan pays the collateral back to your BTC or ETH wallet. Summ
 imports that wallet itself, so once you categorise the receive as **Collateral
-Withdrawal** it has the market price of the day it came back. Unless Summ's tax settings treat collateral as
-non-taxable, the **Collateral Deposit** was a disposal at the value of its own
-day. The rise or fall between the two days is then in no gain.
+Withdrawal** it has the market price of the day it came back. Unless Summ's tax
+settings treat collateral as non-taxable, the **Collateral Deposit** was a
+disposal at the value of its own day. The rise or fall between the two days is
+then in no gain.
 
 To count it when you next sell the coin, set the withdrawal's price in Summ
 to the value of its deposits:
 
     price per unit = total value of the deposits ÷ amount paid back
 
-- Take each deposit's value from its **Collateral Deposit** in Summ, without
-  the network fee. It is in your account's currency, at the rate of its day.
+- Take each deposit's value as the amount sent (the `collateral-deposit` row
+  in the wallet's file in `csv/wallets/`, without the network fee) × its price
+  in Summ. It is in your account's currency, at the rate of its day.
 - Count every deposit of the same coin from that wallet since collateral last
   came back: a wallet has one loan per collateral coin, and a further deposit
   adds to it.
@@ -130,9 +133,12 @@ as non-taxable: the deposit is then no disposal.
 With summ-sync, set `collateralWithdrawalCostBase` instead
 ([its README](../packages/summ-sync/README.md)).
 
-A loan ended by its TCY claim needs none of this: its rows are in `csv/upload/`
-and carry the deposits' value
-([specs/loans.md](specs/loans.md#loans-open-at-the-thorfi-collapse)).
+A loan ended by its TCY claim mostly needs none of this: its rows are in
+`csv/upload/` and carry the deposits' value in USD
+([specs/loans.md](specs/loans.md#loans-open-at-the-thorfi-collapse)). Summ
+converts it at the claim day's rate, so for an account in another currency the
+cost base moves with the exchange rate since the deposits; summ-sync's setting
+takes that out.
 
 ## Missing market prices
 
