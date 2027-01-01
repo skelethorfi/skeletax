@@ -1,0 +1,51 @@
+wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+timestamp: 2026-12-16T21:21:12.684Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "108.42709084"
+from: thorchain
+to: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+blockchain: THORChain
+description: 1/1 - Bond reward 108.42709084 RUNE from thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu; height 29125592
+referencePricePerUnit: "0.43112510489478256"
+referencePriceCurrency: USD
+id: 2026-12-16T21:21:12.684Z.reward.0f6dbf3d8d82
+---
+wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+timestamp: 2026-12-13T19:23:34.905Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "214.31818111"
+from: thorchain
+to: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+blockchain: THORChain
+description: 1/1 - Bond reward 214.31818111 RUNE from thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu; height 29081664
+referencePricePerUnit: "0.4474110588569841"
+referencePriceCurrency: USD
+id: 2026-12-13T19:23:34.905Z.reward.de3160529d20
+---
+wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+timestamp: 2026-11-21T12:24:58.715Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "57.47291094"
+from: thorchain
+to: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+blockchain: THORChain
+description: 1/1 - Bond reward 57.47291094 RUNE from thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu; height 28766910
+referencePricePerUnit: "0.49095293821687763"
+referencePriceCurrency: USD
+id: 2026-11-21T12:24:58.715Z.reward.615b89945287
+---
+wallet: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+timestamp: 2026-11-18T07:55:54.683Z
+type: staking
+baseCurrency: RUNE
+baseAmount: "132.64389048"
+from: thorchain
+to: thor1dk6g3ct5xdsnp2287q844y6dzlp8y3eap86sfs
+blockchain: THORChain
+description: 1/1 - Bond reward 132.64389048 RUNE from thor1g3499w5msrgrnxvegfwaczeac8u626fhrd86yu; height 28722159
+referencePricePerUnit: "0.5592436264994083"
+referencePriceCurrency: USD
+id: 2026-11-18T07:55:54.683Z.reward.d40ae8493cdf

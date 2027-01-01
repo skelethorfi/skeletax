@@ -17,25 +17,28 @@ test/cases/<group>/<name>/
 
 `input.json`:
 
-| Field               | Meaning                                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `description`       | What the case covers                                                                                                        |
-| `source`            | `midgard`, `viewblock`, `tcy`, `maya-distribution` or `thornode-bond`                                                       |
-| `wallet`            | The wallet being exported (every source but `midgard` is mapped for a wallet)                                               |
-| `data`              | The Midgard action, Viewblock tx or TCY distribution item, as returned by the API                                           |
-| `protocol`          | Optional, `maya` for a Maya case (default `thorchain`)                                                                      |
-| `thornodeTxs`       | Optional related THORNode `tx/status` responses (swaps and switches)                                                        |
-| `cosmosTxs`         | Optional Cosmos txs of a contract action                                                                                    |
-| `tokenPayout`       | Optional, what an aggregator outbound delivered (`activity.md`, Aggregator payouts)                                         |
-| `depositSwap`       | Optional, a savers deposit's swap into the synth: what an L1 wallet sent (`savers.md`)                                      |
-| `usdPrices`         | Optional USD prices at the action's time, by `THOR.RUNE`, `MAYA.CACAO` or pool (`prices.md`); the fixture tool fetches them |
-| `frozenPools`       | Optional: the pools in `usdPrices` whose price is their coin's dated market price, as the pool was frozen (`prices.md`)     |
-| `inbounds`          | Optional: the THORChain sends attached to a Maya liquidity auction position, its deposits (`maya.md`)                       |
-| `loanOpenUsdPrices` | Optional: the USD price of the collateral at each loan open behind a TCY claim, by the open's txid (`prices.md`)            |
-| `inboundUsdPrices`  | Optional: the USD prices of each of `inbounds` at its own time, in the same order (`prices.md`)                             |
-| `bonded`            | Optional: the RUNE the wallet still had bonded with the node before an unbond, in base units (`bond.md`)                    |
-| `emptied`           | Optional: `true` when the unbond left nothing of the wallet's bond with the node (`bond.md`)                                |
-| `treatment`         | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                          |
+| Field               | Meaning                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `description`       | What the case covers                                                                                                         |
+| `source`            | `midgard`, `viewblock`, `tcy`, `maya-distribution` or `thornode-bond`                                                        |
+| `wallet`            | The wallet being exported (every source but `midgard` is mapped for a wallet)                                                |
+| `data`              | The Midgard action, Viewblock tx or TCY distribution item, as returned by the API; left out with `bondReads`                 |
+| `protocol`          | Optional, `maya` for a Maya case (default `thorchain`)                                                                       |
+| `thornodeTxs`       | Optional related THORNode `tx/status` responses (swaps and switches)                                                         |
+| `cosmosTxs`         | Optional Cosmos txs of a contract action                                                                                     |
+| `tokenPayout`       | Optional, what an aggregator outbound delivered (`activity.md`, Aggregator payouts)                                          |
+| `depositSwap`       | Optional, a savers deposit's swap into the synth: what an L1 wallet sent (`savers.md`)                                       |
+| `usdPrices`         | Optional USD prices at the action's time, by `THOR.RUNE`, `MAYA.CACAO` or pool (`prices.md`); the fixture tool fetches them  |
+| `frozenPools`       | Optional: the pools in `usdPrices` whose price is their coin's dated market price, as the pool was frozen (`prices.md`)      |
+| `inbounds`          | Optional: the THORChain sends attached to a Maya liquidity auction position, its deposits (`maya.md`)                        |
+| `loanOpenUsdPrices` | Optional: the USD price of the collateral at each loan open behind a TCY claim, by the open's txid (`prices.md`)             |
+| `inboundUsdPrices`  | Optional: the USD prices of each of `inbounds` at its own time, in the same order (`prices.md`)                              |
+| `bonded`            | Optional: the RUNE the wallet still had bonded with the node before an unbond, in base units (`bond.md`)                     |
+| `emptied`           | Optional: `true` when the unbond left nothing of the wallet's bond with the node (`bond.md`)                                 |
+| `bondReads`         | Optional, a `thornode-bond` case's source instead of `data`: a node read around each churn, as the run stores it (`bond.md`) |
+| `bondActions`       | With `bondReads`: the wallet's Midgard bonds and unbonds on that node                                                        |
+| `bondUsdPrices`     | With `bondReads`: the USD prices of each change, by its height                                                               |
+| `treatment`         | Optional config choices the case is mapped with, e.g. `{"referencePrices": "all"}`                                           |
 
 `test/GoldenCases.test.ts` runs every case through `runBundle`, the same path the
 exporter uses, and compares the result with `expected.yaml`. It also compares the activities
@@ -167,6 +170,23 @@ anonymise`. It replaces every address, txid, signature and other base64
    fails if one is pushed. The review matters because the case's shape
    (action type, asset pair, contract type) remains.
 
+### Bond reads
+
+A `thornode-bond` case with `bondReads` holds what a run reads for a wallet's
+bond on one node (`bond.md`, Rewards at each churn): the node's bonds by
+provider one block before each churn and at it, and at each of the wallet's
+unbonds, with the wallet's bonds and unbonds from Midgard. The case works out
+the changes with `bondChanges`, as a run does, and maps every one, so it tests
+how rewards and losses are found in real replies, not only how a change
+becomes a row. Its rows are listed newest first, as in a run.
+
+`npm run fixture -- bond <wallet> <node> <group/name>` fetches one, with the
+same check against private data as `add`. THORNode serves only recent blocks
+(about 50 days), so choose a wallet whose first bond on the node is recent: a
+churn that is no longer served leaves a gap, and the tool warns. Such a case
+is always someone else's public wallet and can't be anonymised: every
+provider's bond at real heights would be left.
+
 ### Expected output
 
 `expected.yaml` is written only after a person has checked the rows against the
@@ -224,6 +244,7 @@ Liquify gateway.
 npm run fixture -- fetch <txid>                       # saves to $TCT_PRIVATE_DIR/fixtures (or --out)
 npm run fixture -- similar <private input.json>       # public txs of the same shape
 npm run fixture -- add <public txid> <group/name>     # writes test/cases/<group/name>/input.json
+npm run fixture -- bond <wallet> <node> <group/name>  # a public wallet's bond on a node, read at each churn
 npm run fixture -- anonymise <input.json> <group/name>  # fallback
 npm run fixture -- show test/cases/<group/name>       # print rows; add --write after review
 ```

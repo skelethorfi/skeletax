@@ -351,6 +351,11 @@ function isAuctionDeposit(send: Action, runeAddress: string, mayaAddress: string
   );
 }
 
+// The bundle of one change of a wallet's node bond (BondSource, and a golden case of bond reads)
+export function bondChangeBundle(wallet: string, change: BondChange): RawBundle {
+  return { source: "thornode-bond", protocol: THORCHAIN.id, wallet, data: change, thornodeTxs: [], cosmosTxs: [] };
+}
+
 // Each unbond with the RUNE its wallet still had bonded with that node, from the bonds and unbonds listed before it
 // (docs/specs/bond.md): what an unbond pays above it is bond rewards. The bond comes back first, so an unbond takes
 // from it until nothing is left. An unbond whose bonded amount is not known is left as it is: no earlier bond, a

@@ -450,6 +450,13 @@ describe("Anonymiser", () => {
     const root = path.join(import.meta.dirname, "cases");
     for (const dir of findCaseDirs(root)) {
       const input = readCaseInput(dir);
+
+      // A case of bond reads is refused (docs/specs/fixtures.md): always someone else's public wallet
+      if (input.bondReads) {
+        assert.throws(() => anonymiseCase(input), /can't be anonymised/);
+        continue;
+      }
+
       const { input: anonymised, note } = anonymiseCase(input);
       assert.deepEqual(shape(anonymised), shape(input), path.relative(root, dir));
       // Nothing for the reviewer to act on: the height is the lowest, and the rows agree

@@ -113,6 +113,11 @@ function withHeight<T>(value: T, height: number, key?: string): T {
 // A golden case anonymised, at its caseHeight, with what the reviewer should know: why that height, and whether it
 // maps to other row types or issues than the original (a rule's arithmetic that keepSums does not keep)
 export function anonymiseCase(input: GoldenCaseInput): { input: GoldenCaseInput; note?: string } {
+  if (input.bondReads) {
+    // Every provider's bond at real heights: nothing to anonymise it by. Use a public wallet's (fixture bond)
+    throw new Error("a case of bond reads can't be anonymised: add one from a public wallet with fixture bond");
+  }
+
   const { height, note } = caseHeight(input);
   const anonymised = new Anonymiser(height).anonymise(input);
   const before = rowShape(input);

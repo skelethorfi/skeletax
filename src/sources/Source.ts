@@ -14,7 +14,7 @@ import { getActionDate, memoDestination, needsRunePrice } from "./thorchain/Midg
 import { Viewblock, type ViewblockInbound } from "./viewblock/index.ts";
 import { EvmReceipts, isEvmChain, type EvmReceipt } from "./evm/EvmReceipts.ts";
 import { failedTxPaidFee, type Protocol, THORCHAIN } from "../domain/Protocol.ts";
-import { getBundleKey, type RawBundle, VIEWBLOCK_SENDS_BEFORE } from "./RawBundle.ts";
+import { bondChangeBundle, getBundleKey, type RawBundle, VIEWBLOCK_SENDS_BEFORE } from "./RawBundle.ts";
 import { type ThornodeV1, toViewblockTx } from "./thorchain/ThornodeV1.ts";
 import type { NotFinal } from "./Pending.ts";
 import { mapConcurrent } from "../utils/Concurrency.ts";
@@ -487,14 +487,9 @@ export class BondSource implements Source {
       return [];
     }
 
-    return bondChanges(await this.bonds.getReads(wallet, moves), moves, wallet).map((change) => ({
-      source: "thornode-bond",
-      protocol: THORCHAIN.id,
-      wallet,
-      data: change,
-      thornodeTxs: [],
-      cosmosTxs: [],
-    }));
+    return bondChanges(await this.bonds.getReads(wallet, moves), moves, wallet).map((change) =>
+      bondChangeBundle(wallet, change),
+    );
   }
 }
 
