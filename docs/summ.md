@@ -17,7 +17,7 @@ prices the rows and computes the gains; the CSVs give the transactions.
    hand ([Categorising transactions](#categorising-transactions)), and add the
    [missing market prices](#missing-market-prices).
 5. Enter by hand what the run's `summary.md` lists under Enter by hand, and
-   check its warnings and unsupported actions
+   check its warnings, balance check, and unsupported and failed actions
    ([run summary](specs/run-summary.md)).
 6. Recalculate in Summ before you read gains or reports. Summ may pause its
    automatic calculation after uploads and edits, and until it runs, the

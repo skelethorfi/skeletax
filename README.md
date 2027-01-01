@@ -34,9 +34,11 @@ which values are observed on-chain and which are assumed.
   **THORNames**, and **switches** (BEP2 RUNE upgrade, KUJI):
   [activity.md](docs/specs/activity.md)
 - **Trade account deposits and withdrawals**: [trade.md](docs/specs/trade.md)
-- **Synths, trade and secured assets**, and how every asset is named:
+- **How every asset is named**, synths, trade and secured assets included:
   [assets.md](docs/specs/assets.md)
 - **Fees**: which fee goes on which row: [fees.md](docs/specs/fees.md)
+- **Failed deposits and sends**: the native fee they paid, on THORChain from
+  block 11,637,012 ([failed.md](docs/specs/failed.md), [sends.md](docs/specs/sends.md))
 - **Maya Protocol** (swaps, liquidity, refunds, sends, CACAO paid to MAYA holders), including the
   [2023 liquidity auction](docs/specs/maya.md#liquidity-auction-2023):
   [maya.md](docs/specs/maya.md)
@@ -60,7 +62,8 @@ which values are observed on-chain and which are assumed.
 
 ## Not supported yet
 
-- Failed actions (only their fee moved): listed, not exported.
+- A failed deposit that THORNode turned away before its message ran: no row,
+  a warning to check whether it paid the fee ([failed.md](docs/specs/failed.md)).
 - Bond rewards paid out to a wallet at each churn (`BONDYIELD`, and an
   operator's fee); slash refunds; `REBOND`; a `LEAVE` that pays out a bond; an
   operator's unbond of another provider's bond, which is put in the operator's
@@ -83,8 +86,8 @@ which values are observed on-chain and which are assumed.
   Rujira contracts. Levana perps are discontinued: enter positions by hand
   ([rujira.md](docs/specs/rujira.md#levana)).
 - A synth savers position and a held synth of one asset share one TCY claim:
-  the held synth stays. Synths without a claim entry of their own, or sent or
-  received around the claim, stay held
+  the held synth stays. Synths without a claim entry of their own, sent away
+  before the claim or received after it, stay held
   ([thorfi-collapse.md](docs/specs/thorfi-collapse.md)).
 - Swaps sent in through an aggregator (a token swapped on a DEX, then into
   THORChain): THORChain only sees the pool asset arrive, so the row names that
