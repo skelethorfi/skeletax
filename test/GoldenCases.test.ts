@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import {
+  caseBundles,
   findCaseDirs,
   readCaseActivities,
   readCaseExpected,
@@ -50,6 +51,14 @@ describe("golden cases", () => {
       assert.deepEqual(toCaseInput(toBundle(input), input.description), input);
     });
   }
+
+  // A case of bond reads is what a run reads for one THORChain node: it can't also carry a change of its own
+  test("a case of bond reads refuses data beside it", () => {
+    const input = readCaseInput(path.join(CASES_DIR, "bond/churn-rewards-from-reads"));
+    assert.equal(caseBundles(input).length, 4);
+    assert.throws(() => caseBundles({ ...input, data: input.bondReads![0] as any }), /no data/);
+    assert.throws(() => caseBundles({ ...input, protocol: "maya" }), /THORChain/);
+  });
 
   // An anonymised case is reviewed, and its TO-REVIEW.md deleted, before it is committed
   // (docs/specs/fixtures.md). Locally that is the pre-commit hook's job; in CI, fail if one got through.

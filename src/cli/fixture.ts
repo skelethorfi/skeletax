@@ -163,12 +163,17 @@ async function fetchBondInput(wallet: string, node: string): Promise<GoldenCaseI
   };
   const prices = new PriceSource(new Map([[THORCHAIN.id, midgard]]), new DefiLlamaService(store));
   const bondUsdPrices: Record<string, Record<string, string>> = {};
+  const bundles = caseBundles(input);
 
-  for (const bundle of caseBundles(input)) {
-    if ((bundle.data as BondChange).change === "unread") {
-      console.warn("Note: some churns are no longer served, so the case has a gap (an unread change)");
-    }
+  if (bundles.length === 0) {
+    throw new Error("no change of the bond was read: THORNode no longer serves its churns");
+  }
 
+  if (bundles.some((bundle) => (bundle.data as BondChange).change === "unread")) {
+    console.warn("Note: some churns are no longer served, so the case has a gap (an unread change)");
+  }
+
+  for (const bundle of bundles) {
     const { usdPrices } = await prices.add(bundle);
     if (usdPrices) bondUsdPrices[(bundle.data as BondChange).height] = usdPrices;
   }

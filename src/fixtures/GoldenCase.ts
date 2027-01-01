@@ -14,7 +14,7 @@ import { type BondChange, type BondRead, bondChanges, bondMoves } from "../sourc
 import type { MayaDistributionPayout } from "../sources/maya/MayaDistributionService.ts";
 import { getProtocol, THORCHAIN, type ProtocolId } from "../domain/Protocol.ts";
 import type { CosmosTx } from "../sources/thorchain/CosmosTxService.ts";
-import type { BundleSource, RawBundle } from "../sources/RawBundle.ts";
+import { bondChangeBundle, type BundleSource, type RawBundle } from "../sources/RawBundle.ts";
 import type { Activity } from "../domain/Activity.ts";
 import type { Issue } from "../domain/Issue.ts";
 import { formatAmount } from "../domain/Amount.ts";
@@ -238,14 +238,13 @@ export function caseBundles(input: GoldenCaseInput): RawBundle[] {
     return [toBundle(input)];
   }
 
+  if (input.data || input.source !== "thornode-bond" || (input.protocol ?? THORCHAIN.id) !== THORCHAIN.id) {
+    throw new Error("a case of bond reads is a THORChain thornode-bond case with no data");
+  }
+
   const moves = bondMoves(input.bondActions ?? [], input.wallet);
   return bondChanges(input.bondReads, moves, input.wallet).map((change) => ({
-    source: "thornode-bond",
-    protocol: THORCHAIN.id,
-    wallet: input.wallet,
-    data: change,
-    thornodeTxs: [],
-    cosmosTxs: [],
+    ...bondChangeBundle(input.wallet, change),
     ...(input.bondUsdPrices?.[change.height] ? { usdPrices: input.bondUsdPrices[change.height] } : {}),
   }));
 }
