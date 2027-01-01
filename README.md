@@ -25,9 +25,11 @@ which values are observed on-chain and which are assumed.
 - **Sends and receives**, including income from configured senders and sends
   from before April 2022 via Viewblock: [sends.md](docs/specs/sends.md)
 - **Bond and unbond**, with the rewards as income when unbonded or at each churn if you choose:
-  [bond.md](docs/specs/bond.md). At each churn, the run reads your bond from THORNode, which keeps only
-  about 50 days of blocks: run it at least once a month while bonded. Churns it can no longer read are
-  listed to enter by hand.
+  [bond.md](docs/specs/bond.md). With rewards at each churn, the run reads your bond from THORNode,
+  which keeps only about 50 days of blocks: run it at least once a month while bonded. Changes it can
+  no longer read, or can't explain, are listed to enter by hand.
+- **The end of savers and lending (2025)**: the TCY claimed for savers
+  positions, loan collateral and held synths: [thorfi-collapse.md](docs/specs/thorfi-collapse.md)
 - **RUNEPool, TCY** (claim, stake, unstake, distributions),
   **THORNames**, and **switches** (BEP2 RUNE upgrade, KUJI):
   [activity.md](docs/specs/activity.md)
@@ -35,7 +37,7 @@ which values are observed on-chain and which are assumed.
 - **Synths, trade and secured assets**, and how every asset is named:
   [assets.md](docs/specs/assets.md)
 - **Fees**: which fee goes on which row: [fees.md](docs/specs/fees.md)
-- **Maya Protocol** (swaps, liquidity, refunds, sends), including the
+- **Maya Protocol** (swaps, liquidity, refunds, sends, CACAO paid to MAYA holders), including the
   [2023 liquidity auction](docs/specs/maya.md#liquidity-auction-2023):
   [maya.md](docs/specs/maya.md)
 - **Rujira**: staking (bond), FIN market swaps, merge deposit and withdraw:
@@ -59,17 +61,31 @@ which values are observed on-chain and which are assumed.
 ## Not supported yet
 
 - Failed actions (only their fee moved): listed, not exported.
-- Bond rewards paid out to a wallet at each churn; `REBOND`; a `LEAVE` that pays
-  out a bond; an operator's unbond of another provider's bond, which is put in
-  the operator's wallet though the provider is paid. An unbond the run can't
-  split into bond and rewards stays one withdrawal, with a warning
+- Bond rewards paid out to a wallet at each churn (`BONDYIELD`, and an
+  operator's fee); slash refunds; `REBOND`; a `LEAVE` that pays out a bond; an
+  operator's unbond of another provider's bond, which is put in the operator's
+  wallet though the provider is paid (with only the provider's wallet in the
+  config, the run doesn't see it). An unbond the run can't split into bond and
+  rewards stays one withdrawal, with a warning when `accruedBondRewards` is set
   ([bond.md](docs/specs/bond.md)).
-- Maya bonding; CACAO yield paid to MAYA token holders.
+- Maya bonding. CACAO paid to MAYA holders for a wallet whose first MAYA came
+  with no Midgard action, e.g. at genesis ([maya.md](docs/specs/maya.md)).
+- Secured asset deposits and withdrawals ([trade.md](docs/specs/trade.md)).
+- Native THORChain txs that did nothing but pay their fee, after the
+  2024-09-04 fork, and some pending adds that are withdrawn
+  ([sends.md](docs/specs/sends.md), [fees.md](docs/specs/fees.md)).
+- A THORName as a loan's destination (the loan open fails; a repayment exports
+  no collateral, with a warning), and the unfilled part of a swap returned to a
+  refund address other than the sender (a warning to record it by hand):
+  [loans.md](docs/specs/loans.md), [activity.md](docs/specs/activity.md).
 - Fees paid on Maya inbound transactions.
 - Rujira unbonding, staking revenue claims, FIN orders, BOW, GHOST and other
   Rujira contracts. Levana perps are discontinued: enter positions by hand
   ([rujira.md](docs/specs/rujira.md#levana)).
-- The conversion of open savers positions to TCY in January 2025.
+- A synth savers position and a held synth of one asset share one TCY claim:
+  the held synth stays. Synths without a claim entry of their own, or sent or
+  received around the claim, stay held
+  ([thorfi-collapse.md](docs/specs/thorfi-collapse.md)).
 - Swaps sent in through an aggregator (a token swapped on a DEX, then into
   THORChain): THORChain only sees the pool asset arrive, so the row names that
   asset, not the token the wallet spent. Enter these by hand. Same for any

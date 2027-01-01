@@ -5,7 +5,7 @@ export type IssueKind =
   | "unsupported"
   // The interpreter threw: no rows, and the action is saved with the error
   | "failed"
-  // Listed but deliberately not mapped (e.g. Maya sends)
+  // Listed but deliberately not mapped (e.g. a failed send to the wallet, which moved nothing)
   | "ignored"
   // Mapped, but something in the source data looks wrong
   | "warning"

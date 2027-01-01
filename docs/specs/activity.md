@@ -129,7 +129,7 @@ handles every kind.
 Every Midgard action type the exporter maps has a kind. Maya actions go
 through the same interpreters with Maya's protocol values (decimals, native
 asset and fee, address prefix, chain); only a tx sent on THORChain inside a
-Maya action pays THORChain's fee. Maya sends are not mapped yet.
+Maya action pays THORChain's fee.
 
 ## Example
 

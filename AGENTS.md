@@ -21,7 +21,8 @@ skeletax turns THORChain and Maya wallet history into CSV files for Summ
   The behaviour of each action is in [docs/specs/](docs/specs/README.md);
   update the spec with the code.
 - Keep the README's "What's supported" and "Not supported yet" lists, and the
-  user docs (`docs/nodejs-instructions.md`, `wallets-config.toml`), in step
+  user docs (`docs/nodejs-instructions.md`, `wallets-config.toml`,
+  `docs/summ.md`, `packages/summ-sync/README.md`), in step
   with each change: a new feature, a new option or limit users must know, or a
   gap found while working. A PR review checks this too.
 - Build golden cases from public transactions (`npm run fixture`,

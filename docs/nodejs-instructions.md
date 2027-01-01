@@ -39,7 +39,7 @@ with `--offline`. See [reference prices](specs/prices.md).
 
 If you bond RUNE to a node, `accruedBondRewards` chooses when the rewards THORChain adds to the bond are income:
 when an unbond pays them out, or at each churn ([bond](specs/bond.md)). Unset, they stay part of the withdrawal.
-At each churn needs a run at least once a month while bonded, as THORNode keeps only about 50 days of blocks.
+`"income-at-each-churn"` needs a run at least once a month while bonded, as THORNode keeps only about 50 days of blocks.
 
 The `blockchain` property for each wallet names its CSV files, e.g. "THOR", "BTC", "ETH". It is written
 in upper case, letters and digits only (`bnb-chain` names files `BNBCHAIN`). It also decides which folder they go in:
